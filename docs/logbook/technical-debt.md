@@ -23,9 +23,9 @@ and is deleted from here.
 - **Date:** 2026-11-29 · **Status:** Open
 
 ## [TD-170] Touch targets below a comfortable finger size
-- **Location:** `apps/web/src/components/routines/SortableExerciseItem.tsx`, `apps/web/src/components/history/WorkoutCard.tsx`, `apps/web/src/components/exercises/TikTokButton.tsx`, `apps/web/src/components/train/SessionMap.tsx`
+- **Location:** `apps/web/src/components/routines/SortableExerciseItem.tsx`, `apps/web/src/components/history/WorkoutCard.tsx`, `apps/web/src/components/train/SessionMap.tsx`
 - **Risk:** 3/10
-- **Problem:** several controls are well under the usual 44 px minimum: removing a block in the routine editor is about 26 px, the reorder grip about 28 px, and the History, video and session-map option buttons about 36 px. Sizes computed from the classes, not measured on a phone. `docs/ux-foundations.md` asks for large touch targets.
+- **Problem:** several controls are well under the usual 44 px minimum: removing a block in the routine editor is about 26 px, the reorder grip about 28 px, and the History and session-map option buttons about 36 px. Sizes computed from the classes, not measured on a phone. `docs/ux-foundations.md` asks for large touch targets.
 - **Future impact:** missed taps and taps on the neighbour, worst where the neighbour deletes something.
 - **Suggestion:** grow the tappable area with padding without growing the icon; measure on a phone first.
 - **Date:** 2026-11-14 · **Status:** Open

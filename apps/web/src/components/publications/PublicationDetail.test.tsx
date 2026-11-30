@@ -6,10 +6,13 @@ import {
 } from "@testing-library/react";
 import { PublicationDetail } from "./PublicationDetail";
 import { api } from "@/lib/api";
+import { openTikTok } from "@/lib/tiktok";
 import { queryWrapper } from "@/lib/queryTesting";
 import type { ExploreDetail } from "@/lib/types";
 
 const push = vi.fn();
+
+vi.mock("@/lib/tiktok", () => ({ openTikTok: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
@@ -118,6 +121,22 @@ describe("PublicationDetail", () => {
       "/explore/programs/upper-lower/copy",
       { routinePosition: 1 },
     );
+  });
+
+  it("opens the video of an exercise from its line", () => {
+    render(
+      <PublicationDetail
+        kind="PROGRAM"
+        slug="upper-lower"
+        publication={program}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Ver Sentadilla en TikTok" })[0],
+    );
+
+    expect(openTikTok).toHaveBeenCalledWith("Sentadilla");
   });
 
   it("warns when the publication no longer exists", () => {

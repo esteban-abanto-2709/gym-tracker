@@ -20,7 +20,7 @@ export function TikTokButton({ query, className }: TikTokButtonProps) {
         openTikTok(query);
       }}
       className={cn(
-        "flex w-9 h-9 shrink-0 items-center justify-center rounded-full border-2 border-input bg-card text-muted-foreground shadow-lg transition-all hover:text-foreground active:scale-95",
+        "relative flex w-9 h-9 shrink-0 items-center justify-center rounded-full border-2 border-input bg-card text-muted-foreground shadow-lg transition-all hover:text-foreground active:scale-95 after:absolute after:-inset-1 after:content-['']",
         className,
       )}
       aria-label={t("tiktok", { name: query })}

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { GripVertical, Plus, X } from "lucide-react";
 import type { RoutineBlock } from "@/lib/types";
 import { DurationField } from "@/components/DurationPicker";
+import { TikTokButton } from "@/components/exercises/TikTokButton";
 import { Button } from "@/components/base/button";
 import { cn } from "@/lib/utils";
 
@@ -116,8 +117,9 @@ export function SortableExerciseItem({
           {String(index + 1).padStart(2, "0")}
         </span>
 
-        <div className="min-w-0 flex-1">
-          <p className="font-bold text-foreground leading-tight truncate">
+        <div className="min-w-0 flex-1 flex items-center gap-2">
+          <TikTokButton query={item.exerciseName} />
+          <p className="min-w-0 font-bold text-foreground leading-tight truncate">
             {item.exerciseName}
           </p>
         </div>

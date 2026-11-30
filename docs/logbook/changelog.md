@@ -12,6 +12,9 @@ Summary in ≤2 lines of what was done.
 
 ---
 
+## [WL-141] See how an exercise is done outside the workout (2026-11-29 22:58)
+The video opens from each exercise in the routine editor and from each line of a publication; the video button's tap area is 44 px.
+
 ## [TD-099] The routine editor doesn't explain where the weight goes (2026-11-29 22:47)
 A help line under the exercise counter says the weight is set while training, announced with the `weight-while-training` news card.
 
