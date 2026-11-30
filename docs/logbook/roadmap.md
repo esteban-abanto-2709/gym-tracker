@@ -16,6 +16,44 @@ changelog and is deleted from here.
 > The product logic behind each task is in
 > [`../product-vision.md`](../product-vision.md).
 
+## [RM-136] Tell the user to install the app
+- **Goal:** someone who opens the app in a browser learns it can be installed and how, without asking anyone.
+- **Problem:** every screen assumes the installed app (full screen, portrait, no scrolling at 390×844), but nothing mentions installing. On iPhone it hides under Share → Add to Home Screen.
+- **Scope:** a card on Home shown only when the app is not running installed, with the steps for that phone (on Android, a real install button where the browser offers one). It can be dismissed and doesn't come back. Out: a service worker or offline support.
+- **Done when:** opened in a phone browser, Home shows the card with the right steps for that platform; opened installed, it doesn't.
+- **Date:** 2026-11-14 · **Status:** Open
+
+## [RM-137] Don't lose a routine being edited
+- **Goal:** leaving the routine editor by accident never throws work away.
+- **Problem:** the back arrow, and the iOS back swipe, leave the editor with no warning and no draft; a routine typed on a phone is lost. Removing an exercise with its X is instant, with no undo.
+- **Scope:** keep the unsaved routine as a draft on the phone (as the guided session already does) and restore it on return; the draft is dropped on save or on an explicit discard. Undo for a removed exercise. Out: syncing drafts across devices.
+- **Done when:** adding three exercises to a new routine, going back and opening the editor again shows the three still there.
+- **Date:** 2026-11-14 · **Status:** Open
+
+## [RM-138] Undo the set just logged
+- **Goal:** a mistyped set is fixed where it happens, without leaving the workout.
+- **Problem:** after logging, the check shows for a second and the session moves on. Fixing 800 instead of 80 means leaving to History, finding the card and editing it; deleting it there leaves the session's count wrong, because the count lives in the browser.
+- **Scope:** an undo on the saved-set screen that removes the set (from the offline queue or from the API) and puts the session back on that set with the values typed. Only the last set.
+- **Open questions:** how long the undo stays on screen without slowing down someone who didn't make a mistake.
+- **Done when:** logging a wrong set and tapping undo leaves the form on that same set, History without it and the session map with the right count.
+- **Date:** 2026-11-14 · **Status:** Open
+
+## [RM-139] Session summary when finishing
+- **Goal:** finishing a workout gives something back: what was done and what improved.
+- **Problem:** the end is a title, an icon and two buttons, then Home. Nothing shows the exercises done, the sets that reached the top of the range, the streaks that went up or how long it took.
+- **Scope:** a summary screen on finishing a guided session, complete or not, built from what the API already computes. Start with a demo: it's a design call.
+- **Open questions:** what goes in the first version; whether it can be shared as an image (ties in with WL-003).
+- **Done when:** finishing a routine shows its exercises with their sets and marks the ones that went up, before going back to Home.
+- **Date:** 2026-11-14 · **Status:** Open
+
+## [RM-140] History by exercise, and progress outside the workout
+- **Goal:** answer "am I stronger than a month ago?" without being in the middle of a workout.
+- **Problem:** History shows one card per set, so a 20-set session is 20 cards repeating the exercise name, each with three buttons. An exercise's progress is only reachable while training, behind the streak badge, whose meaning is explained only after tapping it.
+- **Scope:** a session in History groups its sets by exercise; from an exercise you open its progress (the view the streak badge opens today). Reuses the grouped view from RM-139, so it goes after it.
+- **Open questions:** whether progress lives inside History or gets its own place.
+- **Done when:** a 20-set session reads as its 5 or 6 exercises, and from any of them you reach that exercise's past sessions and streak.
+- **Date:** 2026-11-14 · **Status:** Open
+
 ## [RM-054] Plate calculator
 - **Goal:** no doing math while tired to know which plates to load on the bar.
 - **Scope:** when logging with a barbell, show the bar (20 kg) visually with the plates on each side for the total weight. Fixed available plates: 20, 10, 5 and 2.5 kg. Customizing bars and plates per user stays in the wishlist (WL-063).

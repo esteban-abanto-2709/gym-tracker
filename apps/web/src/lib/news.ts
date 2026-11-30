@@ -8,6 +8,7 @@ import {
   Ruler,
   Share,
   Video,
+  Weight,
 } from "lucide-react";
 
 export interface NewsItem {
@@ -17,6 +18,10 @@ export interface NewsItem {
 }
 
 export const NEWS: NewsItem[] = [
+  {
+    id: "weight-while-training",
+    Icon: Weight,
+  },
   {
     id: "explore-programs-2",
     Icon: Compass,

@@ -52,4 +52,14 @@ describe("RoutineEditor", () => {
     expect(await screen.findByDisplayValue("Torso A")).toBeTruthy();
     expect(screen.queryByText(warning)).toBeNull();
   });
+
+  it("tells where the weight is set", async () => {
+    render(<RoutineEditor />, queryWrapper());
+
+    expect(
+      await screen.findByText(
+        "El peso lo pones al entrenar; la app recuerda el último.",
+      ),
+    ).toBeTruthy();
+  });
 });

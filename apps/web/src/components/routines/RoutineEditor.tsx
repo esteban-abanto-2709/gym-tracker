@@ -360,9 +360,14 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
             onCreateClick={() => setIsDialogOpen(true)}
           />
 
-          <p className="kicker text-muted-foreground text-3xs">
-            {t("routines.editor.exercises", { count: items.length })}
-          </p>
+          <div className="space-y-1">
+            <p className="kicker text-muted-foreground text-3xs">
+              {t("routines.editor.exercises", { count: items.length })}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {t("routines.editor.weightHint")}
+            </p>
+          </div>
 
           {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center py-10 px-6 border-2 border-dashed border-border rounded-2xl text-muted-foreground">

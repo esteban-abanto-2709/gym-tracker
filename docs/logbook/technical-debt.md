@@ -14,6 +14,38 @@ and is deleted from here.
 
 ---
 
+## [TD-171] Next.js version flagged with a known vulnerability
+- **Location:** `apps/web/package.json` (`next` 16.4.3)
+- **Risk:** 7/10
+- **Problem:** `next build` checks security advisories and, on some runs, stops with `SecurityFatalError` because the installed version is affected by a known vulnerability; the next run passes. Seen locally on 2026-11-29.
+- **Future impact:** CI and the CD can go red at random, and prod runs a vulnerable version.
+- **Suggestion:** upgrade `next` (and `eslint-config-next`) to the patched release, alone in its own step, and replay CI.
+- **Date:** 2026-11-29 · **Status:** Open
+
+## [TD-170] Touch targets below a comfortable finger size
+- **Location:** `apps/web/src/components/routines/SortableExerciseItem.tsx`, `apps/web/src/components/history/WorkoutCard.tsx`, `apps/web/src/components/exercises/TikTokButton.tsx`, `apps/web/src/components/train/SessionMap.tsx`
+- **Risk:** 3/10
+- **Problem:** several controls are well under the usual 44 px minimum: removing a block in the routine editor is about 26 px, the reorder grip about 28 px, and the History, video and session-map option buttons about 36 px. Sizes computed from the classes, not measured on a phone. `docs/ux-foundations.md` asks for large touch targets.
+- **Future impact:** missed taps and taps on the neighbour, worst where the neighbour deletes something.
+- **Suggestion:** grow the tappable area with padding without growing the icon; measure on a phone first.
+- **Date:** 2026-11-14 · **Status:** Open
+
+## [TD-169] Two confirmations use the browser's own dialog
+- **Location:** `apps/web/src/app/routines/page.tsx:91`, `apps/web/src/components/programs/ProgramEditor.tsx:94`
+- **Risk:** 2/10
+- **Problem:** starting a routine while another is in progress, and deleting from the program editor, ask with `window.confirm`: the system dialog, with the site's address and none of the app's look. Every other confirmation uses the app's own dialogs.
+- **Future impact:** the app reads as a website at exactly those two moments.
+- **Suggestion:** the existing `AlertDialog`, as in `DeleteRoutineDialog`.
+- **Date:** 2026-11-14 · **Status:** Open
+
+## [TD-168] The weight unit goes back to kg on every set
+- **Location:** `apps/web/src/components/train/SetForm.tsx`, `apps/web/src/app/train/page.tsx`
+- **Risk:** 4/10
+- **Problem:** the set form is rebuilt for each set and its unit always starts in kg, so whoever logs a machine in lb flips the toggle on every set of every exercise. The equipment is already remembered per exercise; the unit isn't.
+- **Future impact:** constant friction for lb users, and sets logged in the wrong unit when the toggle is forgotten.
+- **Suggestion:** remember the unit per exercise next to the equipment (`equipmentMemory.ts`).
+- **Date:** 2026-11-14 · **Status:** Open
+
 ## [TD-165] Small convention drift in the API
 - **Location:** `apps/api/src/modules/auth/auth.module.ts:17`, `apps/api/src/modules/auth/auth.service.ts:19`, `apps/api/src/common/slugify.ts`, `apps/api/src/common/locale.ts:3`, `apps/api/src/modules/exercises/exercises.service.ts:3`
 - **Risk:** 2/10
@@ -163,14 +195,6 @@ and is deleted from here.
 - **Problem:** the guided session stores and merges `extras` (exercises added mid-session), but no screen adds them since the map only replaces.
 - **Future impact:** branches and types nobody exercises confuse whoever reads the session and decides about free sets (WL-103).
 - **Suggestion:** delete `extras` from the hook and from `ActiveSession`, or bring "add exercise" back to the map if wanted.
-- **Date:** 2026-10-13 · **Status:** Open
-
-## [TD-099] The routine editor doesn't explain where the weight goes
-- **Location:** `apps/web/src/components/routines/RoutineEditor.tsx`
-- **Risk:** 3/10
-- **Problem:** the routine defines sets and reps, but not weight, on purpose: the weight is entered while training and the app remembers the last one. Nothing in the editor says so, and a new user's first question was "¿cómo pongo el peso de los ejercicios?".
-- **Future impact:** every new user gets stuck at the same point when building their first routine.
-- **Suggestion:** a help line in the editor ("El peso lo pones al entrenar; la app recuerda el último") and a card in Novedades.
 - **Date:** 2026-10-13 · **Status:** Open
 
 ## [TD-091] The equipment list has no Smith machine

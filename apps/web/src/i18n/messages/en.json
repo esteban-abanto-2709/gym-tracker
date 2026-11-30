@@ -371,6 +371,7 @@
       "namePlaceholder": "Upper A",
       "duplicate": "You already have a routine with that name.",
       "exercises": "Exercises · {count}",
+      "weightHint": "You set the weight while training; the app remembers the last one.",
       "empty": "Add exercises to your routine",
       "emptyHint": "Search for them above; drag them to reorder.",
       "saveError": "Couldn't save the routine"
@@ -521,6 +522,10 @@
     "new": "New",
     "go": "Go",
     "items": {
+      "weight-while-training": {
+        "title": "You set the weight while training",
+        "body": "Your routine holds sets and reps. You log the weight on each set, and next time the app shows the last one you used."
+      },
       "explore-programs-2": {
         "title": "Publish and copy routines and programs",
         "body": "Your stuff is private now: publish whatever you want with the globe in the editor. In Explore, copy a whole program or a single routine, like it and share the link."

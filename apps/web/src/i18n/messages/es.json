@@ -371,6 +371,7 @@
       "namePlaceholder": "Torso A",
       "duplicate": "Ya tienes una rutina con ese nombre.",
       "exercises": "Ejercicios · {count}",
+      "weightHint": "El peso lo pones al entrenar; la app recuerda el último.",
       "empty": "Añade ejercicios a tu rutina",
       "emptyHint": "Búscalos arriba; arrástralos para ordenarlos.",
       "saveError": "No se pudo guardar la rutina"
@@ -521,6 +522,10 @@
     "new": "Nuevo",
     "go": "Ir",
     "items": {
+      "weight-while-training": {
+        "title": "El peso lo pones al entrenar",
+        "body": "Tu rutina guarda series y reps. El peso lo anotas en cada serie y la próxima vez la app te muestra el último que usaste."
+      },
       "explore-programs-2": {
         "title": "Publica y copia rutinas y programas",
         "body": "Lo tuyo ahora es privado: publica lo que quieras con el globo del editor. En Explorar copia un programa entero o una sola rutina, dale me gusta y comparte el link."

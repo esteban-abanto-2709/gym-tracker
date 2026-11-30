@@ -7,6 +7,12 @@ If an idea is promoted, it's deleted from here and a new `RM` is born.
 
 ---
 
+## [WL-141] See how an exercise is done outside the workout
+The video button only shows while training and on the free day. Add it where an exercise is chosen or judged without knowing it: each exercise in the routine editor and each line of a publication in Explore, where a new user decides whether to copy a program. Today the button is about 36 px and placed with absolute offsets for the combobox card (TD-170): fix its tappable size in `TikTokButton` first, so the new spots don't inherit the debt, and lay it out per row instead of reusing the offsets.
+
+## [WL-140] Skip an exercise from the set screen
+A user logged a set with 0 kg and 0 reps, most likely to get past an exercise they didn't feel like doing that day. Skipping already exists, but only inside the session map, which is easy to miss. Offer "skip" where the set is logged, show the exercise as skipped, and rethink the session map's UX in the same pass.
+
 ## [WL-139] Public pages under `/es` and `/en` for search and shared links
 Today one URL serves both languages by cookie or phone, so Google indexes only one (likely English) and a WhatsApp preview takes the bot's language, with the OG image cached for a year in the first language asked. Decided approach: move only the public pages (landing, privacy, Explore and publications) under a language folder with next-intl routing, `hreflang` and a sitemap, and share links that carry the language; the signed-in app keeps following the account. Worth it when publications should be found by search. Do it in the same pass as static pages for the signed-in app: with every page under `[locale]` and `localePrefix: 'never'` for the private ones, the build renders each page once per language and the proxy picks the copy by cookie without a locale in the URL, so pages are static and prefetched again (today the cookie makes them all dynamic, see TD-166). Start with a demo.
 

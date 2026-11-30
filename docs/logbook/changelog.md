@@ -12,6 +12,9 @@ Summary in ≤2 lines of what was done.
 
 ---
 
+## [TD-099] The routine editor doesn't explain where the weight goes (2026-11-29 22:47)
+A help line under the exercise counter says the weight is set while training, announced with the `weight-while-training` news card.
+
 ## [TD-167] One rejected set blocks the whole pending queue (2026-11-13 10:16)
 A set the API rejects is set aside with its reason and shown when the workout ends, so the rest of the queue keeps saving. The set forms refuse numbers the API would reject, and the API logs every rejected request.
 
