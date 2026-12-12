@@ -21,14 +21,14 @@ the phone away. The owner uses it every week; friends are next.
 The full reasoning, including the progression rules, is in
 `docs/product-vision.md`.
 
-## Current state (2026-10)
+## Current state (2026-12)
 
 - **Deployment:** the prod compose runs on an always-on server, exposed through
   a Cloudflare tunnel, with a daily `backup.sh` copied off the machine. Every
   push to `main` deploys itself (see **CD**). Self-hosting stays possible but is
   not a selling point.
-- **Priorities:** `docs/logbook/roadmap.md` is ordered by priority; the product
-  logic behind it is in `docs/product-vision.md`.
+- **Open work:** GitHub issues (see **Git and GitHub**); the product logic
+  behind it is in `docs/product-vision.md`.
 - **Reference research:** five reports comparing this app against open-source
   trackers (Liftosaur, LiftLog, wger, workout-cool) and two exercise datasets
   live outside the repo in `../references/reports/` (start with `SUMMARY.md`).
@@ -40,7 +40,8 @@ The full reasoning, including the progression rules, is in
   on `main` reaches prod, migrations included.
 - **CI:** `.github/workflows/ci.yml` runs lint, unit tests and build for both
   apps, plus the API e2e suites against a Postgres service, on every PR to
-  `main` and inside `cd.yml`. Lint is at zero problems; keep it there.
+  `dev` or `main`, on pushes to `dev` and inside `cd.yml`. Lint is at zero
+  problems; keep it there.
 
 ## Repository layout
 
@@ -50,7 +51,7 @@ The full reasoning, including the progression rules, is in
 | `apps/web` | Next.js 16 App Router, React 19, Tailwind 4, shadcn/ui | [`apps/web/README.md`](./apps/web/README.md) |
 | `apps/docker` | `compose.yaml` + dev override + `compose.prod.yaml`, backup/restore scripts | [`apps/docker/README.md`](./apps/docker/README.md) |
 | `docs/` | Product vision, UX foundations, in-app news | |
-| `docs/logbook/` | Technical debt, roadmap, wishlist, changelog | |
+| `docs/logbook/` | Changelog of the work done until 2026-12, frozen | |
 
 The two apps are **independent**: no workspace, each has its own `package.json`,
 lockfile and `node_modules`. Run every command from inside its app folder.
@@ -162,55 +163,29 @@ one `apps/docker/.env` and its own Cloudflare tunnel; never put prod's
 `TUNNEL_TOKEN` on a development machine. Never run destructive commands
 (`down -v`, resets, restores) against prod without the owner asking.
 
-<!-- logbook:start — written by the logbook skill (init); replaced whole when it runs again -->
-## Logbook (`docs/logbook/`)
+## Git and GitHub
 
-Logbook language: English
+Open work lives in [GitHub issues](https://github.com/esteban-abanto-2709/gym-tracker/issues),
+not in files. Issues, pull requests and commits are written in English.
 
-Every project records its work in four git-versioned files under
-`docs/logbook/`. `docs/` itself stays for conceptual material (vision,
-definition); the operational record lives under `docs/logbook/`.
+| Label | Holds |
+|---|---|
+| `enhancement` | New functionality that will be done. |
+| `bug` | Something that fails. |
+| `documentation` | Documentation only. |
+| `tech-debt` | Something done badly in existing code: location, risk (N/10), problem and future impact. |
+| `idea` | Not planned; maybe never. |
 
-| File | Prefix | Holds |
-|---|---|---|
-| `technical-debt.md` | `TD-###` | Something **wrong now** in existing code. |
-| `roadmap.md` | `RM-###` | **Committed** work that will be done. |
-| `wishlist.md` | `WL-###` | Ideas, **maybe never**. |
-| `changelog.md` | — | **Permanent** record of everything finished. |
-
-**Passive rules (always on, no command):**
-
-- **Language:** logbook entries are written in the logbook language above; the
-  conversation stays in the user's language. Code, product text and quotes stay
-  literal. If the existing files are in another language, keep theirs (never
-  mix) and mention that `init` can translate them.
-- **Technical debt:** if you notice it while working, record it in
-  `technical-debt.md` (never as a code comment). Entry format:
-
-  ```markdown
-  ## [TD-001] Short title
-  - **Location:** `path/to/file.ext:line`
-  - **Risk:** N/10  (1-3 cosmetic · 4-6 slows down/moderate · 7-9 latent bug or security · 10 critical)
-  - **Problem:** what's wrong, condensed.
-  - **Future impact:** what it can cause if left alone.
-  - **Date:** YYYY-MM-DD · **Status:** Open
-  ```
-
-- **Task lifecycle:** when **starting** a task (`RM`, `TD` or `WL`) mark it
-  `In progress (YYYY-MM-DD)` in its file; when **finishing**, move it to
-  `changelog.md` keeping its prefix and delete it from its file. Changelog
-  format (reverse order): `## [CODE] Title (YYYY-MM-DD HH:MM)` + summary in ≤2
-  lines. **The date/time is the local clock at finish; never query git for
-  it.**
-- **Codes:** never reused; the next one = highest used +1 looking at the open
-  file + changelog. Executing a task doesn't change its code: a `WL` is worked
-  on directly and goes into the changelog as `WL`. Promoting `WL → RM` is only
-  a priority decision the user asks for, never a prior step.
-- **Files on demand:** don't create empty files; each one is born the first
-  time there is something real to put in it.
-
-**Heavy mechanics → `logbook` skill:** to set up or migrate the system
-(`init`), recommend a task (`next`) or audit debt (`audit`), use the skill. It
-holds the full formats, special cases (WL→RM promotion, wontfix) and
-procedures.
-<!-- logbook:end -->
+- **Branches:** `main` is production and `dev`, the default, is where work comes
+  together. Features and fixes go on a branch from `dev` with a pull request to
+  `dev`; only small text or documentation changes are committed straight to
+  `dev`.
+- **Publishing:** a pull request from `dev` to `main`. Merging it deploys.
+- **Merging:** always a merge commit, never squash or rebase.
+- **Commits and pull request titles:** `type(scope): description`, with the
+  scope as `app/module` (`fix(web/history): …`).
+- **Technical debt** noticed while working becomes a `tech-debt` issue, never a
+  code comment.
+- **Old codes:** `TD-###`, `RM-###` and `WL-###` come from the logbook used
+  until 2026-12. Finished ones are in `docs/logbook/changelog.md`, which is
+  frozen; the ones still open name their old code at the end of the issue.

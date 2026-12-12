@@ -94,10 +94,9 @@ way**.
 - **Plate calculator:** how much to load on each side of the bar.
 - **More ways to find an exercise:** aliases ("press plano") and variants by
   equipment.
-- **The interface in English**, not only the exercises.
 - **One-tap logging:** an experiment to mark sets without a form.
 
-The detail and the order are in the [roadmap](./docs/logbook/roadmap.md).
+The detail is in the [issues](https://github.com/esteban-abanto-2709/gym-tracker/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement).
 
 ## How it's built
 
@@ -146,7 +145,8 @@ The hard part isn't building an exercise CRUD, it's deciding what not to build.
 
 - [Product vision](./docs/product-vision.md): what it is, who it's for and why.
 - [UI/UX foundations](./docs/ux-foundations.md): the design criteria.
-- [Logbook](./docs/logbook/): roadmap, technical debt, ideas and changelog.
+- [Issues](https://github.com/esteban-abanto-2709/gym-tracker/issues): planned work, technical debt and ideas.
+- [Changelog](./docs/logbook/changelog.md): what was built until December 2026.
 
 ## License
 
