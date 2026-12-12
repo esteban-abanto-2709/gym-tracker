@@ -1,5 +1,8 @@
 # Changelog
 
+> Frozen since December 2026: new work is recorded in the
+> [GitHub issues](https://github.com/esteban-abanto-2709/gym-tracker/issues) and pull requests.
+
 Permanent record of all finished work. Indexed by task code
 (`TD-`, `RM-`, `WL-`). Reverse order: newest on top.
 

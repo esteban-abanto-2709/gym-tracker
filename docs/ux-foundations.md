@@ -14,7 +14,7 @@
 ## Visual direction
 
 - **Dark as the base**, with an equally polished light mode. Later on,
-  swappable themes (see the wishlist).
+  swappable themes ([#63](https://github.com/esteban-abanto-2709/gym-tracker/issues/63)).
 - **Red accent** and typography with character (Oswald, Space Grotesk, Space
   Mono). They're the current identity, not dogma: they can evolve.
 - **High contrast**, readable at a glance.

@@ -1,7 +1,7 @@
 # Gym Tracker — Product vision
 
 > What the app is, who it's for and why. Committed work lives in the
-> [`roadmap`](./logbook/roadmap.md); how it looks and feels, in
+> [GitHub issues](https://github.com/esteban-abanto-2709/gym-tracker/issues); how it looks and feels, in
 > [`ux-foundations.md`](./ux-foundations.md).
 
 ## In one sentence
@@ -103,8 +103,8 @@ The logic behind the suggestions, without the user configuring it:
   data, export it or import a program built with your AI.
 - **Sharing programs and standalone routines** that others can copy and adapt.
 
-The committed detail is in the [`roadmap`](./logbook/roadmap.md) and the
-uncommitted ideas, in the [`wishlist`](./logbook/wishlist.md).
+The detail is in the [GitHub issues](https://github.com/esteban-abanto-2709/gym-tracker/issues):
+committed work under `enhancement` and uncommitted ideas under `idea`.
 
 ## Constraints
 

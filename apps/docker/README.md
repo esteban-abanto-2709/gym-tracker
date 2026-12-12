@@ -165,8 +165,8 @@ docker compose logs -f api
 **Rolling back** if a deploy goes red. The good SHA is the last green deploy's
 (in GitHub Actions or with `git log` on the server):
 
-- **No migration involved:** `git revert <commit>` and push to `main`; the CD
-  deploys the previous version.
+- **No migration involved:** `git revert <commit>` on a branch from `main` and
+  a pull request to `main`; once merged, the CD deploys the previous version.
 - **If a migration failed:** Prisma blocks the following ones (`P3009`) until
   the database is cleaned up, so the revert alone isn't enough. On the server,
   first go back to the previous images and then restore the backup `update.sh`

@@ -4,7 +4,7 @@ Two files, one per responsibility: **CI verifies**, **CD publishes**.
 
 | File | Triggered by | What it does |
 |---|---|---|
-| `ci.yml` | every pull request to `main`, or when another workflow calls it | lint, unit tests and build of `api` and `web` |
+| `ci.yml` | every pull request to `dev` or `main`, every push to `dev`, or when another workflow calls it | lint, unit tests and build of `api` and `web` |
 | `cd.yml` | every push to `main` | calls `ci.yml` and, if it passes, publishes the images and deploys |
 
 ```
@@ -26,9 +26,9 @@ anything.
 
 - **`ci.yml` isn't duplicated:** it declares `workflow_call`, so `cd.yml`
   reuses it as its first job instead of copying its steps.
-- **It doesn't run twice per push:** `ci.yml` no longer listens to pushes to
-  `main`; there only `cd.yml` runs, and it calls it once. On a pull request only
-  `ci.yml` runs.
+- **It doesn't run twice on `main`:** `ci.yml` doesn't listen to pushes to
+  `main`; there only `cd.yml` runs, and it calls it once. Pushes to `dev` do run
+  it, because small changes land there without a pull request.
 - **What's published is exactly what was verified:** `cd.yml`'s CI tests the
   commit it's about to build, not the pull request's (another change could have
   landed on `main` in between).
@@ -64,9 +64,10 @@ anything.
   migration breaks something, there's a copy from a minute before.
 
 > **Whatever reaches `main` reaches prod.** Whoever can push to `main` can, in
-> practice, run commands on the server. While there's a single developer it's
-> enough not to push anything half-done; with collaborators, `main` must be
-> protected (pull requests only, with required CI and review).
+> practice, run commands on the server. That's why `main` is protected with no
+> exceptions: pull requests only, with the `API` and `Web` checks green, merged
+> with a merge commit. `dev`, the default branch, can't be deleted or
+> force-pushed.
 
 ## Repo configuration
 
