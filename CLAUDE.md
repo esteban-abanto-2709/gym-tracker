@@ -108,6 +108,9 @@ Source of truth: `apps/api/prisma/schema.prisma`. What the schema doesn't say:
   without sets (`session-rules.ts`); a set without a session id joins the last
   session under that same rule. History pages through sessions
   (`GET /sessions`), never through every day at once.
+- **The offline queue** (`apps/web/src/lib/pendingSets.ts`, localStorage) keeps
+  the latest wanted state of each set, not a list of steps: fixing or undoing a
+  set replaces its entry, sent by `clientId` so repeating it is harmless.
 - **The guided session lives in the browser** (`apps/web/src/lib/activeSession.ts`,
   localStorage) and expires after 3 hours without sets, not at midnight. It
   does not sync across devices. Free sets join the open guided session, or a
