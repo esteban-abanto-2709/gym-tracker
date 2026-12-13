@@ -217,11 +217,11 @@ export function ExerciseSection({
           blurField();
           day.add(index);
         }}
+        aria-label={`${t("addSet")}, ${exercise.name}`}
         className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border font-bold text-muted-foreground hover:text-foreground active:scale-[0.98] transition-all"
       >
         <Plus className="size-5" strokeWidth={2.75} />
         {t("addSet")}
-        <span className="sr-only">{`, ${exercise.name}`}</span>
       </button>
 
       {historyOpen && streak && (

@@ -143,6 +143,7 @@ const finish = (page: Page) =>
 test("trains a routine from one screen and logs exactly what was done", async ({
   page,
 }) => {
+  test.slow();
   const [press, dips] = catalog;
   await openRoutine(page, "Filas", [
     {

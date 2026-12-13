@@ -248,13 +248,10 @@ export function SetRow({
                   blurField();
                   onToggleUnit();
                 }}
+                aria-label={`${unit}${tUnit("current", { unit })}, ${name}`}
                 className="h-11 w-11 scroll-mt-32 rounded-xl font-mono font-bold"
               >
                 {unit}
-                <span className="sr-only">
-                  {tUnit("current", { unit })}
-                  {`, ${name}`}
-                </span>
               </button>
               <span aria-hidden="true" className="-ml-1 mr-1">
                 ×
@@ -305,11 +302,11 @@ export function SetRow({
               tagButton.current?.focus();
               onRetreat();
             }}
+            aria-label={`${setAside.label}, ${name}`}
             className="sr-only focus:not-sr-only focus:absolute focus:right-2 focus:top-2 focus:flex focus:h-11 focus:items-center focus:gap-2 focus:rounded-xl focus:bg-muted focus:px-3 focus:font-bold focus:text-foreground"
           >
             <setAside.icon className="size-5" />
             {setAside.label}
-            <span className="sr-only">{`, ${name}`}</span>
           </button>
         )}
       </div>
