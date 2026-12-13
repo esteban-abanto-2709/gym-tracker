@@ -4,6 +4,7 @@ import { Play } from "lucide-react";
 import { formatBlocks } from "@/lib/blocks";
 import { openTikTok } from "@/lib/tiktok";
 import type { RoutineItem } from "@/lib/types";
+import { useEquipmentName } from "@/hooks/useEquipment";
 import { surfaceClass } from "@/components/base/surface";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,7 @@ export function RoutineSnapshotList<T extends SnapshotRoutine>({
 }) {
   const tBlocks = useTranslations("blocks");
   const tExercises = useTranslations("exercises");
+  const equipmentName = useEquipmentName();
   return (
     <div className="space-y-3">
       {routines.map((routine, index) => (
@@ -37,10 +39,15 @@ export function RoutineSnapshotList<T extends SnapshotRoutine>({
           </div>
           <ul className="mt-3">
             {routine.items.map((item) => {
-              const target = formatBlocks(item.blocks, {
-                ramp: tBlocks("ramp"),
-                warmup: tBlocks("warmupShort"),
-              });
+              const target = [
+                equipmentName(item.equipmentId ?? null, ""),
+                formatBlocks(item.blocks, {
+                  ramp: tBlocks("ramp"),
+                  warmup: tBlocks("warmupShort"),
+                }),
+              ]
+                .filter(Boolean)
+                .join(" · ");
               return (
                 <li key={item.id ?? item.position}>
                   <button
@@ -56,7 +63,7 @@ export function RoutineSnapshotList<T extends SnapshotRoutine>({
                       {item.exercise.name}
                     </span>
                     {target && (
-                      <span className="shrink-0 text-xs text-muted-foreground">
+                      <span className="max-w-2/3 shrink-0 text-right text-xs text-muted-foreground">
                         {target}
                       </span>
                     )}
