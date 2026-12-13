@@ -23,7 +23,7 @@ const RETURN = "transform 0.18s ease-out";
 
 const threshold = (width: number) => Math.min(80, width * 0.22);
 
-const reducedMotion = () =>
+export const reducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 export function blurField(): void {

@@ -16,6 +16,8 @@ const buttonVariants = cva(
           "bg-muted/30 text-muted-foreground hover:bg-destructive/10 hover:text-destructive",
         remove:
           "text-muted-foreground hover:bg-destructive/20 hover:text-destructive",
+        dashed:
+          "w-full border-2 border-dashed border-border text-muted-foreground hover:text-foreground active:scale-[0.98]",
       },
       size: {
         xl: "w-full py-4 rounded-2xl font-display uppercase tracking-wide text-2xl shadow-lg",

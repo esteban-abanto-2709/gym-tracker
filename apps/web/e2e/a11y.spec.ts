@@ -175,6 +175,23 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByText("saltada")).toBeVisible();
 
       const options = page.getByRole("button", { name: /^Opciones, / });
+      await options.nth(0).click();
+      await openSheet(
+        page,
+        page.getByRole("menuitem", { name: "Cambiar equipo" }),
+      );
+      const add = page.getByRole("button", { name: "Agregar ejercicio" });
+      await openSheet(page, add);
+      await add.click();
+      await page.getByRole("listitem").getByRole("button").first().click();
+      await expect(page.getByText("Agregado hoy")).toBeVisible();
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await options.nth(3).click();
+      await page.getByRole("menuitem", { name: "Quitar" }).focus();
+      await expectAccessible(page, "[role=menu]");
+      await page.getByRole("menuitem", { name: "Quitar" }).click();
+      await expect(page.getByText("Agregado hoy")).toBeHidden();
+
       await options.nth(1).click();
       await expect(page.getByRole("menu")).toBeVisible();
       await page.screenshot({

@@ -73,6 +73,7 @@ interface SetRowProps {
   exercise: string;
   unit: Unit;
   current: boolean;
+  doneWith?: string;
   onAdvance: () => void;
   onRetreat: () => void;
   onEdit: (values: Partial<SetValues>) => void;
@@ -86,6 +87,7 @@ export function SetRow({
   exercise,
   unit,
   current,
+  doneWith,
   onAdvance,
   onRetreat,
   onEdit,
@@ -287,11 +289,12 @@ export function SetRow({
           )}
         </div>
 
-        {(skipped || before) && (
+        {(skipped || doneWith || before) && (
           <p className="ml-auto min-w-0 text-right text-xs leading-tight text-muted-foreground">
             {skipped
               ? t("skipped")
-              : t("was", { value: (before ?? "").replaceAll(" ", "\u00a0") })}
+              : (doneWith ??
+                t("was", { value: (before ?? "").replaceAll(" ", "\u00a0") }))}
           </p>
         )}
 

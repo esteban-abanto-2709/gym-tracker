@@ -16,6 +16,8 @@ interface LoggedSet {
   step: number | null;
   weight: number | null;
   reps: number | null;
+  equipmentId: string | null;
+  routineId: string | null;
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -58,15 +60,16 @@ const weightReps = (sets: number) => ({
 async function openRoutine(
   page: Page,
   name: string,
-  items: { exercise: Exercise; blocks: object[] }[],
+  items: { exercise: Exercise; blocks: object[]; equipmentId?: string }[],
 ) {
   const response = await page.request.post("/api/routines", {
     data: {
       name,
-      items: items.map(({ exercise, blocks }, position) => ({
+      items: items.map(({ exercise, blocks, equipmentId }, position) => ({
         exerciseId: exercise.id,
         position,
         blocks,
+        equipmentId,
       })),
     },
   });
@@ -77,14 +80,18 @@ async function openRoutine(
   return id;
 }
 
-async function logged(page: Page, ...exercises: Exercise[]) {
+async function loggedSets(page: Page): Promise<LoggedSet[]> {
   const day = 24 * 60 * 60 * 1000;
   const from = new Date(Date.now() - day).toISOString();
   const to = new Date(Date.now() + day).toISOString();
   const response = await page.request.get(
     `/api/workouts?from=${from}&to=${to}`,
   );
-  const sets: LoggedSet[] = await response.json();
+  return response.json();
+}
+
+async function logged(page: Page, ...exercises: Exercise[]) {
+  const sets = await loggedSets(page);
   return exercises.flatMap(({ id }) =>
     sets
       .filter((set) => set.exerciseId === id)
@@ -317,4 +324,204 @@ test("after 10, 9 and 8 the next session proposes 10, 9 and 8", async ({
     await expect(field(page, "Peso", exercise, set)).toHaveValue("60");
     await expect(field(page, "Reps", exercise, set)).toHaveValue(reps);
   }
+});
+
+async function loggedToday(page: Page, routineId: string, exercise: Exercise) {
+  const sets = await loggedSets(page);
+  return sets
+    .filter(
+      (set) => set.exerciseId === exercise.id && set.routineId === routineId,
+    )
+    .map(({ equipmentId, weight, reps }) => [equipmentId, weight, reps])
+    .sort((a, b) => Number(a[1]) - Number(b[1]));
+}
+
+async function logBefore(
+  page: Page,
+  { id }: Exercise,
+  set: { equipmentId: string; weight: number; reps: number },
+) {
+  const response = await page.request.post("/api/workouts", {
+    data: { exerciseId: id, ...set },
+  });
+  expect(response.ok()).toBeTruthy();
+}
+
+async function savedRoutine(page: Page, id: string) {
+  const response = await page.request.get(`/api/routines/${id}`);
+  expect(response.ok()).toBeTruthy();
+  return response.json();
+}
+
+async function choose(page: Page, { name }: Exercise, option: string) {
+  await page
+    .getByRole("button", { name: `Opciones, ${name}`, exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: option, exact: true }).click();
+}
+
+async function pick(page: Page, { name }: Exercise) {
+  const picker = page.getByRole("dialog");
+  await picker.getByRole("searchbox").fill(name);
+  await picker.getByRole("button", { name, exact: true }).click();
+  await expect(picker).toBeHidden();
+  await expect(section(page, { name })).toBeInViewport();
+}
+
+const section = (page: Page, { name }: Pick<Exercise, "name">) =>
+  page.getByRole("region", { name, exact: true });
+
+const addExercise = (page: Page) =>
+  page.getByRole("button", { name: "Agregar ejercicio" }).click();
+
+test("changes the equipment just for today and logs each set with its own", async ({
+  page,
+}) => {
+  const exercise = catalog[5];
+  await logBefore(page, exercise, {
+    equipmentId: "mancuerna",
+    weight: 24,
+    reps: 11,
+  });
+  const routineId = await openRoutine(page, "Otro equipo", [
+    { exercise, blocks: [weightReps(3)], equipmentId: "barra" },
+  ]);
+  const before = await savedRoutine(page, routineId);
+  await field(page, "Peso", exercise, "1").fill("60");
+  await tag(page, exercise, "1").click();
+  await expectDone(page, exercise, "1");
+
+  await choose(page, exercise, "Cambiar equipo");
+  const panel = page.getByRole("dialog", { name: "Cambiar equipo" });
+  await expect(panel.getByRole("radio", { name: /^Barra/ })).toBeChecked();
+  await expect(panel.getByText("se quedan con barra")).toBeVisible();
+  await panel
+    .getByRole("radio", { name: /^Mancuerna.*La última vez 24 × 11$/ })
+    .check();
+  await shot(page, "06-equipment");
+  await panel.getByRole("button", { name: "Confirmar" }).click();
+  await expect(panel).toBeHidden();
+
+  await expect(page.getByText("Hoy mancuerna")).toBeVisible();
+  await expect(page.getByText("con barra")).toBeVisible();
+  await expect(field(page, "Peso", exercise, "1")).toHaveValue("60");
+  await expect(field(page, "Peso", exercise, "2")).toHaveValue("24");
+  await expect(field(page, "Reps", exercise, "3")).toHaveValue("11");
+  await shot(page, "07-equipment-changed");
+
+  await field(page, "Reps", exercise, "1").fill("7");
+  await tag(page, exercise, "2").click();
+  await expectDone(page, exercise, "2");
+  await expect
+    .poll(() => loggedToday(page, routineId, exercise))
+    .toEqual([
+      ["mancuerna", 24, 11],
+      ["barra", 60, 7],
+    ]);
+  expect(await savedRoutine(page, routineId)).toEqual(before);
+});
+
+test("replaces an exercise, goes back and replaces it again", async ({
+  page,
+}) => {
+  const [original, substitute] = [catalog[6], catalog[7]];
+  await logBefore(page, substitute, {
+    equipmentId: "polea",
+    weight: 40,
+    reps: 12,
+  });
+  const routineId = await openRoutine(page, "Reemplazo", [
+    { exercise: original, blocks: [weightReps(2)] },
+  ]);
+  const before = await savedRoutine(page, routineId);
+
+  await choose(page, original, "Reemplazar ejercicio");
+  await expect(
+    page.getByRole("dialog", { name: "Reemplazar por" }),
+  ).toBeVisible();
+  await shot(page, "08-picker");
+  await pick(page, substitute);
+  await expect(page.getByText(`En lugar de ${original.name}`)).toBeVisible();
+  await expect(section(page, original)).toBeHidden();
+  await expect(field(page, "Peso", substitute, "1")).toHaveValue("40");
+  await shot(page, "09-replaced");
+
+  await choose(page, substitute, `Volver a ${original.name}`);
+  await expect(section(page, original)).toBeVisible();
+  await expect(section(page, substitute)).toBeHidden();
+
+  await choose(page, original, "Reemplazar ejercicio");
+  await pick(page, substitute);
+  await swipe(page, substitute, "1", "right");
+  await expectDone(page, substitute, "1");
+  await expect
+    .poll(() => loggedToday(page, routineId, substitute))
+    .toEqual([["polea", 40, 12]]);
+  expect(await savedRoutine(page, routineId)).toEqual(before);
+});
+
+test("a replacement goes below the exercise that already has sets", async ({
+  page,
+}) => {
+  const [original, next, substitute] = catalog.slice(8, 11);
+  const routineId = await openRoutine(page, "Reemplazo a medias", [
+    { exercise: original, blocks: [weightReps(3)] },
+    { exercise: next, blocks: [weightReps(1)] },
+  ]);
+  const before = await savedRoutine(page, routineId);
+  await field(page, "Peso", original, "1").fill("50");
+  await tag(page, original, "1").click();
+  await expectDone(page, original, "1");
+
+  await choose(page, original, "Reemplazar ejercicio");
+  await pick(page, substitute);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    original.name,
+    substitute.name,
+    next.name,
+  ]);
+  await expect(section(page, original).getByText("saltada")).toHaveCount(2);
+
+  await field(page, "Peso", substitute, "1").fill("30");
+  await field(page, "Reps", substitute, "1").fill("15");
+  await tag(page, substitute, "1").click();
+  await expectDone(page, substitute, "1");
+  await expect
+    .poll(() => loggedToday(page, routineId, substitute))
+    .toEqual([[null, 30, 15]]);
+  expect(await loggedToday(page, routineId, original)).toEqual([[null, 50, 8]]);
+  expect(await savedRoutine(page, routineId)).toEqual(before);
+});
+
+test("adds and removes exercises, also without signal", async ({
+  page,
+  context,
+}) => {
+  const [planned, removed, added] = catalog.slice(11, 14);
+  const routineId = await openRoutine(page, "Uno más", [
+    { exercise: planned, blocks: [weightReps(1)] },
+  ]);
+  const before = await savedRoutine(page, routineId);
+
+  await addExercise(page);
+  await pick(page, removed);
+  await expect(page.getByText("Agregado hoy")).toBeVisible();
+  await choose(page, removed, "Quitar");
+  await expect(section(page, removed)).toBeHidden();
+
+  await context.setOffline(true);
+  await addExercise(page);
+  await pick(page, added);
+  await field(page, "Peso", added, "1").fill("20");
+  await field(page, "Reps", added, "1").fill("12");
+  await tag(page, added, "1").click();
+  await expectDone(page, added, "1");
+  await shot(page, "10-added-offline");
+
+  await context.setOffline(false);
+  await expect
+    .poll(() => loggedToday(page, routineId, added))
+    .toEqual([[null, 20, 12]]);
+  expect(await loggedToday(page, routineId, removed)).toEqual([]);
+  expect(await savedRoutine(page, routineId)).toEqual(before);
 });

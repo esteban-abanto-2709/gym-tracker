@@ -1,38 +1,55 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, Plus } from "lucide-react";
 import { Button } from "@/components/base/button";
 import { PageShell } from "@/components/layout/PageShell";
 import { RejectedSetsDialog } from "@/components/train/RejectedSetsDialog";
+import { ExercisePicker } from "@/components/workout/ExercisePicker";
 import { ExerciseSection } from "@/components/workout/ExerciseSection";
 import { FinishWorkoutDialog } from "@/components/workout/FinishWorkoutDialog";
 import { UnsentSetsDialog } from "@/components/workout/UnsentSetsDialog";
 import { WorkoutHeader } from "@/components/workout/WorkoutHeader";
 import { useDaySession } from "@/hooks/useDaySession";
 import { useFinishWorkout } from "@/hooks/useFinishWorkout";
-import { blurField } from "@/hooks/useSwipe";
+import { blurField, reducedMotion } from "@/hooks/useSwipe";
 import {
   clearDaySession,
   currentSetId,
   restingSince,
   sessionProgress,
+  takenExerciseIds,
   type DaySession,
 } from "@/lib/daySession";
+import { equipmentQuery, exercisesQuery } from "@/lib/queries";
 import { routes } from "@/lib/routes";
 
 export function WorkoutScreen({ initial }: { initial: DaySession }) {
   const t = useTranslations("workout");
+  const tMap = useTranslations("train.map");
   const router = useRouter();
   const day = useDaySession(initial);
   const { session, learned } = day;
   const [confirming, setConfirming] = useState(false);
+  const [picking, setPicking] = useState<{ replacing?: number } | null>(null);
+  const [arrived, setArrived] = useState<string | null>(null);
   const closing = useFinishWorkout(() => {
     clearDaySession(session.userId);
     router.replace(routes.home());
   });
+
+  useQuery(equipmentQuery);
+  useQuery(exercisesQuery);
+
+  useEffect(() => {
+    if (!arrived) return;
+    document
+      .getElementById(arrived)
+      ?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
+  }, [arrived]);
 
   const { done, pending, total } = sessionProgress(session);
   const currentSet = currentSetId(session);
@@ -57,13 +74,28 @@ export function WorkoutScreen({ initial }: { initial: DaySession }) {
 
           {session.exercises.map((exercise, index) => (
             <ExerciseSection
-              key={exercise.sets[0]?.clientId ?? index}
+              key={exercise.id}
               exercise={exercise}
               index={index}
               currentSet={currentSet}
               day={day}
+              onReplace={() => setPicking({ replacing: index })}
             />
           ))}
+
+          <Button
+            type="button"
+            variant="dashed"
+            size="md"
+            onClick={() => {
+              blurField();
+              setPicking({});
+            }}
+            className="min-h-15 rounded-2xl text-foreground"
+          >
+            <Plus className="size-5" strokeWidth={2.75} />
+            {tMap("addExercise")}
+          </Button>
 
           <Button
             type="button"
@@ -78,6 +110,24 @@ export function WorkoutScreen({ initial }: { initial: DaySession }) {
         </div>
       </main>
 
+      {picking && (
+        <ExercisePicker
+          title={
+            picking.replacing === undefined
+              ? tMap("addExercise")
+              : t("picker.replace")
+          }
+          taken={takenExerciseIds(session)}
+          sessionId={session.sessionId}
+          onPick={(exercise) => {
+            if (picking.replacing === undefined) day.addExercise(exercise);
+            else day.replace(picking.replacing, exercise);
+            setPicking(null);
+            setArrived(exercise.id);
+          }}
+          onClose={() => setPicking(null)}
+        />
+      )}
       <FinishWorkoutDialog
         open={confirming}
         pending={pending}

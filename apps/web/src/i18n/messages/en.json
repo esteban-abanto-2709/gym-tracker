@@ -211,6 +211,8 @@
     "swipeHint": "Swipe right to mark it done",
     "addSet": "Add set",
     "skippedToday": "Skipped today",
+    "insteadOf": "Instead of {name}",
+    "addedToday": "Added today",
     "finish": {
       "action": "Finish",
       "title": "Finish like this?",
@@ -224,7 +226,23 @@
     },
     "menu": {
       "skipToday": "Skip today",
-      "finishHere": "Finish here"
+      "finishHere": "Finish here",
+      "replace": "Replace exercise",
+      "backTo": "Back to {name}"
+    },
+    "picker": {
+      "replace": "Replace with",
+      "search": "Search exercise"
+    },
+    "equipment": {
+      "change": "Change equipment",
+      "justToday": "{name}, just for today.",
+      "doneKeep": "Sets already done keep {equipment}.",
+      "lastTime": "Last time {value}",
+      "noHistory": "No history",
+      "confirm": "Confirm",
+      "today": "Today {equipment}",
+      "with": "with {equipment}"
     }
   },
   "log": {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useVisualViewport } from "@/hooks/useVisualViewport";
+import { useAboveKeyboard } from "@/hooks/useVisualViewport";
 import type { BodyMeasurement } from "@/lib/types";
 import {
   MEASURE_FIELDS,
@@ -47,7 +47,7 @@ export function MeasureSheet({
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const viewport = useVisualViewport(true);
+  const viewportStyle = useAboveKeyboard();
   const today = todayLocal();
   const existing = find(date);
   const invalid = MEASURE_FIELDS.filter(({ key, min, max }) => {
@@ -99,14 +99,6 @@ export function MeasureSheet({
       setBusy(false);
     }
   };
-
-  const keyboard = viewport
-    ? window.innerHeight - viewport.height - viewport.offsetTop
-    : 0;
-  const viewportStyle =
-    viewport && keyboard > 0
-      ? { bottom: `${keyboard}px`, maxHeight: `${viewport.height - 16}px` }
-      : undefined;
 
   return (
     <BottomSheet

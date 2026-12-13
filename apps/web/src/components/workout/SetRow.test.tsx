@@ -21,6 +21,7 @@ const pending: SessionSet = {
   extra: false,
   last: { weight: 60, reps: 10, durationSec: null },
   performedAt: null,
+  equipmentId: null,
 };
 
 const actions = {
