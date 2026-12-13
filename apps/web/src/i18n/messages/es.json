@@ -192,6 +192,41 @@
       "showMore": "Mostrar más"
     }
   },
+  "workout": {
+    "set": {
+      "tag": {
+        "ramp": "R{position}",
+        "warmup": "C{position}",
+        "working": "{position}"
+      },
+      "mark": "Marcar {name}",
+      "restoreSet": "Recuperar {name}",
+      "done": "Hecha",
+      "undo": "Deshacer",
+      "remove": "Quitar",
+      "restore": "Recuperar",
+      "skipped": "saltada",
+      "was": "antes {value}"
+    },
+    "swipeHint": "Desliza a la derecha para marcar",
+    "addSet": "Agregar serie",
+    "skippedToday": "Saltado hoy",
+    "finish": {
+      "action": "Terminar",
+      "title": "¿Terminar así?",
+      "pending": "{count, plural, one {Te falta # serie} other {Te faltan # series}}",
+      "later": "Salir y enviar después"
+    },
+    "other": {
+      "title": "Tienes otra rutina en curso",
+      "continue": "Seguir con {name}",
+      "start": "Empezar esta"
+    },
+    "menu": {
+      "skipToday": "Saltar hoy",
+      "finishHere": "Terminar aquí"
+    }
+  },
   "log": {
     "title": "Día libre",
     "kicker": "// registra tu set",

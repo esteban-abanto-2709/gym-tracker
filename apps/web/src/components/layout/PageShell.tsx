@@ -1,14 +1,25 @@
 import { ReactNode } from "react";
 import { themeColors } from "@/components/base/theme-colors";
+import { cn } from "@/lib/utils";
 
 interface PageShellProps {
   children: ReactNode;
   variant?: "default" | "history";
+  className?: string;
 }
 
-export function PageShell({ children, variant = "default" }: PageShellProps) {
+export function PageShell({
+  children,
+  variant = "default",
+  className,
+}: PageShellProps) {
   return (
-    <div className="min-h-dvh pb-[env(safe-area-inset-bottom)] bg-background flex flex-col relative overflow-hidden font-sans">
+    <div
+      className={cn(
+        "min-h-dvh pb-[env(safe-area-inset-bottom)] bg-background flex flex-col relative overflow-hidden font-sans",
+        className,
+      )}
+    >
       {/* Background Pattern */}
       <div className="absolute inset-0 opacity-[0.03] pointer-events-none">
         <div

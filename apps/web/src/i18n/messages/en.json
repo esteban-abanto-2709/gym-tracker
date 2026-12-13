@@ -192,6 +192,41 @@
       "showMore": "Show more"
     }
   },
+  "workout": {
+    "set": {
+      "tag": {
+        "ramp": "R{position}",
+        "warmup": "W{position}",
+        "working": "{position}"
+      },
+      "mark": "Mark {name}",
+      "restoreSet": "Restore {name}",
+      "done": "Done",
+      "undo": "Undo",
+      "remove": "Remove",
+      "restore": "Restore",
+      "skipped": "skipped",
+      "was": "was {value}"
+    },
+    "swipeHint": "Swipe right to mark it done",
+    "addSet": "Add set",
+    "skippedToday": "Skipped today",
+    "finish": {
+      "action": "Finish",
+      "title": "Finish like this?",
+      "pending": "{count, plural, one {# set left} other {# sets left}}",
+      "later": "Leave and send later"
+    },
+    "other": {
+      "title": "Another routine is in progress",
+      "continue": "Continue {name}",
+      "start": "Start this one"
+    },
+    "menu": {
+      "skipToday": "Skip today",
+      "finishHere": "Finish here"
+    }
+  },
   "log": {
     "title": "Free day",
     "kicker": "// log your set",

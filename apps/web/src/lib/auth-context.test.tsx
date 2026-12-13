@@ -353,6 +353,17 @@ describe("AuthProvider pending sets", () => {
     expect(localStorage.getItem("gymtrack-pending-sets")).toBeNull();
   });
 
+  it("sends what was left pending on load and when the signal returns", async () => {
+    localStorage.setItem("gymtrack-pending-sets:u1", JSON.stringify([set]));
+    signedIn();
+    await waitFor(() => expect(ownQueue()).toBeNull());
+
+    addPendingSets([set]);
+    expect(ownQueue()).not.toBeNull();
+    fireEvent(window, new Event("online"));
+    await waitFor(() => expect(ownQueue()).toBeNull());
+  });
+
   it("signing out keeps the account's sets but stops reading them", async () => {
     signedIn();
     await screen.findByText("salir");

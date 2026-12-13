@@ -70,7 +70,8 @@ UX; if a test fails, the trace lands in `e2e-results/` and the report in
 page and its bottom sheets, in the light and dark themes. Call
 `expectAccessible(page)` on any new page or sheet. Every rule is on: fix a
 violation in the component, or in the theme token for contrast, never by
-disabling the rule. The suite runs on your machine; to run it on GitHub, start
+disabling the rule. An open menu hides the rest of the page from screen readers,
+so it is checked alone: `expectAccessible(page, "[role=menu]")`. The suite runs on your machine; to run it on GitHub, start
 the manual **Web e2e** workflow (`.github/workflows/e2e.yml`) from the Actions
 tab. It never runs on its own and doesn't block deploys.
 
@@ -89,6 +90,10 @@ tab. It never runs on its own and doesn't block deploys.
   `clientId`; it's sent in the background and, if it fails, retried without
   duplicating because the API recognizes the `clientId`. When finishing with
   pending sets, the app offers to retry or discard.
+- **The training screen by rows** (`/workout/[routineId]`) queues marking, fixing
+  and undoing each set the same way. When finishing without signal it only
+  offers to retry or to leave and send later, never to discard: `AuthProvider`
+  sends the queue when the account loads and when the connection returns.
 - Other failed writes show a toast with "Reintentar" (`lib/notify.ts`).
 
 ## Data fetching
@@ -112,8 +117,8 @@ Reads go through TanStack Query; lint enforces rules 1 and 2.
    nothing on screen; a `401` shows none, since `api` already redirects to
    `/login`.
 5. **Not in the cache**: the offline set queue (`lib/pendingSets.ts`) and the
-   guided session (`lib/activeSession.ts`) stay in `localStorage`; the queue
-   only invalidates the active program and history after sending.
+   sessions in progress (`lib/activeSession.ts`, `lib/daySession.ts`) stay in
+   `localStorage`; the queue only invalidates the active program and history after sending.
 
 ## Translations
 
@@ -145,6 +150,7 @@ the URL; lint (`react/jsx-no-literals`) rejects loose text in JSX.
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                                                    | **Hoy** (today): hub to start or continue the routine, free day, active program and news                                                  |
 | `/train`                                               | Guided training: set by set, session map, skip, replace, add; streak, exercise history and rest time                                      |
+| `/workout/[routineId]`                                 | The whole routine in one screen, a row per set: swipe to mark, undo or skip, edit in the row, add sets. Not linked from the app yet       |
 | `/log`                                                 | Free day: log a standalone set                                                                                                            |
 | `/success`                                             | Confirmation after logging on a free day                                                                                                  |
 | `/routines`, `/routines/new`, `/routines/[id]`         | List, create and edit routines                                                                                                            |
@@ -169,6 +175,7 @@ src/
 │   ├── base/       # own design system: Button, heading(), Spinner, BottomSheet
 │   ├── layout/     # PageShell, AppHeader, BottomNav
 │   ├── train/      # training flow: SetForm, SaveOverlay, SessionMap, ExerciseProgress…
+│   ├── workout/    # training screen by rows: WorkoutScreen, ExerciseSection, SetRow
 │   ├── routines/   # routine editor with drag & drop
 │   ├── programs/   # program editor and explore detail
 │   ├── history/    # history cards and dialogs, export for AI
@@ -198,7 +205,11 @@ src/
     with their session, the time they were done and the time zone. Saving or
     undoing a set (`savePendingSet`, `removePendingSet`) keeps one entry per
     `clientId` with its latest state.
-  - `lib/equipmentMemory.ts`: the last equipment used per exercise.
+  - `lib/daySession.ts`: the session of the training screen by rows, one per
+    account: every exercise with its sheet and the state of each set. It expires
+    after 3 hours without sets.
+  - `lib/equipmentMemory.ts`: the last equipment and weight unit used per
+    exercise.
 - **`components/ui/` isn't edited by hand**: it's adjusted with Tailwind from
   the parent component or by wrapping the primitive.
 - **Design system in `components/base/` and `globals.css`**: brand colors

@@ -77,6 +77,12 @@ export function formatBlocks(
   return parts.length > 0 ? parts.join(" + ") : null;
 }
 
+export function streakTarget(blocks: RoutineBlock[]) {
+  const block = blocks.find((own) => own.kind === "weight_reps");
+  if (block?.kind !== "weight_reps" || block.reps == null) return null;
+  return { sets: block.sets ?? 1, reps: block.reps, repsMax: block.repsMax };
+}
+
 export interface SetPlan {
   measure: SetMeasure;
   setType: SetType;
