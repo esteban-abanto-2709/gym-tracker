@@ -188,7 +188,8 @@ src/
 - **News** in `lib/news.ts`: each entry has its id, and the API stores which
   ones each user opened or saw. How to add one: `docs/news.md`.
 - **Pure logic in `lib/`**: `blocks.ts` flattens a routine's blocks into
-  planned sets, `units.ts` converts kg/lb (everything is stored in kg),
+  planned sets, `daySets.ts` fills them with what was done last time,
+  `units.ts` converts kg/lb (everything is stored in kg),
   `setDisplay.ts` formats sets.
 - **Local browser state** (`localStorage`):
   - `lib/activeSession.ts`: the ongoing guided session and the free session;

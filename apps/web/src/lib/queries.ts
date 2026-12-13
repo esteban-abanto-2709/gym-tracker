@@ -16,7 +16,9 @@ import type {
   Program,
   PublicationKind,
   Routine,
+  RoutineSheet,
   SessionPage,
+  TrainingSheet,
   Workout,
 } from "@/lib/types";
 
@@ -44,6 +46,33 @@ export const routineQuery = (id: string) =>
     queryFn: () => api.get<Routine>(routes.api.routines.get(id)),
     enabled: id !== "",
     meta: { errorMessage: "load.routine" },
+  });
+
+const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export const routineSheetQuery = (id: string, sessionId: string | null) =>
+  queryOptions({
+    queryKey: ["routines", id, "sheet", sessionId],
+    queryFn: () =>
+      api.get<RoutineSheet>(
+        routes.api.routines.sheet(id, localTimeZone(), sessionId),
+      ),
+    enabled: id !== "",
+    meta: { errorMessage: "load.lastTime" },
+  });
+
+export const exerciseSheetQuery = (
+  exerciseId: string,
+  sessionId: string | null,
+) =>
+  queryOptions({
+    queryKey: ["sheets", exerciseId, sessionId],
+    queryFn: () =>
+      api.get<TrainingSheet>(
+        routes.api.workouts.sheet(exerciseId, localTimeZone(), sessionId),
+      ),
+    enabled: exerciseId !== "",
+    meta: { errorMessage: "load.lastTime" },
   });
 
 export const programsQuery = queryOptions({

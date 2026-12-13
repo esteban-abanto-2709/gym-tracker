@@ -15,6 +15,9 @@ const dayStart = (day: string, offset = 0) => {
   return new Date(y, m - 1, d + offset).toISOString();
 };
 
+const sheetParams = (tz: string, sessionId: string | null) =>
+  `tz=${encodeURIComponent(tz)}${sessionId ? `&sessionId=${sessionId}` : ""}`;
+
 export const routes = {
   home: () => "/",
   success: () => "/success",
@@ -64,6 +67,8 @@ export const routes = {
         `/workouts/recommendation?exerciseId=${exerciseId}&equipmentId=${encodeURIComponent(equipmentId ?? "")}&setType=${setType}${step != null ? `&step=${step}` : ""}`,
       progress: (exerciseId: string, routineId: string, tz: string) =>
         `/workouts/progress?exerciseId=${exerciseId}&routineId=${routineId}&tz=${encodeURIComponent(tz)}`,
+      sheet: (exerciseId: string, tz: string, sessionId: string | null) =>
+        `/workouts/sheet?exerciseId=${exerciseId}&${sheetParams(tz, sessionId)}`,
       update: (id: string) => `/workouts/${id}`,
       delete: (id: string) => `/workouts/${id}`,
     },
@@ -88,6 +93,8 @@ export const routes = {
       list: () => "/routines",
       create: () => "/routines",
       get: (id: string) => `/routines/${id}`,
+      sheet: (id: string, tz: string, sessionId: string | null) =>
+        `/routines/${id}/sheet?${sheetParams(tz, sessionId)}`,
       update: (id: string) => `/routines/${id}`,
       delete: (id: string) => `/routines/${id}`,
     },

@@ -210,3 +210,31 @@ export interface ExerciseProgress {
   suggestion: "up" | "down" | null;
   sessions: ExerciseSession[];
 }
+
+export interface EquipmentSheet {
+  equipmentId: string | null;
+  streak: number | null;
+  suggestion: "up" | "down" | null;
+  last: {
+    date: string;
+    sets: {
+      setType: SetType;
+      step: number | null;
+      weight: number | null;
+      reps: number | null;
+      durationSec: number | null;
+    }[];
+  };
+  sessions: ExerciseSession[];
+}
+
+export interface TrainingSheet {
+  exerciseId: string;
+  equipmentId: string | null;
+  byEquipment: EquipmentSheet[];
+}
+
+export interface RoutineSheet {
+  routineId: string;
+  items: (TrainingSheet & { position: number })[];
+}
