@@ -119,7 +119,8 @@ Reads go through TanStack Query; lint enforces rules 1 and 2.
    `/login`.
 5. **Not in the cache**: the offline set queue (`lib/pendingSets.ts`) and the
    sessions in progress (`lib/daySession.ts`, `lib/freeSession.ts`) stay in
-   `localStorage`; the queue only invalidates the active program and history after sending.
+   `localStorage`; after sending, the queue only invalidates the active program, the
+   history and the exercise sheets.
 
 ## Translations
 
@@ -210,8 +211,8 @@ src/
     equipment it was done with. Replacing or adding an exercise and changing its
     equipment stay here and never reach the routine. It expires after 3 hours
     without sets.
-  - `lib/equipmentMemory.ts`: the last equipment and weight unit used per
-    exercise.
+  - `lib/unitMemory.ts`: the weight unit used per exercise. The equipment comes
+    from the last set in the history, never from the phone.
 - **`components/ui/` isn't edited by hand**: it's adjusted with Tailwind from
   the parent component or by wrapping the primitive.
 - **Design system in `components/base/` and `globals.css`**: brand colors

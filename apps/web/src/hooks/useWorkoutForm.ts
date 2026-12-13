@@ -1,13 +1,13 @@
 import { useState, useCallback, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { api } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
+import { exerciseSheetQuery } from "@/lib/queries";
 import { routes } from "@/lib/routes";
 import type { Exercise } from "@/lib/types";
 import { convertWeight, toKg, type Unit } from "@/lib/units";
-import { getLastEquipment, rememberEquipment } from "@/lib/equipmentMemory";
-import { describeSet, type SetMeasure } from "@/lib/setDisplay";
+import { describeSet, setMeasure, type SetMeasure } from "@/lib/setDisplay";
 import { freeSessionId } from "@/lib/freeSession";
 import { setInputComplete } from "@/lib/setInput";
 import {
@@ -27,6 +27,7 @@ interface RepeatData {
   reps: string;
   durationSec?: string;
   measure?: SetMeasure;
+  equipmentId?: string | null;
 }
 
 function repeatMeasure(data: RepeatData): SetMeasure {
@@ -65,9 +66,8 @@ export function useWorkoutForm(
   const [seconds, setSeconds] = useState("");
   const [selectedExercise, setSelectedExerciseState] =
     useState<Exercise | null>(null);
-  const [equipmentId, setEquipmentId] = useState<string | null>(null);
-  const [measure, setMeasure] = useState<SetMeasure>("weight_reps");
-  const [measureLocked, setMeasureLocked] = useState(false);
+  const [chosenEquipment, setEquipmentId] = useState<string | null>();
+  const [chosenMeasure, changeMeasure] = useState<SetMeasure>();
   const [loading, setLoading] = useState(false);
   const [repeatChecked, setRepeatChecked] = useState(false);
 
@@ -79,42 +79,30 @@ export function useWorkoutForm(
   }, []);
 
   const selectExercise = useCallback(
-    (exercise: Exercise | null, repeatedMeasure?: SetMeasure) => {
+    (exercise: Exercise | null, repeated?: RepeatData) => {
       if (exercise === selectedExercise) return;
       setSelectedExerciseState(exercise);
-      setEquipmentId(exercise ? getLastEquipment(exercise.id) : null);
-      setMeasure(repeatedMeasure ?? "weight_reps");
-      setMeasureLocked(repeatedMeasure != null);
+      setEquipmentId(repeated?.equipmentId);
+      changeMeasure(repeated && repeatMeasure(repeated));
     },
     [selectedExercise],
   );
+
+  const { data: sheet } = useQuery(
+    exerciseSheetQuery(selectedExercise?.id ?? "", null),
+  );
+  const equipmentId =
+    chosenEquipment === undefined
+      ? (sheet?.equipmentId ?? null)
+      : chosenEquipment;
+  const lastSet = sheet?.byEquipment[0]?.last.sets.at(-1);
+  const measure =
+    chosenMeasure ?? (lastSet ? setMeasure(lastSet) : "weight_reps");
 
   const setSelectedExercise = useCallback(
     (exercise: Exercise | null) => selectExercise(exercise),
     [selectExercise],
   );
-
-  useEffect(() => {
-    if (!selectedExercise || measureLocked) return;
-
-    let active = true;
-    api
-      .get<{ lastMeasure: SetMeasure | null }>(
-        routes.api.workouts.recommendation(selectedExercise.id, null),
-      )
-      .then((rec) => {
-        if (active && rec.lastMeasure) setMeasure(rec.lastMeasure);
-      })
-      .catch((e) => console.error("Error fetching last measure:", e));
-    return () => {
-      active = false;
-    };
-  }, [selectedExercise, measureLocked]);
-
-  const changeMeasure = useCallback((value: SetMeasure) => {
-    setMeasureLocked(true);
-    setMeasure(value);
-  }, []);
 
   if (!loadingExercises && !repeatChecked) {
     setRepeatChecked(true);
@@ -123,7 +111,7 @@ export function useWorkoutForm(
     if (data) {
       const exerciseId = data.exercise?.id || data.exerciseId;
       const exToRepeat = exercises.find((ex) => ex.id === exerciseId);
-      if (exToRepeat) selectExercise(exToRepeat, repeatMeasure(data));
+      if (exToRepeat) selectExercise(exToRepeat, data);
       setWeight(data.weight || "");
       setReps(data.reps || "");
       setSeconds(data.durationSec || "");
@@ -184,7 +172,6 @@ export function useWorkoutForm(
       };
       addPendingSets([set]);
       void flushPendingSets();
-      if (!timed) rememberEquipment(selectedExercise.id, equipmentId);
 
       // Save for "Repeat" flow from Success page (always in kg)
       sessionStorage.setItem(
@@ -195,6 +182,7 @@ export function useWorkoutForm(
           reps: timed ? "1" : reps,
           durationSec: timed ? seconds : "",
           measure,
+          equipmentId: set.body.equipmentId,
         }),
       );
 

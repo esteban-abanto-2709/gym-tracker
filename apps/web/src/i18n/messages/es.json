@@ -716,7 +716,7 @@
     "title": "Privacidad",
     "description": "Qué datos guarda Gym Tracker, para qué los usa, quién los ve y cómo borrar tu cuenta.",
     "kicker": "// tus datos",
-    "updated": "Actualizado el 28 de octubre de 2026.",
+    "updated": "Actualizado el 13 de diciembre de 2026.",
     "sections": [
       {
         "title": "Qué guardamos",
@@ -724,7 +724,7 @@
           "Tu cuenta: correo, nombre de usuario y tu contraseña cifrada (nunca se guarda tal cual). Si entras con Google, recibimos de Google tu nombre, tu correo y un identificador de tu cuenta.",
           "Tu entrenamiento: series, rutinas, programas y los ejercicios que crees.",
           "Si tú los agregas: fecha de nacimiento y medidas (altura, peso y % de grasa). Son datos de salud, por eso son opcionales.",
-          "En tu teléfono: una cookie para mantener tu sesión, otra con el idioma de la interfaz y, en el almacenamiento del navegador, la sesión guiada en curso, el último equipo que usaste y las series que aún no se enviaron. No usamos cookies de publicidad ni de analítica."
+          "En tu teléfono: una cookie para mantener tu sesión, otra con el idioma de la interfaz y, en el almacenamiento del navegador, el entrenamiento en curso, la unidad de peso de cada ejercicio y las series que aún no se enviaron. No usamos cookies de publicidad ni de analítica."
         ]
       },
       {

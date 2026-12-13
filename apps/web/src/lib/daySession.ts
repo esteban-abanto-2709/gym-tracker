@@ -1,5 +1,4 @@
 import { daySets, refillSets, type DaySet } from "@/lib/daySets";
-import { getLastEquipment } from "@/lib/equipmentMemory";
 import {
   newClientId,
   removePendingSet,
@@ -140,7 +139,7 @@ export const pickedExercise = (
   sessionExercise({
     exerciseId: id,
     name,
-    equipmentId: sheet?.equipmentId ?? getLastEquipment(id),
+    equipmentId: sheet?.equipmentId ?? null,
     blocks: [],
     sheet,
   });

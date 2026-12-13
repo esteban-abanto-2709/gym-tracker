@@ -1,9 +1,4 @@
-import type {
-  ExploreSort,
-  ExploreTab,
-  PublicationKind,
-  SetType,
-} from "@/lib/types";
+import type { ExploreSort, ExploreTab, PublicationKind } from "@/lib/types";
 
 const kindPath: Record<PublicationKind, Exclude<ExploreTab, "mine">> = {
   ROUTINE: "routines",
@@ -58,13 +53,6 @@ export const routes = {
       create: () => "/workouts",
       range: (fromDay: string, toDay: string) =>
         `/workouts?from=${encodeURIComponent(dayStart(fromDay))}&to=${encodeURIComponent(dayStart(toDay, 1))}`,
-      recommendation: (
-        exerciseId: string,
-        equipmentId: string | null,
-        setType: SetType = "WORKING",
-        step: number | null = null,
-      ) =>
-        `/workouts/recommendation?exerciseId=${exerciseId}&equipmentId=${encodeURIComponent(equipmentId ?? "")}&setType=${setType}${step != null ? `&step=${step}` : ""}`,
       sheet: (exerciseId: string, tz: string, sessionId: string | null) =>
         `/workouts/sheet?exerciseId=${exerciseId}&${sheetParams(tz, sessionId)}`,
       update: (id: string) => `/workouts/${id}`,

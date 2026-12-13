@@ -1,8 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { RoutineEditor } from "./RoutineEditor";
 import { api } from "@/lib/api";
-import { rememberEquipment } from "@/lib/equipmentMemory";
 import { queryWrapper } from "@/lib/queryTesting";
 
 vi.mock("next/navigation", () => ({
@@ -54,13 +59,16 @@ const equipment = [
   { id: "polea", name: "Polea" },
 ];
 
+let lastSheet: Promise<object>;
+
 beforeEach(() => {
-  localStorage.clear();
+  lastSheet = Promise.resolve({ equipmentId: "polea", byEquipment: [] });
   vi.mocked(api.patch).mockReset().mockResolvedValue({});
   vi.mocked(api.post).mockReset().mockResolvedValue({});
   vi.mocked(api.get).mockImplementation(async (url: string) => {
     if (url === "/equipment") return equipment;
     if (url === "/programs") return [];
+    if (url.startsWith("/workouts/sheet")) return lastSheet;
     return url === "/routines" ? [torso] : torso;
   });
 });
@@ -121,19 +129,39 @@ describe("RoutineEditor", () => {
     ]);
   });
 
-  it("starts a new exercise with the last equipment used", async () => {
-    rememberEquipment("e-1", "polea");
+  const addPress = async () => {
     render(<RoutineEditor />, queryWrapper());
-
     fireEvent.change(nameInput(), { target: { value: "Push" } });
+    await screen.findByPlaceholderText("Busca o escribe para crear...");
     fireEvent.click(
       screen.getByPlaceholderText("Busca o escribe para crear..."),
     );
     fireEvent.click(await screen.findByText("Press banca"));
+    await screen.findByRole("option", { name: "Polea" });
+    return screen.getByLabelText<HTMLSelectElement>("Equipo");
+  };
+
+  it("starts a new exercise with the equipment of its last set", async () => {
+    const select = await addPress();
+    await waitFor(() => expect(select.value).toBe("polea"));
     fireEvent.click(screen.getByRole("button", { name: "Crear rutina" }));
 
     expect(await savedEquipment("post")).toEqual([["e-1", "polea"]]);
   });
+
+  it.each(["barra", ""])(
+    "a late answer does not override the equipment picked by hand (%s)",
+    async (picked) => {
+      let answer!: (sheet: object) => void;
+      lastSheet = new Promise((resolve) => (answer = resolve));
+      const select = await addPress();
+      fireEvent.change(select, { target: { value: "barra" } });
+      fireEvent.change(select, { target: { value: picked } });
+      await act(async () => answer({ equipmentId: "polea", byEquipment: [] }));
+
+      expect(select.value).toBe(picked);
+    },
+  );
 
   it("tells where the weight is set", async () => {
     render(<RoutineEditor />, queryWrapper());

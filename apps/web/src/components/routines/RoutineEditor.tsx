@@ -24,10 +24,10 @@ import {
   restrictToParentElement,
 } from "@dnd-kit/modifiers";
 import { api } from "@/lib/api";
-import { getLastEquipment } from "@/lib/equipmentMemory";
 import { routes } from "@/lib/routes";
 import { notifyError } from "@/lib/notify";
 import {
+  exerciseSheetQuery,
   programsQuery,
   refetchAll,
   routineQuery,
@@ -182,14 +182,29 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
     setSeeded(true);
   }
 
+  const suggestEquipment = async (itemKey: string, exerciseId: string) => {
+    const sheet = await queryClient
+      .query(exerciseSheetQuery(exerciseId, null))
+      .catch(() => null);
+    if (!sheet) return;
+    setItems((prev) =>
+      prev.map((item) =>
+        item.key === itemKey && item.equipmentId === undefined
+          ? { ...item, equipmentId: sheet.equipmentId }
+          : item,
+      ),
+    );
+  };
+
   const addItem = (exercise: Exercise) => {
+    const key = newKey();
+    void suggestEquipment(key, exercise.id);
     setItems((prev) => [
       ...prev,
       {
-        key: newKey(),
+        key,
         exerciseId: exercise.id,
         exerciseName: exercise.name,
-        equipmentId: getLastEquipment(exercise.id),
         blocks: [emptyBlock()],
       },
     ]);

@@ -1,7 +1,11 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { ApiError, api } from "@/lib/api";
 import { getQueryClient } from "@/lib/query";
-import { activeProgramQuery, sessionsQuery } from "@/lib/queries";
+import {
+  activeProgramQuery,
+  exerciseSheetQuery,
+  sessionsQuery,
+} from "@/lib/queries";
 import {
   type PendingSet,
   addPendingSets,
@@ -402,7 +406,7 @@ describe("pendingSets per account", () => {
     expect(queued()).toEqual(["a"]);
   });
 
-  it("marks today's routine and the history stale once a set reaches the API", async () => {
+  it("marks today's routine, the history and the sheets stale once a set reaches the API", async () => {
     const client = getQueryClient();
     client.setQueryData(activeProgramQuery.queryKey, {
       program: null,
@@ -413,9 +417,17 @@ describe("pendingSets per account", () => {
       pageParams: [],
     });
     vi.mocked(api.post).mockResolvedValue({});
+    const sheetKey = exerciseSheetQuery("ex-1", null).queryKey;
+    client.setQueryData(sheetKey, {
+      exerciseId: "ex-1",
+      equipmentId: null,
+      byEquipment: [],
+    });
     addPendingSets([pending("c-today")]);
 
     await flushPendingSets();
+
+    expect(client.getQueryState(sheetKey)?.isInvalidated).toBe(true);
 
     expect(
       client.getQueryState(activeProgramQuery.queryKey)?.isInvalidated,

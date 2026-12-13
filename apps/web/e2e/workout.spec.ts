@@ -556,9 +556,13 @@ async function startFromRoutines(page: Page, id: string) {
     .click();
 }
 
-async function logFreeSet(page: Page, { name }: Exercise) {
+async function searchExercise(page: Page, { name }: Exercise) {
   await page.getByPlaceholder("Busca o escribe para crear...").fill(name);
   await page.getByRole("button", { name, exact: true }).click();
+}
+
+async function logFreeSet(page: Page, exercise: Exercise) {
+  await searchExercise(page, exercise);
   await page.locator('input[inputmode="decimal"]').fill("15");
   await page.locator('input[inputmode="numeric"]').fill("20");
   await page.getByRole("button", { name: "Registrar Set" }).click();
@@ -685,4 +689,41 @@ test("starts today's routine from Home and can drop it for another one", async (
     ["Hoy toca", 1],
   ]);
   await page.request.put("/api/programs/active", { data: { programId: null } });
+});
+
+test("the free day and the routine editor propose the equipment of the last set", async ({
+  page,
+}) => {
+  const exercise = catalog[19];
+  await logBefore(page, exercise, {
+    equipmentId: "polea",
+    weight: 30,
+    reps: 12,
+  });
+
+  await page.goto("/routines/new");
+  await searchExercise(page, exercise);
+  await expect(page.getByLabel("Equipo")).toHaveValue("polea");
+
+  await page.goto("/log");
+  await searchExercise(page, exercise);
+  await expect(page.getByRole("button", { name: "Polea" })).toHaveClass(
+    /border-primary /,
+  );
+  await page.getByRole("button", { name: "Mancuerna" }).click();
+  await page.locator('input[inputmode="decimal"]').fill("15");
+  await page.locator('input[inputmode="numeric"]').fill("20");
+  await page.getByRole("button", { name: "Registrar Set" }).click();
+  await expect(page).toHaveURL("/success");
+  await page.getByRole("link", { name: "Repetir" }).click();
+  await expect(page.getByRole("button", { name: "Mancuerna" })).toHaveClass(
+    /border-primary /,
+  );
+  const sets = await loggedSets(page);
+  expect(
+    sets
+      .filter((set) => set.exerciseId === exercise.id)
+      .map((set) => set.equipmentId)
+      .sort(),
+  ).toEqual(["mancuerna", "polea"]);
 });

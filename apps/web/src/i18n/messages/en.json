@@ -716,7 +716,7 @@
     "title": "Privacy",
     "description": "What data Gym Tracker keeps, what it uses it for, who sees it and how to delete your account.",
     "kicker": "// your data",
-    "updated": "Updated on October 28, 2026.",
+    "updated": "Updated on December 13, 2026.",
     "sections": [
       {
         "title": "What we keep",
@@ -724,7 +724,7 @@
           "Your account: email, username and your encrypted password (it is never stored as is). If you log in with Google, we get your name, your email and an identifier of your account from Google.",
           "Your training: sets, routines, programs and the exercises you create.",
           "If you add them: date of birth and measurements (height, weight and body fat %). They are health data, which is why they are optional.",
-          "On your phone: a cookie to keep you logged in, another with the interface language and, in the browser storage, the guided session in progress, the last equipment you used and the sets not sent yet. We don't use advertising or analytics cookies."
+          "On your phone: a cookie to keep you logged in, another with the interface language and, in the browser storage, the workout in progress, the weight unit of each exercise and the sets not sent yet. We don't use advertising or analytics cookies."
         ]
       },
       {

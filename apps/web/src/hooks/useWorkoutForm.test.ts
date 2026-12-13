@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useWorkoutForm } from "./useWorkoutForm";
-import { IntlWrapper } from "@/i18n/testing";
 import { api } from "@/lib/api";
 import { readPendingSets } from "@/lib/pendingSets";
-import type { Exercise } from "@/lib/types";
+import { queryWrapper } from "@/lib/queryTesting";
+import type { Exercise, TrainingSheet } from "@/lib/types";
 
 let searchParams = new URLSearchParams();
 
@@ -15,7 +15,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => searchParams,
 }));
 
-vi.mock("@/lib/api", () => ({
+vi.mock("@/lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api")>()),
   api: { get: vi.fn(), post: vi.fn() },
 }));
 
@@ -36,12 +37,56 @@ const exercises = [squat, curl];
 const saveRepeat = (data: object) =>
   sessionStorage.setItem("gymtrack-last-set", JSON.stringify(data));
 
-const rememberEquipment = (map: Record<string, string>) =>
-  localStorage.setItem("gymtrack-equipment-by-exercise", JSON.stringify(map));
+type LastSet = TrainingSheet["byEquipment"][number]["last"]["sets"][number];
+
+const lastDone = (
+  equipmentId: string | null,
+  set: Partial<LastSet> = {},
+): TrainingSheet => ({
+  exerciseId: "",
+  equipmentId,
+  byEquipment: [
+    {
+      equipmentId,
+      streak: null,
+      suggestion: null,
+      last: {
+        date: "2026-12-06",
+        sets: [
+          {
+            setType: "WORKING",
+            step: null,
+            weight: 60,
+            reps: 8,
+            durationSec: null,
+            ...set,
+          },
+        ],
+      },
+      sessions: [],
+    },
+  ],
+});
+
+const inReps = lastDone(null, { weight: null });
+const noHistory: TrainingSheet = {
+  exerciseId: "",
+  equipmentId: null,
+  byEquipment: [],
+};
+
+const pending = () => {
+  let resolve!: (sheet: TrainingSheet) => void;
+  get.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+  return (sheet: TrainingSheet) => act(async () => resolve(sheet));
+};
+
+const open = () =>
+  renderHook(() => useWorkoutForm(exercises, false), queryWrapper());
 
 beforeEach(() => {
   searchParams = new URLSearchParams();
-  get.mockResolvedValue({ lastMeasure: null });
+  get.mockReset().mockResolvedValue(noHistory);
 });
 
 describe("useWorkoutForm: repeating a set", () => {
@@ -54,9 +99,7 @@ describe("useWorkoutForm: repeating a set", () => {
       measure: "weight_reps",
     });
 
-    const { result } = renderHook(() => useWorkoutForm(exercises, false), {
-      wrapper: IntlWrapper,
-    });
+    const { result } = open();
 
     await waitFor(() => expect(result.current.selectedExercise).toEqual(squat));
     expect(result.current.weight).toBe("80");
@@ -64,7 +107,22 @@ describe("useWorkoutForm: repeating a set", () => {
     expect(result.current.measure).toBe("weight_reps");
   });
 
-  it("repeats a timed set with its measure even if the API suggests another", async () => {
+  it("repeats the set with its own equipment, not the one of the history", async () => {
+    searchParams = new URLSearchParams("repeat=true");
+    saveRepeat({
+      exerciseId: "ex-squat",
+      weight: "80",
+      reps: "5",
+      measure: "weight_reps",
+      equipmentId: "maquina",
+    });
+    const answer = pending();
+    const { result } = open();
+    await answer(lastDone("barra"));
+    expect(result.current.equipmentId).toBe("maquina");
+  });
+
+  it("repeats a timed set with its measure even if the history has another", async () => {
     searchParams = new URLSearchParams("repeat=true");
     saveRepeat({
       exerciseId: "ex-curl",
@@ -73,16 +131,13 @@ describe("useWorkoutForm: repeating a set", () => {
       durationSec: "45",
       measure: "time",
     });
-    get.mockResolvedValue({ lastMeasure: "weight_reps" });
-
-    const { result } = renderHook(() => useWorkoutForm(exercises, false), {
-      wrapper: IntlWrapper,
-    });
+    const answer = pending();
+    const { result } = open();
+    await answer(lastDone("barra"));
 
     await waitFor(() => expect(result.current.selectedExercise).toEqual(curl));
     expect(result.current.seconds).toBe("45");
     expect(result.current.measure).toBe("time");
-    expect(get).not.toHaveBeenCalled();
   });
 
   it("waits for the exercises to load before repeating", async () => {
@@ -93,7 +148,7 @@ describe("useWorkoutForm: repeating a set", () => {
       ({ list, loading }) => useWorkoutForm(list, loading),
       {
         initialProps: { list: [] as Exercise[], loading: true },
-        wrapper: IntlWrapper,
+        wrapper: queryWrapper().wrapper,
       },
     );
     expect(result.current.selectedExercise).toBeNull();
@@ -109,12 +164,7 @@ describe("useWorkoutForm: repeating a set", () => {
     searchParams = new URLSearchParams("repeat=true");
     saveRepeat({ exerciseId: "ex-squat", weight: "80", reps: "5" });
 
-    const { result, rerender } = renderHook(
-      () => useWorkoutForm(exercises, false),
-      {
-        wrapper: IntlWrapper,
-      },
-    );
+    const { result, rerender } = open();
     await waitFor(() => expect(result.current.selectedExercise).toEqual(squat));
 
     act(() => result.current.setSelectedExercise(curl));
@@ -126,9 +176,7 @@ describe("useWorkoutForm: repeating a set", () => {
   it("ignores the stored set without ?repeat=true", () => {
     saveRepeat({ exerciseId: "ex-squat", weight: "80", reps: "5" });
 
-    const { result } = renderHook(() => useWorkoutForm(exercises, false), {
-      wrapper: IntlWrapper,
-    });
+    const { result } = open();
 
     expect(result.current.selectedExercise).toBeNull();
     expect(result.current.weight).toBe("");
@@ -136,56 +184,80 @@ describe("useWorkoutForm: repeating a set", () => {
 });
 
 describe("useWorkoutForm: picking an exercise", () => {
-  it("takes the last equipment used for that exercise", async () => {
-    rememberEquipment({ "ex-squat": "eq-rack" });
-
-    const { result } = renderHook(() => useWorkoutForm(exercises, false), {
-      wrapper: IntlWrapper,
-    });
+  it("proposes the equipment of the last set in the history", async () => {
+    get.mockResolvedValue(lastDone("barra"));
+    const { result } = open();
     act(() => result.current.setSelectedExercise(squat));
+    await waitFor(() => expect(result.current.equipmentId).toBe("barra"));
+    expect(get).toHaveBeenCalledWith(
+      expect.stringContaining("/workouts/sheet?exerciseId=ex-squat"),
+    );
+  });
 
-    await waitFor(() => expect(result.current.equipmentId).toBe("eq-rack"));
+  it("has no equipment without history or when it does not load", async () => {
+    const { result } = open();
+    act(() => result.current.setSelectedExercise(squat));
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+    expect(result.current.equipmentId).toBeNull();
+
+    get.mockRejectedValue(new TypeError("Failed to fetch"));
+    act(() => result.current.setSelectedExercise(curl));
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    expect(result.current.equipmentId).toBeNull();
+  });
+
+  it.each([["maquina"], [null]])(
+    "the history does not override the equipment picked by hand (%s)",
+    async (picked) => {
+      const answer = pending();
+      const { result } = open();
+      act(() => result.current.setSelectedExercise(squat));
+      act(() => result.current.setEquipmentId(picked));
+      await answer(lastDone("barra"));
+      expect(result.current.equipmentId).toBe(picked);
+    },
+  );
+
+  it("a late answer does not reach the exercise picked afterwards", async () => {
+    const answer = pending();
+    const { result } = open();
+    act(() => result.current.setSelectedExercise(squat));
+    act(() => result.current.setSelectedExercise(curl));
+    await answer(lastDone("barra", { weight: null }));
+    expect(result.current.equipmentId).toBeNull();
+    expect(result.current.measure).toBe("weight_reps");
   });
 
   it("has no equipment without an exercise", () => {
-    const { result } = renderHook(() => useWorkoutForm(exercises, false), {
-      wrapper: IntlWrapper,
-    });
+    const { result } = open();
 
     expect(result.current.equipmentId).toBeNull();
   });
 
-  it("uses the last measure the API returns", async () => {
-    get.mockResolvedValue({ lastMeasure: "reps" });
+  it("uses the measure of the last set", async () => {
+    get.mockResolvedValue(inReps);
 
-    const { result } = renderHook(() => useWorkoutForm(exercises, false), {
-      wrapper: IntlWrapper,
-    });
+    const { result } = open();
     act(() => result.current.setSelectedExercise(curl));
 
     await waitFor(() => expect(result.current.measure).toBe("reps"));
   });
 
-  it("the API does not override a measure the user already changed", async () => {
-    let resolve!: (value: { lastMeasure: string }) => void;
-    get.mockReturnValue(new Promise((r) => (resolve = r)));
+  it("the history does not override a measure the user already changed", async () => {
+    const answer = pending();
 
-    const { result } = renderHook(() => useWorkoutForm(exercises, false), {
-      wrapper: IntlWrapper,
-    });
+    const { result } = open();
     act(() => result.current.setSelectedExercise(curl));
     act(() => result.current.changeMeasure("time"));
-    await act(async () => resolve({ lastMeasure: "reps" }));
+    await answer(inReps);
 
     expect(result.current.measure).toBe("time");
   });
 
-  it("switching exercise goes back to weight and reps while the API responds", async () => {
+  it("switching exercise goes back to weight and reps while the history loads", async () => {
     get.mockReturnValue(new Promise(() => {}));
 
-    const { result } = renderHook(() => useWorkoutForm(exercises, false), {
-      wrapper: IntlWrapper,
-    });
+    const { result } = open();
     act(() => result.current.setSelectedExercise(squat));
     act(() => result.current.changeMeasure("time"));
     act(() => result.current.setSelectedExercise(curl));
@@ -196,9 +268,7 @@ describe("useWorkoutForm: picking an exercise", () => {
 
 describe("useWorkoutForm: saving a free set", () => {
   const submit = async () => {
-    const { result } = renderHook(() => useWorkoutForm(exercises, false), {
-      wrapper: IntlWrapper,
-    });
+    const { result } = open();
     act(() => result.current.setSelectedExercise(squat));
     act(() => {
       result.current.setWeight("60");
@@ -232,9 +302,7 @@ describe("useWorkoutForm: saving a free set", () => {
 
   it("does not queue a set with zero reps", () => {
     push.mockClear();
-    const { result } = renderHook(() => useWorkoutForm(exercises, false), {
-      wrapper: IntlWrapper,
-    });
+    const { result } = open();
     act(() => result.current.setSelectedExercise(squat));
     act(() => {
       result.current.setWeight("60");

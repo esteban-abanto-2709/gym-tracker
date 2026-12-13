@@ -38,7 +38,7 @@ import {
   type SessionExercise,
   type SessionSet,
 } from "@/lib/daySession";
-import { getLastUnit, rememberUnit } from "@/lib/equipmentMemory";
+import { getLastUnit, rememberUnit } from "@/lib/unitMemory";
 import { setPosition } from "@/lib/setRow";
 import { openTikTok } from "@/lib/tiktok";
 import type { EquipmentSheet, RoutineBlock } from "@/lib/types";
