@@ -113,48 +113,25 @@
   },
   "train": {
     "noRoutine": "No active routine",
-    "noRoutineHint": "Start a routine to train guided.",
+    "noRoutineHint": "Start a routine to train.",
     "seeRoutines": "See my routines",
     "restTime": "Rest time",
-    "ramp": "Ramp",
     "setNumber": "Set {number}",
-    "goal": "Goal {target}",
-    "free": "Free",
-    "next": "Next: {exercise}",
-    "rampSets": "{count, plural, one {# set} other {# sets}}",
-    "done": {
-      "title": "Routine done!",
-      "extraSet": "One extra set"
-    },
     "finish": {
-      "action": "End session",
-      "title": "End the session?",
-      "remaining": "{count, plural, one {exercise left undone} other {exercises left undone}}",
       "kept": "What you already logged stays in your history.",
-      "keepTraining": "Keep training",
-      "confirm": "End"
+      "keepTraining": "Keep training"
     },
     "map": {
-      "title": "Session map",
-      "button": "Session map, {position}/{total}",
-      "position": "Exercise {position} of {total}",
-      "skipped": "Skipped",
       "progress": "{done}/{target} sets",
-      "sets": "{count, plural, one {# set} other {# sets}}",
-      "freeSets": "Free sets",
-      "added": "added",
       "options": "Options",
-      "reactivate": "Bring back",
       "skip": "Skip",
-      "replace": "Replace",
       "addExercise": "Add exercise"
     },
     "unsaved": {
       "saving": "Saving sets",
       "title": "{count, plural, one {# unsaved set} other {# unsaved sets}}",
       "sending": "Sending what was left pending.",
-      "failed": "Couldn't send them. Check your connection and retry.",
-      "discard": "Discard and leave"
+      "failed": "Couldn't send them. Check your connection and retry."
     },
     "rejected": {
       "title": "{count, plural, one {# set wasn't saved} other {# sets weren't saved}}",
@@ -162,24 +139,10 @@
       "discard": "Delete and leave"
     },
     "set": {
-      "noPrevious": "No previous record",
       "last": "Last time · {value}",
       "reps": "Reps",
-      "goalSuffix": " · goal {target}",
-      "warmup": "Warm-up · ",
-      "rampStep": "Ramp {step} · ",
-      "percentOf": "≈ {pct} % of {weight} kg",
-      "goUp": "Go up to {weight} kg",
       "time": "Time",
-      "weight": "Weight ({unit})",
-      "log": "Log set"
-    },
-    "rampForm": {
-      "steps": "{count, plural, one {# step} other {# steps}}",
-      "stepReps": "Reps for step {step}",
-      "stepWeight": "Weight for step {step}",
-      "goUp": "Go up to {weight} {unit}",
-      "done": "Ramp done"
+      "weight": "Weight ({unit})"
     },
     "progress": {
       "streak": "Streak {streak}, see the exercise history",
@@ -576,6 +539,10 @@
     "new": "New",
     "go": "Go",
     "items": {
+      "training-one-screen": {
+        "title": "Train without switching screens",
+        "body": "Your whole routine on one screen. Swipe a set right to mark it done and left to skip it."
+      },
       "weight-while-training": {
         "title": "You set the weight while training",
         "body": "Your routine holds sets and reps. You log the weight on each set, and next time the app shows the last one you used."
@@ -594,7 +561,7 @@
       },
       "tiktok": {
         "title": "Not sure how to do an exercise?",
-        "body": "While you train, tap the TikTok button and watch videos of that exercise without searching by hand."
+        "body": "While you train, open the exercise options and tap Watch on TikTok: you get videos without searching by hand."
       },
       "export-for-ai": {
         "title": "Export your history for your AI",

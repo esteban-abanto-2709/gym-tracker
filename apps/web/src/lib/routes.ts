@@ -35,7 +35,6 @@ export const routes = {
   explore: (tab?: ExploreTab) => (tab ? `/explore?tab=${tab}` : "/explore"),
   explorePublication: (kind: PublicationKind, slug: string) =>
     `/explore/${kindPath[kind]}/${slug}`,
-  train: () => "/train",
   workout: (routineId: string) => `/workout/${routineId}`,
   log: () => "/log",
   login: (next?: string) =>
@@ -66,8 +65,6 @@ export const routes = {
         step: number | null = null,
       ) =>
         `/workouts/recommendation?exerciseId=${exerciseId}&equipmentId=${encodeURIComponent(equipmentId ?? "")}&setType=${setType}${step != null ? `&step=${step}` : ""}`,
-      progress: (exerciseId: string, routineId: string, tz: string) =>
-        `/workouts/progress?exerciseId=${exerciseId}&routineId=${routineId}&tz=${encodeURIComponent(tz)}`,
       sheet: (exerciseId: string, tz: string, sessionId: string | null) =>
         `/workouts/sheet?exerciseId=${exerciseId}&${sheetParams(tz, sessionId)}`,
       update: (id: string) => `/workouts/${id}`,
@@ -132,7 +129,6 @@ export const routes = {
 
 const PUBLIC_PATHS = new Set<string>([routes.login(), routes.register()]);
 const PRIVATE_SECTIONS = [
-  routes.train(),
   "/workout",
   routes.log(),
   routes.success(),

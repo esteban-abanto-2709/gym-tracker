@@ -85,12 +85,11 @@ tab. It never runs on its own and doesn't block deploys.
 - A `401` on a data call sends you to `/login`. `AuthProvider`
   (`lib/auth-context.tsx`) queries `/auth/me` on mount and protects every route
   except `/login` and `/register`.
-- **Sets don't wait for the network.** In guided training, each set is marked
-  instantly and queued in `localStorage` (`lib/pendingSets.ts`) with its own
-  `clientId`; it's sent in the background and, if it fails, retried without
-  duplicating because the API recognizes the `clientId`. When finishing with
-  pending sets, the app offers to retry or discard.
-- **The training screen by rows** (`/workout/[routineId]`) queues marking, fixing
+- **Sets don't wait for the network.** Each set is marked instantly and queued in
+  `localStorage` (`lib/pendingSets.ts`) with its own `clientId`; it's sent in the
+  background and, if it fails, retried without duplicating because the API
+  recognizes the `clientId`.
+- **The training screen** (`/workout/[routineId]`) queues marking, fixing
   and undoing each set the same way. When finishing without signal it only
   offers to retry or to leave and send later, never to discard: `AuthProvider`
   sends the queue when the account loads and when the connection returns. The
@@ -151,7 +150,6 @@ the URL; lint (`react/jsx-no-literals`) rejects loose text in JSX.
 | Route                                                  | Screen                                                                                                                                    |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                                                    | **Hoy** (today): hub to start or continue the routine, free day, active program and news                                                  |
-| `/train`                                               | Guided training: set by set, session map, skip, replace, add; streak, exercise history and rest time                                      |
 | `/workout/[routineId]`                                 | The whole routine in one screen, a row per set, with changes just for today (replace, add, equipment)                                     |
 | `/log`                                                 | Free day: log a standalone set                                                                                                            |
 | `/success`                                             | Confirmation after logging on a free day                                                                                                  |
@@ -176,8 +174,8 @@ src/
 │   ├── ui/         # shadcn/ui primitives
 │   ├── base/       # own design system: Button, heading(), Spinner, BottomSheet
 │   ├── layout/     # PageShell, AppHeader, BottomNav
-│   ├── train/      # training flow: SetForm, SaveOverlay, SessionMap, ExerciseProgress…
-│   ├── workout/    # training screen by rows: WorkoutScreen, ExerciseSection, SetRow
+│   ├── train/      # start and resume from Hoy, exercise history, rejected sets
+│   ├── workout/    # training screen: WorkoutScreen, ExerciseSection, SetRow
 │   ├── routines/   # routine editor with drag & drop
 │   ├── programs/   # program editor and explore detail
 │   ├── history/    # history cards and dialogs, export for AI
@@ -186,7 +184,7 @@ src/
 │   ├── exercises/  # exercise search and creation
 │   ├── equipment/  # equipment picker
 │   └── auth/       # Google button, password input
-├── hooks/          # state and data per domain (useGuidedSession, useWorkoutForm…)
+├── hooks/          # state and data per domain (useDaySession, useWorkoutForm…)
 └── lib/            # HTTP client, auth, routes, types and pure logic
 ```
 
@@ -207,7 +205,7 @@ src/
     with their session, the time they were done and the time zone. Saving or
     undoing a set (`savePendingSet`, `removePendingSet`) keeps one entry per
     `clientId` with its latest state.
-  - `lib/daySession.ts`: the session of the training screen by rows, one per
+  - `lib/daySession.ts`: the workout in progress, one per
     account: every exercise with its sheet, the state of each set and the
     equipment it was done with. Replacing or adding an exercise and changing its
     equipment stay here and never reach the routine. It expires after 3 hours

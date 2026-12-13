@@ -113,48 +113,25 @@
   },
   "train": {
     "noRoutine": "No hay una rutina activa",
-    "noRoutineHint": "Empieza una rutina para entrenar guiado.",
+    "noRoutineHint": "Empieza una rutina para entrenar.",
     "seeRoutines": "Ver mis rutinas",
     "restTime": "Tiempo de descanso",
-    "ramp": "Rampa",
     "setNumber": "Serie {number}",
-    "goal": "Meta {target}",
-    "free": "Libre",
-    "next": "Siguiente: {exercise}",
-    "rampSets": "{count, plural, one {# serie} other {# series}}",
-    "done": {
-      "title": "¡Rutina completada!",
-      "extraSet": "Una serie extra"
-    },
     "finish": {
-      "action": "Terminar sesión",
-      "title": "¿Terminar la sesión?",
-      "remaining": "{count, plural, one {ejercicio sin hacer} other {ejercicios sin hacer}}",
       "kept": "Lo que ya registraste queda guardado en tu historial.",
-      "keepTraining": "Seguir entrenando",
-      "confirm": "Terminar"
+      "keepTraining": "Seguir entrenando"
     },
     "map": {
-      "title": "Mapa de la sesión",
-      "button": "Mapa de la sesión, {position}/{total}",
-      "position": "Ejercicio {position} de {total}",
-      "skipped": "Saltado",
       "progress": "{done}/{target} series",
-      "sets": "{count, plural, one {# serie} other {# series}}",
-      "freeSets": "Series libres",
-      "added": "añadido",
       "options": "Opciones",
-      "reactivate": "Reactivar",
       "skip": "Saltar",
-      "replace": "Reemplazar",
       "addExercise": "Agregar ejercicio"
     },
     "unsaved": {
       "saving": "Guardando series",
       "title": "{count, plural, one {# serie sin guardar} other {# series sin guardar}}",
       "sending": "Enviando lo que quedó pendiente.",
-      "failed": "No se pudieron enviar. Revisa tu conexión y reintenta.",
-      "discard": "Descartar y salir"
+      "failed": "No se pudieron enviar. Revisa tu conexión y reintenta."
     },
     "rejected": {
       "title": "{count, plural, one {# serie no se guardó} other {# series no se guardaron}}",
@@ -162,24 +139,10 @@
       "discard": "Borrar y salir"
     },
     "set": {
-      "noPrevious": "Sin registro previo",
       "last": "La última vez · {value}",
       "reps": "Reps",
-      "goalSuffix": " · meta {target}",
-      "warmup": "Calentamiento · ",
-      "rampStep": "Rampa {step} · ",
-      "percentOf": "≈ {pct} % de {weight} kg",
-      "goUp": "Sube a {weight} kg",
       "time": "Tiempo",
-      "weight": "Peso ({unit})",
-      "log": "Registrar serie"
-    },
-    "rampForm": {
-      "steps": "{count, plural, one {# escalón} other {# escalones}}",
-      "stepReps": "Reps del escalón {step}",
-      "stepWeight": "Peso del escalón {step}",
-      "goUp": "Sube a {weight} {unit}",
-      "done": "Rampa hecha"
+      "weight": "Peso ({unit})"
     },
     "progress": {
       "streak": "Racha {streak}, ver historial del ejercicio",
@@ -576,6 +539,10 @@
     "new": "Nuevo",
     "go": "Ir",
     "items": {
+      "training-one-screen": {
+        "title": "Entrena sin cambiar de pantalla",
+        "body": "Toda tu rutina en una pantalla. Desliza una serie a la derecha para marcarla y a la izquierda para saltarla."
+      },
       "weight-while-training": {
         "title": "El peso lo pones al entrenar",
         "body": "Tu rutina guarda series y reps. El peso lo anotas en cada serie y la próxima vez la app te muestra el último que usaste."
@@ -594,7 +561,7 @@
       },
       "tiktok": {
         "title": "¿No sabes cómo se hace un ejercicio?",
-        "body": "Mientras entrenas, toca el botón de TikTok y ves videos de ese ejercicio sin buscarlo a mano."
+        "body": "Mientras entrenas, abre las opciones del ejercicio y toca Ver en TikTok: ves videos sin buscarlo a mano."
       },
       "export-for-ai": {
         "title": "Exporta tu historial para tu IA",

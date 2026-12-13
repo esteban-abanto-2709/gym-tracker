@@ -204,13 +204,6 @@ export interface ExerciseSession {
   }[];
 }
 
-export interface ExerciseProgress {
-  target: { sets: number; reps: number; repsMax: number | null } | null;
-  streak: number | null;
-  suggestion: "up" | "down" | null;
-  sessions: ExerciseSession[];
-}
-
 export interface EquipmentSheet {
   equipmentId: string | null;
   streak: number | null;
