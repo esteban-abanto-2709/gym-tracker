@@ -192,6 +192,23 @@
       "showMore": "Mostrar más"
     }
   },
+  "workout": {
+    "set": {
+      "tag": {
+        "ramp": "R{position}",
+        "warmup": "C{position}",
+        "working": "{position}"
+      },
+      "mark": "Marcar {name}",
+      "restoreSet": "Recuperar {name}",
+      "done": "Hecha",
+      "undo": "Deshacer",
+      "remove": "Quitar",
+      "restore": "Recuperar",
+      "skipped": "saltada",
+      "was": "antes {value}"
+    }
+  },
   "log": {
     "title": "Día libre",
     "kicker": "// registra tu set",

@@ -192,6 +192,23 @@
       "showMore": "Show more"
     }
   },
+  "workout": {
+    "set": {
+      "tag": {
+        "ramp": "R{position}",
+        "warmup": "W{position}",
+        "working": "{position}"
+      },
+      "mark": "Mark {name}",
+      "restoreSet": "Restore {name}",
+      "done": "Done",
+      "undo": "Undo",
+      "remove": "Remove",
+      "restore": "Restore",
+      "skipped": "skipped",
+      "was": "was {value}"
+    }
+  },
   "log": {
     "title": "Free day",
     "kicker": "// log your set",
