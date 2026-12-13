@@ -225,6 +225,16 @@
     "menu": {
       "skipToday": "Skip today",
       "finishHere": "Finish here"
+    },
+    "equipment": {
+      "change": "Change equipment",
+      "justToday": "{name}, just for today.",
+      "doneKeep": "Sets already done keep {equipment}.",
+      "lastTime": "Last time {value}",
+      "noHistory": "No history",
+      "confirm": "Confirm",
+      "today": "Today {equipment}",
+      "with": "with {equipment}"
     }
   },
   "log": {

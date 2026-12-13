@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { useTranslations } from "next-intl";
-import { Flame, Plus, SkipForward, SquarePlay } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { Dumbbell, Flame, Plus, SkipForward, SquarePlay } from "lucide-react";
 import { heading } from "@/components/base/heading";
 import { OptionsMenu, OptionsMenuItem } from "@/components/base/menu";
 import { BottomSheet, SheetHeader } from "@/components/base/sheet";
@@ -12,16 +12,19 @@ import {
   HistoryGoal,
   StreakBadge,
 } from "@/components/train/ExerciseHistory";
+import { ChangeEquipmentSheet } from "@/components/workout/ChangeEquipmentSheet";
 import { SetRow } from "@/components/workout/SetRow";
 import { useEquipmentName } from "@/hooks/useEquipment";
 import { blurField } from "@/hooks/useSwipe";
 import type { useDaySession } from "@/hooks/useDaySession";
 import { formatBlocks, streakTarget } from "@/lib/blocks";
 import {
+  canChangeEquipment,
   equipmentSheet,
   hasStatus,
   isSkipped,
   type SessionExercise,
+  type SessionSet,
 } from "@/lib/daySession";
 import { getLastUnit, rememberUnit } from "@/lib/equipmentMemory";
 import { setPosition } from "@/lib/setRow";
@@ -87,12 +90,14 @@ export function ExerciseSection({
   const tBlocks = useTranslations("blocks");
   const tRoot = useTranslations();
   const equipmentName = useEquipmentName();
+  const locale = useLocale();
   const titleId = useId();
   const [unit, setUnit] = useState<Unit>(() =>
     getLastUnit(exercise.exerciseId),
   );
 
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [equipmentOpen, setEquipmentOpen] = useState(false);
   const own = equipmentSheet(exercise);
   const streak = own?.streak != null && own.sessions.length > 0 ? own : null;
 
@@ -131,8 +136,20 @@ export function ExerciseSection({
       </section>
     );
 
+  const { equipmentId, startEquipmentId } = exercise;
+  const inSentence = (id: string | null) =>
+    equipmentName(id, tRoot("equipment.none")).toLocaleLowerCase(locale);
+  const doneWith = (set: SessionSet) => {
+    if (set.status !== "done" || set.equipmentId === equipmentId)
+      return undefined;
+    const equipment = inSentence(set.equipmentId);
+    return set.equipmentId ? t("equipment.with", { equipment }) : equipment;
+  };
+
   const detail = [
-    exercise.equipmentId ? equipmentName(exercise.equipmentId, "") : "",
+    equipmentId === startEquipmentId
+      ? equipmentId && equipmentName(equipmentId, "")
+      : t("equipment.today", { equipment: inSentence(equipmentId) }),
     formatBlocks(exercise.blocks, {
       ramp: tBlocks("ramp"),
       warmup: tBlocks("warmupShort"),
@@ -175,6 +192,14 @@ export function ExerciseSection({
             >
               {tRoot("exercises.tiktokTitle")}
             </OptionsMenuItem>
+            {canChangeEquipment(exercise) && (
+              <OptionsMenuItem
+                icon={Dumbbell}
+                onSelect={() => setEquipmentOpen(true)}
+              >
+                {t("equipment.change")}
+              </OptionsMenuItem>
+            )}
             {hasStatus(exercise, "pending") && (
               <OptionsMenuItem
                 icon={SkipForward}
@@ -202,6 +227,7 @@ export function ExerciseSection({
             exercise={exercise.name}
             unit={unit}
             current={set.clientId === currentSet}
+            doneWith={doneWith(set)}
             onAdvance={() => day.advance(set.clientId)}
             onRetreat={() => day.retreat(set.clientId)}
             onEdit={(values) => day.edit(set.clientId, values)}
@@ -224,6 +250,17 @@ export function ExerciseSection({
         {t("addSet")}
       </button>
 
+      {equipmentOpen && (
+        <ChangeEquipmentSheet
+          exercise={exercise}
+          unit={unit}
+          onConfirm={(chosen) => {
+            day.changeEquipment(index, chosen);
+            setEquipmentOpen(false);
+          }}
+          onClose={() => setEquipmentOpen(false)}
+        />
+      )}
       {historyOpen && streak && (
         <HistorySheet
           sheet={streak}

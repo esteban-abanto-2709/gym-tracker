@@ -91,11 +91,15 @@ const sheet: RoutineSheet = {
 };
 
 const respond = () =>
-  vi
-    .mocked(api.get)
-    .mockImplementation(async (url) =>
-      url.includes("/sheet") ? sheet : routine,
-    );
+  vi.mocked(api.get).mockImplementation(async (url) => {
+    if (!url.startsWith("/routines")) return [];
+    return url.includes("/sheet") ? sheet : routine;
+  });
+
+const expectNoRoutineRequest = () =>
+  expect(api.get).not.toHaveBeenCalledWith(
+    expect.stringContaining("/routines"),
+  );
 
 function open(routineId = "r-1") {
   const { wrapper } = queryWrapper();
@@ -128,7 +132,7 @@ const type = (input: HTMLInputElement, value: string) =>
 
 beforeEach(() => {
   replace.mockReset();
-  vi.mocked(api.get).mockReset();
+  vi.mocked(api.get).mockReset().mockResolvedValue([]);
   vi.mocked(api.put).mockReset().mockResolvedValue(undefined);
   vi.mocked(api.delete).mockReset().mockResolvedValue(undefined);
 });
@@ -162,7 +166,7 @@ describe("opening a routine", () => {
     );
     expect(screen.getByText("1/4")).toBeTruthy();
     expect(mark(1).getAttribute("aria-pressed")).toBe("true");
-    expect(api.get).not.toHaveBeenCalled();
+    expectNoRoutineRequest();
   });
 
   it("asks which routine to follow when another one is in progress", async () => {
@@ -177,7 +181,7 @@ describe("opening a routine", () => {
     expect(screen.getByRole("alertdialog")).toBeTruthy();
     fireEvent.click(button("Seguir con Pierna"));
     expect(replace).toHaveBeenCalledWith("/workout/r-9");
-    expect(api.get).not.toHaveBeenCalled();
+    expectNoRoutineRequest();
 
     fireEvent.click(button("Empezar esta"));
     expect(
@@ -285,11 +289,11 @@ describe("the exercise menu and its streak", () => {
       advanceSet(session, session.exercises[1].sets[0].clientId),
     );
     fireEvent.click(options("Fondos"));
-    expect(items()).toEqual(["Ver en TikTok"]);
+    expect(items()).toEqual(["Ver en TikTok", "Cambiar equipo"]);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     fireEvent.click(options("Press"));
-    expect(items()).toEqual(["Ver en TikTok", "Saltar hoy"]);
+    expect(items()).toEqual(["Ver en TikTok", "Cambiar equipo", "Saltar hoy"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Saltar hoy" }));
     expect(screen.getByText("Saltado hoy")).toBeTruthy();
     expect(screen.getByText("1/1")).toBeTruthy();
@@ -349,7 +353,7 @@ describe("the exercise menu and its streak", () => {
     const history = screen.getByRole("dialog", { name: "Historial · 2" });
     expect(within(history).getByText("60 kg × 10 · 10 · 10")).toBeTruthy();
     expect(within(history).getByText("Meta 3 × 8-10")).toBeTruthy();
-    expect(api.get).not.toHaveBeenCalled();
+    expectNoRoutineRequest();
   });
 
   it("has no badge without a streak", () => {

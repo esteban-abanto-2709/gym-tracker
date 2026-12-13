@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import {
   addSet,
   advanceSet,
+  changeEquipment,
   editSet,
   hasStatus,
   rememberSwipeLearned,
@@ -97,6 +98,8 @@ export function useDaySession(initial: DaySession) {
     endEdit,
     add: (index: number) => step((current) => addSet(current, index)),
     skip: (index: number) => step((current) => skipPending(current, index)),
+    changeEquipment: (index: number, equipmentId: string | null) =>
+      step((current) => changeEquipment(current, index, equipmentId)),
     restore: (index: number) =>
       step((current) => restoreSkipped(current, index)),
   };

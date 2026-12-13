@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/base/button";
 import { PageShell } from "@/components/layout/PageShell";
@@ -21,6 +22,7 @@ import {
   sessionProgress,
   type DaySession,
 } from "@/lib/daySession";
+import { equipmentQuery } from "@/lib/queries";
 import { routes } from "@/lib/routes";
 
 export function WorkoutScreen({ initial }: { initial: DaySession }) {
@@ -33,6 +35,8 @@ export function WorkoutScreen({ initial }: { initial: DaySession }) {
     clearDaySession(session.userId);
     router.replace(routes.home());
   });
+
+  useQuery(equipmentQuery);
 
   const { done, pending, total } = sessionProgress(session);
   const currentSet = currentSetId(session);

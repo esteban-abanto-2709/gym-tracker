@@ -225,6 +225,16 @@
     "menu": {
       "skipToday": "Saltar hoy",
       "finishHere": "Terminar aquí"
+    },
+    "equipment": {
+      "change": "Cambiar equipo",
+      "justToday": "{name}, solo por hoy.",
+      "doneKeep": "Las series ya hechas se quedan con {equipment}.",
+      "lastTime": "La última vez {value}",
+      "noHistory": "Sin historial",
+      "confirm": "Confirmar",
+      "today": "Hoy {equipment}",
+      "with": "con {equipment}"
     }
   },
   "log": {
