@@ -275,6 +275,90 @@ describe("training", () => {
   });
 });
 
+describe("the exercise menu and its streak", () => {
+  const options = (exercise: string) => button(`Opciones, ${exercise}`);
+  const items = () =>
+    screen.getAllByRole("menuitem").map((item) => item.textContent);
+
+  it("skips the exercise today and hides the option once nothing is left", () => {
+    resume((session) =>
+      advanceSet(session, session.exercises[1].sets[0].clientId),
+    );
+    fireEvent.click(options("Fondos"));
+    expect(items()).toEqual(["Ver en TikTok"]);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+
+    fireEvent.click(options("Press"));
+    expect(items()).toEqual(["Ver en TikTok", "Saltar hoy"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Saltar hoy" }));
+    expect(screen.getByText("Saltado hoy")).toBeTruthy();
+    expect(screen.getByText("1/1")).toBeTruthy();
+  });
+
+  it("finishes an exercise halfway and keeps what is done", () => {
+    resume();
+    fireEvent.click(mark(1));
+    fireEvent.click(options("Press"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Terminar aquí" }));
+    expect(screen.getAllByText("saltada")).toHaveLength(2);
+    expect(screen.getByText("1/2")).toBeTruthy();
+  });
+
+  it("opens TikTok with the name of the exercise", () => {
+    const openWindow = vi.spyOn(window, "open").mockReturnValue(null);
+    resume();
+    fireEvent.click(options("Press"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Ver en TikTok" }));
+    expect(openWindow.mock.lastCall?.[0]).toContain("q=Press");
+  });
+
+  const withStreak = (streak: number | null): RoutineSheet => ({
+    ...sheet,
+    items: [
+      {
+        ...sheet.items[0],
+        byEquipment: [
+          {
+            ...sheet.items[0].byEquipment[0],
+            streak,
+            suggestion: "up",
+            sessions: [
+              {
+                date: "2026-12-06",
+                free: false,
+                equipmentId: "barra",
+                equipment: "Barra",
+                sets: [10, 10, 10].map((reps) => ({
+                  weight: 60,
+                  reps,
+                  durationSec: null,
+                })),
+              },
+            ],
+          },
+        ],
+      },
+      sheet.items[1],
+    ],
+  });
+
+  it("opens the history from the streak without asking the API", () => {
+    saveDaySession(createDaySession("u-1", routine, withStreak(2)));
+    open();
+    fireEvent.click(button("Racha 2, ver historial del ejercicio"));
+    const history = screen.getByRole("dialog", { name: "Historial · 2" });
+    expect(within(history).getByText("60 kg × 10 · 10 · 10")).toBeTruthy();
+    expect(within(history).getByText("Meta 3 × 8-10")).toBeTruthy();
+    expect(api.get).not.toHaveBeenCalled();
+  });
+
+  it("has no badge without a streak", () => {
+    saveDaySession(createDaySession("u-1", routine, withStreak(null)));
+    open();
+    expect(screen.queryByRole("button", { name: /^Racha/ })).toBeNull();
+  });
+});
+
 describe("finishing", () => {
   it("leaves and forgets the session when everything is sent", async () => {
     resume(everyDone);

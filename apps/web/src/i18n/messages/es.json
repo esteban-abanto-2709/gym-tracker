@@ -221,6 +221,10 @@
       "title": "Tienes otra rutina en curso",
       "continue": "Seguir con {name}",
       "start": "Empezar esta"
+    },
+    "menu": {
+      "skipToday": "Saltar hoy",
+      "finishHere": "Terminar aquí"
     }
   },
   "log": {

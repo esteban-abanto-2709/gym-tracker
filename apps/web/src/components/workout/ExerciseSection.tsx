@@ -2,19 +2,73 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, SkipForward } from "lucide-react";
+import { Flame, Plus, SkipForward, SquarePlay } from "lucide-react";
 import { heading } from "@/components/base/heading";
+import { OptionsMenu, OptionsMenuItem } from "@/components/base/menu";
+import { BottomSheet, SheetHeader } from "@/components/base/sheet";
 import { surfaceClass } from "@/components/base/surface";
+import {
+  ExerciseHistory,
+  HistoryGoal,
+  StreakBadge,
+} from "@/components/train/ExerciseHistory";
 import { SetRow } from "@/components/workout/SetRow";
 import { useEquipmentName } from "@/hooks/useEquipment";
 import { blurField } from "@/hooks/useSwipe";
 import type { useDaySession } from "@/hooks/useDaySession";
-import { formatBlocks } from "@/lib/blocks";
-import { isSkipped, type SessionExercise } from "@/lib/daySession";
+import { formatBlocks, streakTarget } from "@/lib/blocks";
+import {
+  equipmentSheet,
+  hasStatus,
+  isSkipped,
+  type SessionExercise,
+} from "@/lib/daySession";
 import { getLastUnit, rememberUnit } from "@/lib/equipmentMemory";
 import { setPosition } from "@/lib/setRow";
+import { openTikTok } from "@/lib/tiktok";
+import type { EquipmentSheet, RoutineBlock } from "@/lib/types";
 import type { Unit } from "@/lib/units";
 import { cn } from "@/lib/utils";
+
+function HistorySheet({
+  sheet,
+  blocks,
+  onClose,
+}: {
+  sheet: EquipmentSheet;
+  blocks: RoutineBlock[];
+  onClose: () => void;
+}) {
+  const t = useTranslations("train.progress");
+  const title = t("history", { streak: sheet.streak ?? 0 });
+  const target = streakTarget(blocks);
+  return (
+    <BottomSheet label={title} onClose={onClose}>
+      <div className="mx-auto max-w-md">
+        <SheetHeader
+          title={
+            <span className="flex items-center gap-2">
+              <Flame
+                className={cn(
+                  "size-6",
+                  sheet.streak
+                    ? "fill-current text-primary"
+                    : "text-muted-foreground",
+                )}
+              />
+              {title}
+            </span>
+          }
+          onClose={onClose}
+        />
+        <div className="mt-2 space-y-4">
+          {target && <HistoryGoal target={target} />}
+          <ExerciseHistory progress={sheet} />
+        </div>
+      </div>
+    </BottomSheet>
+  );
+}
 
 interface ExerciseSectionProps {
   exercise: SessionExercise;
@@ -31,11 +85,16 @@ export function ExerciseSection({
 }: ExerciseSectionProps) {
   const t = useTranslations("workout");
   const tBlocks = useTranslations("blocks");
+  const tRoot = useTranslations();
   const equipmentName = useEquipmentName();
   const titleId = useId();
   const [unit, setUnit] = useState<Unit>(() =>
     getLastUnit(exercise.exerciseId),
   );
+
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const own = equipmentSheet(exercise);
+  const streak = own?.streak != null && own.sessions.length > 0 ? own : null;
 
   const toggleUnit = () => {
     const next = unit === "kg" ? "lb" : "kg";
@@ -99,6 +158,37 @@ export function ExerciseSection({
             <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
           )}
         </div>
+        <div className="-mr-2.5 -mt-2 flex shrink-0 items-center gap-1">
+          {streak && (
+            <StreakBadge
+              progress={streak}
+              onClick={() => setHistoryOpen(true)}
+              className="relative after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-['']"
+            />
+          )}
+          <OptionsMenu
+            label={`${tRoot("train.map.options")}, ${exercise.name}`}
+          >
+            <OptionsMenuItem
+              icon={SquarePlay}
+              onSelect={() => openTikTok(exercise.name)}
+            >
+              {tRoot("exercises.tiktokTitle")}
+            </OptionsMenuItem>
+            {hasStatus(exercise, "pending") && (
+              <OptionsMenuItem
+                icon={SkipForward}
+                onSelect={() => day.skip(index)}
+              >
+                {t(
+                  hasStatus(exercise, "done")
+                    ? "menu.finishHere"
+                    : "menu.skipToday",
+                )}
+              </OptionsMenuItem>
+            )}
+          </OptionsMenu>
+        </div>
       </div>
 
       <ul
@@ -133,6 +223,14 @@ export function ExerciseSection({
         {t("addSet")}
         <span className="sr-only">{`, ${exercise.name}`}</span>
       </button>
+
+      {historyOpen && streak && (
+        <HistorySheet
+          sheet={streak}
+          blocks={exercise.blocks}
+          onClose={() => setHistoryOpen(false)}
+        />
+      )}
     </section>
   );
 }

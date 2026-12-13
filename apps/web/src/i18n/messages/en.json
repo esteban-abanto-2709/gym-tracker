@@ -221,6 +221,10 @@
       "title": "Another routine is in progress",
       "continue": "Continue {name}",
       "start": "Start this one"
+    },
+    "menu": {
+      "skipToday": "Skip today",
+      "finishHere": "Finish here"
     }
   },
   "log": {
