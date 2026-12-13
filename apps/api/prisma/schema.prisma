@@ -129,9 +129,10 @@ enum Mechanic {
 }
 
 model Equipment {
-  id       String    @id @default(uuid())
-  name     String    @unique
-  workouts Workout[]
+  id           String        @id @default(uuid())
+  name         String        @unique
+  workouts     Workout[]
+  routineItems RoutineItem[]
 }
 
 model Workout {
@@ -201,14 +202,16 @@ model Routine {
 }
 
 model RoutineItem {
-  id         String   @id @default(uuid())
-  routineId  String
-  routine    Routine  @relation(fields: [routineId], references: [id], onDelete: Cascade)
-  exerciseId String
-  exercise   Exercise @relation(fields: [exerciseId], references: [id])
-  position   Int
-  blocks     Json     @default("[]")
-  createdAt  DateTime @default(now())
+  id          String     @id @default(uuid())
+  routineId   String
+  routine     Routine    @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  exerciseId  String
+  exercise    Exercise   @relation(fields: [exerciseId], references: [id])
+  equipmentId String?
+  equipment   Equipment? @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+  position    Int
+  blocks      Json       @default("[]")
+  createdAt   DateTime   @default(now())
 }
 
 enum PublicationKind {
