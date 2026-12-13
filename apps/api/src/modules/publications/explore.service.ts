@@ -273,6 +273,7 @@ export class ExploreService {
       items: {
         create: routine.items.map((item) => ({
           exerciseId: item.exerciseId,
+          equipmentId: item.equipmentId,
           position: item.position,
           blocks: item.blocks as Prisma.InputJsonValue,
         })),

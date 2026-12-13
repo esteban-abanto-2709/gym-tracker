@@ -198,6 +198,8 @@ isn't obvious at a glance:
   `weight_reps`, `reps`, `time`, `warmup` and `ramp`. In the database it's free
   JSON; its shape is guaranteed by `modules/routines/blocks.ts` and
   `dto/routine-block.dto.ts`.
+- **`RoutineItem.equipmentId`** is optional: publishing or copying keeps it, an
+  edit that leaves it out keeps the stored one and an explicit `null` clears it.
 - **`Program`** groups routines in order (`programPosition`). The user has an
   `activeProgram`; today's routine is derived from the last logged set.
   `copiedFromId` only exists on copies made with the Explore that predates
