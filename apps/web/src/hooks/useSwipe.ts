@@ -126,6 +126,7 @@ export function useSwipe({ canSwipe, onSwipe }: SwipeOptions) {
       drag.current = null;
       if (!current.active) return;
       swiped.current = true;
+      blurField();
       release(current.row, current.dx);
     },
     onPointerCancel: () => {
