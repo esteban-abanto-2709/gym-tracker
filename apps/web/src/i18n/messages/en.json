@@ -44,7 +44,8 @@
       "publications": "Couldn't load the publications",
       "myPublications": "Couldn't load your publications",
       "history": "Couldn't load the history",
-      "session": "Couldn't load the session"
+      "session": "Couldn't load the session",
+      "lastTime": "Couldn't load your last time"
     }
   },
   "auth": {

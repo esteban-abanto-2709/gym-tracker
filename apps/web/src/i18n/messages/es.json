@@ -44,7 +44,8 @@
       "publications": "No se pudieron cargar las publicaciones",
       "myPublications": "No se pudieron cargar tus publicaciones",
       "history": "No se pudo cargar el historial",
-      "session": "No se pudo cargar la sesión"
+      "session": "No se pudo cargar la sesión",
+      "lastTime": "No se pudo cargar tu última vez"
     }
   },
   "auth": {

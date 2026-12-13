@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { withUniqueName } from '@/common/unique-name';
 import { PrismaService } from '@/providers/prisma/prisma.service';
+import { WorkoutsService } from '../workouts/workouts.service';
 import { CreateRoutineDto, RoutineItemDto } from './dto/create-routine.dto';
 import { UpdateRoutineDto } from './dto/update-routine.dto';
 import { normalizeBlock } from './blocks';
@@ -34,7 +35,10 @@ function keepEquipment(
 
 @Injectable()
 export class RoutinesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly workouts: WorkoutsService,
+  ) {}
 
   async create(userId: string, createRoutineDto: CreateRoutineDto) {
     await this.assertEquipmentExists(createRoutineDto.items);
@@ -72,6 +76,22 @@ export class RoutinesService {
     }
 
     return routine;
+  }
+
+  async getSheet(id: string, userId: string, tz?: string, sessionId?: string) {
+    const { items } = await this.findOne(id, userId);
+    const sheets = await this.workouts.getSheets(userId, items, {
+      routineId: id,
+      tz,
+      sessionId,
+    });
+    return {
+      routineId: id,
+      items: sheets.map((sheet, i) => ({
+        ...sheet,
+        position: items[i].position,
+      })),
+    };
   }
 
   async update(id: string, userId: string, updateRoutineDto: UpdateRoutineDto) {

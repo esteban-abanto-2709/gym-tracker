@@ -149,9 +149,11 @@ Controllers hold no logic: they validate with DTOs and delegate to the service.
 | DELETE      | `/workouts/:id`                            | Deletes a set                                                                                                                                 |
 | GET         | `/workouts/recommendation`                 | Last set, to prefill the form (see below)                                                                                                     |
 | GET         | `/workouts/progress`                       | Streak and history of an exercise (see below)                                                                                                 |
+| GET         | `/workouts/sheet`                          | Training sheet of an exercise (see below)                                                                                                     |
 | GET         | `/routines`                                | The user's routines                                                                                                                           |
 | POST        | `/routines`                                | Creates a routine                                                                                                                             |
 | GET         | `/routines/:id`                            | A routine with its items                                                                                                                      |
+| GET         | `/routines/:id/sheet`                      | Training sheet of every exercise of a routine (see below)                                                                                     |
 | PATCH       | `/routines/:id`                            | Edits name, items and blocks                                                                                                                  |
 | DELETE      | `/routines/:id`                            | Deletes a routine                                                                                                                             |
 | GET         | `/programs`                                | The user's programs                                                                                                                           |
@@ -253,6 +255,27 @@ isn't obvious at a glance:
 - `sessions` returns the sessions of the last 300 working sets, including
   free-day ones, with their equipment. The client paginates them. The logic
   lives in `modules/workouts/streak.ts`.
+
+## Training sheet
+
+`GET /routines/:id/sheet?tz=&sessionId=` ·
+`GET /workouts/sheet?exerciseId=&tz=&sessionId=`
+
+- Everything needed to train in one request: for each exercise, `byEquipment`
+  holds its last time set by set, its streak and its recent history (8 sessions
+  at most), the most recently used equipment first. It reads the last 300 sets
+  of each exercise.
+- **Last time** (`last`) includes warmup and ramp. It's the most recent session
+  of the same routine with a working set; if there is none, the most recent of
+  any routine or free day; if there is none either, the most recent one.
+- **Streak and suggestion** follow the rules above, with the sessions of that
+  equipment and every routine. The target comes from the blocks of each routine
+  item; a loose exercise has no target, so both are `null`.
+- `equipmentId` is the one set in the routine or, without it, the one of the
+  latest set.
+- `sessionId` is the id the client gave to the session in progress: its sets are
+  left out.
+- The logic lives in `modules/workouts/training-sheet.ts`.
 
 ## Docker
 

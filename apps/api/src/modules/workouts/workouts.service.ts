@@ -7,8 +7,10 @@ import { FALLBACK_TIMEZONE, isValidTimeZone } from '@/common/timezone.util';
 import { continuesSession, setTime } from './session-rules';
 import { normalizeBlock, type BlockInput } from '../routines/blocks';
 import { computeStreak, groupSessions, type StreakTarget } from './streak';
+import { sheetByEquipment, type TrainingSheet } from './training-sheet';
 
 const PROGRESS_HISTORY_SETS = 300;
+const SHEET_HISTORY_SETS = 300;
 
 export const WORKOUT_INCLUDE = {
   exercise: { include: { names: true } },
@@ -290,6 +292,92 @@ export class WorkoutsService {
       suggestion: streak?.suggestion ?? null,
       sessions,
     };
+  }
+
+  async getExerciseSheet(
+    userId: string,
+    exerciseId: string,
+    tz?: string,
+    sessionId?: string,
+  ) {
+    const [sheet] = await this.getSheets(userId, [{ exerciseId }], {
+      tz,
+      sessionId,
+    });
+    return sheet;
+  }
+
+  async getSheets(
+    userId: string,
+    items: {
+      exerciseId: string;
+      equipmentId?: string | null;
+      blocks?: unknown;
+    }[],
+    options: { routineId?: string; tz?: string; sessionId?: string },
+  ): Promise<TrainingSheet[]> {
+    const { routineId, sessionId } = options;
+    const tz =
+      options.tz && isValidTimeZone(options.tz) ? options.tz : undefined;
+    const ongoing = sessionId
+      ? await this.prisma.session.findUnique({
+          where: { userId_clientId: { userId, clientId: sessionId } },
+          select: { id: true },
+        })
+      : null;
+    const exerciseIds = [...new Set(items.map((item) => item.exerciseId))];
+    const [equipment, ...history] = await Promise.all([
+      this.prisma.equipment.findMany({ select: { id: true, name: true } }),
+      ...exerciseIds.map((exerciseId) =>
+        this.prisma.workout.findMany({
+          where: {
+            userId,
+            exerciseId,
+            ...(ongoing
+              ? {
+                  OR: [{ sessionId: null }, { sessionId: { not: ongoing.id } }],
+                }
+              : {}),
+          },
+          orderBy: { createdAt: 'desc' },
+          take: SHEET_HISTORY_SETS,
+          select: {
+            weight: true,
+            reps: true,
+            durationSec: true,
+            setType: true,
+            step: true,
+            routineId: true,
+            sessionId: true,
+            equipmentId: true,
+            createdAt: true,
+          },
+        }),
+      ),
+    ]);
+    const equipmentById = new Map(equipment.map((e) => [e.id, e]));
+    const setsByExercise = new Map(
+      exerciseIds.map((exerciseId, i) => [
+        exerciseId,
+        history[i].map((set) => ({
+          ...set,
+          equipment: equipmentById.get(set.equipmentId ?? '') ?? null,
+        })),
+      ]),
+    );
+    const now = new Date();
+
+    return items.map(({ exerciseId, equipmentId, blocks }) => {
+      const byEquipment = sheetByEquipment(
+        setsByExercise.get(exerciseId) ?? [],
+        { routineId, target: targetOf(blocks), tz, now },
+      );
+      return {
+        exerciseId,
+        equipmentId: equipmentId ?? byEquipment[0]?.equipmentId ?? null,
+        byEquipment,
+      };
+    });
   }
 
   async findAll(userId: string, from: string, to: string) {

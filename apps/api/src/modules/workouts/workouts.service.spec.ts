@@ -338,6 +338,106 @@ describe('WorkoutsService sets whose routine or equipment is gone', () => {
   });
 });
 
+describe('WorkoutsService training sheets', () => {
+  type FindMany = jest.Mock<
+    Promise<unknown[]>,
+    [{ where: Record<string, unknown>; take: number }]
+  >;
+  const set = {
+    weight: 60,
+    reps: 10,
+    durationSec: null,
+    setType: 'WORKING',
+    step: null,
+    routineId: 'r1',
+    sessionId: 's1',
+    equipmentId: 'barra',
+    createdAt: day('2026-10-04T10:00:00Z'),
+  };
+
+  const setup = (sets: unknown[], ongoing: { id: string } | null = null) => {
+    const findMany: FindMany = jest
+      .fn<
+        Promise<unknown[]>,
+        [{ where: Record<string, unknown>; take: number }]
+      >()
+      .mockResolvedValue(sets);
+    const findSession = jest.fn().mockResolvedValue(ongoing);
+    const service = new WorkoutsService({
+      workout: { findMany },
+      equipment: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'barra', name: 'Barra' }]),
+      },
+      session: { findUnique: findSession },
+    } as unknown as PrismaService);
+    return { service, findMany, findSession };
+  };
+
+  it('an exercise without sets has an empty sheet', async () => {
+    const { service } = setup([]);
+    expect(await service.getExerciseSheet('u1', 'e1')).toEqual({
+      exerciseId: 'e1',
+      equipmentId: null,
+      byEquipment: [],
+    });
+  });
+
+  it('a loose exercise takes the latest equipment and has no streak', async () => {
+    const { service, findMany } = setup([set]);
+    const sheet = await service.getExerciseSheet('u1', 'e1');
+    expect(sheet.equipmentId).toBe('barra');
+    expect(sheet.byEquipment[0]).toMatchObject({
+      streak: null,
+      suggestion: null,
+      sessions: [{ equipment: 'Barra' }],
+    });
+    expect(findMany.mock.calls[0][0]).toMatchObject({
+      where: { userId: 'u1', exerciseId: 'e1' },
+      take: 300,
+    });
+  });
+
+  it('ignores an invalid time zone', async () => {
+    const { service } = setup([set]);
+    const sheet = await service.getExerciseSheet('u1', 'e1', 'Mars/Olympus');
+    expect(sheet.byEquipment[0].last.date).toBe('2026-10-04');
+  });
+
+  it('leaves out the ongoing session, looked up only for the user', async () => {
+    const { service, findMany, findSession } = setup([], { id: 's9' });
+    await service.getExerciseSheet('u1', 'e1', undefined, 'phone-id');
+    expect(findSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId_clientId: { userId: 'u1', clientId: 'phone-id' } },
+      }),
+    );
+    expect(findMany.mock.calls[0][0].where.OR).toEqual([
+      { sessionId: null },
+      { sessionId: { not: 's9' } },
+    ]);
+  });
+
+  it('reads a repeated exercise once, with the target and equipment of each item', async () => {
+    const { service, findMany } = setup([set]);
+    const block = { kind: 'weight_reps', sets: 1, reps: 10 };
+    const sheets = await service.getSheets(
+      'u1',
+      [
+        { exerciseId: 'e1', equipmentId: null, blocks: [block] },
+        { exerciseId: 'e1', equipmentId: 'polea', blocks: [] },
+      ],
+      { routineId: 'r1' },
+    );
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(sheets.map((s) => [s.equipmentId, s.byEquipment[0].streak])).toEqual(
+      [
+        ['barra', 1],
+        ['polea', null],
+      ],
+    );
+  });
+});
+
 describe('CreateWorkoutDto', () => {
   const base = { exerciseId: '0d8f6d1e-2f3a-4b5c-8d9e-0a1b2c3d4e5f', reps: 8 };
 
