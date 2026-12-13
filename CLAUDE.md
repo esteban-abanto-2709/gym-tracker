@@ -117,9 +117,11 @@ Source of truth: `apps/api/prisma/schema.prisma`. What the schema doesn't say:
   free session with the same 3-hour rule.
 - **The training screen by rows** (`/workout/[routineId]`, not linked yet) keeps
   its own session in `apps/web/src/lib/daySession.ts` (localStorage, per
-  account), with the training sheet inside, so it never asks the API again.
-  Each set moves one step at a time: skipped, pending, done. Skipping lasts for
-  that session and never changes the routine.
+  account), with the training sheet inside; it only asks the API again for the
+  sheet of an exercise picked during the session. Each set moves one step at a
+  time: skipped, pending, done, and a done set keeps the equipment it was done
+  with. Skipping, replacing or adding an exercise and changing its equipment last
+  for that session and never change the routine.
 - **`RoutineItem.blocks`** is a JSON list of typed blocks (`weight_reps`,
   `reps`, `time`, `warmup`, `ramp`). Free-form JSON in the DB; its shape is
   enforced by `apps/api/src/modules/routines/blocks.ts` + `dto/routine-block.dto.ts`

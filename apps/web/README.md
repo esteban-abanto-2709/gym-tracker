@@ -93,7 +93,9 @@ tab. It never runs on its own and doesn't block deploys.
 - **The training screen by rows** (`/workout/[routineId]`) queues marking, fixing
   and undoing each set the same way. When finishing without signal it only
   offers to retry or to leave and send later, never to discard: `AuthProvider`
-  sends the queue when the account loads and when the connection returns.
+  sends the queue when the account loads and when the connection returns. The
+  exercise and equipment lists load when the screen opens, so the changes of the
+  day also work without signal; without its sheet, a new exercise starts empty.
 - Other failed writes show a toast with "Reintentar" (`lib/notify.ts`).
 
 ## Data fetching
@@ -150,7 +152,7 @@ the URL; lint (`react/jsx-no-literals`) rejects loose text in JSX.
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                                                    | **Hoy** (today): hub to start or continue the routine, free day, active program and news                                                  |
 | `/train`                                               | Guided training: set by set, session map, skip, replace, add; streak, exercise history and rest time                                      |
-| `/workout/[routineId]`                                 | The whole routine in one screen, a row per set: swipe to mark, undo or skip, edit in the row, add sets. Not linked from the app yet       |
+| `/workout/[routineId]`                                 | The whole routine in one screen, a row per set, with changes just for today (replace, add, equipment). Not linked from the app yet        |
 | `/log`                                                 | Free day: log a standalone set                                                                                                            |
 | `/success`                                             | Confirmation after logging on a free day                                                                                                  |
 | `/routines`, `/routines/new`, `/routines/[id]`         | List, create and edit routines                                                                                                            |
@@ -206,8 +208,10 @@ src/
     undoing a set (`savePendingSet`, `removePendingSet`) keeps one entry per
     `clientId` with its latest state.
   - `lib/daySession.ts`: the session of the training screen by rows, one per
-    account: every exercise with its sheet and the state of each set. It expires
-    after 3 hours without sets.
+    account: every exercise with its sheet, the state of each set and the
+    equipment it was done with. Replacing or adding an exercise and changing its
+    equipment stay here and never reach the routine. It expires after 3 hours
+    without sets.
   - `lib/equipmentMemory.ts`: the last equipment and weight unit used per
     exercise.
 - **`components/ui/` isn't edited by hand**: it's adjusted with Tailwind from
