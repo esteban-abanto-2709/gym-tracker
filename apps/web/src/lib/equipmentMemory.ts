@@ -1,10 +1,13 @@
+import type { Unit } from "@/lib/units";
+
 // ponytail: last equipment per exercise lives in localStorage, so a new device starts blank.
 const KEY = "gymtrack-equipment-by-exercise";
+const UNIT_KEY = "gymtrack-unit-by-exercise";
 
-function readMap(): Record<string, string> {
+function readMap(key = KEY): Record<string, string> {
   if (typeof window === "undefined") return {};
   try {
-    return JSON.parse(window.localStorage.getItem(KEY) ?? "{}");
+    return JSON.parse(window.localStorage.getItem(key) ?? "{}");
   } catch {
     return {};
   }
@@ -26,4 +29,15 @@ export function rememberEquipment(
     delete map[exerciseId];
   }
   window.localStorage.setItem(KEY, JSON.stringify(map));
+}
+
+export function getLastUnit(exerciseId: string): Unit {
+  return readMap(UNIT_KEY)[exerciseId] === "lb" ? "lb" : "kg";
+}
+
+export function rememberUnit(exerciseId: string, unit: Unit): void {
+  window.localStorage.setItem(
+    UNIT_KEY,
+    JSON.stringify({ ...readMap(UNIT_KEY), [exerciseId]: unit }),
+  );
 }
