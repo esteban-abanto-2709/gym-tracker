@@ -130,6 +130,9 @@ Source of truth: `apps/api/prisma/schema.prisma`. What the schema doesn't say:
   equipment. Counts
   routine sets from any routine; free-day sets never add or break it. Logic in
   `apps/api/src/modules/workouts/streak.ts`.
+- **Training sheet** (`GET /routines/:id/sheet`, `GET /workouts/sheet`): last
+  time set by set, streak and history per equipment, in one request. Logic in
+  `apps/api/src/modules/workouts/training-sheet.ts`.
 - Weights are stored in **kg**; the UI lets you enter lb and converts.
 
 ## Conventions

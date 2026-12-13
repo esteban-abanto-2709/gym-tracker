@@ -3,6 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { RoutinesService } from './routines.service';
 import { CreateRoutineDto } from './dto/create-routine.dto';
 import { PrismaService } from '@/providers/prisma/prisma.service';
+import { WorkoutsService } from '../workouts/workouts.service';
 
 const EXERCISE_ID = '6f1c1a4e-2b5d-4c8e-9a7b-3d2e1f0a9b8c';
 
@@ -14,9 +15,12 @@ const storedBlocks = async (blocks: unknown[]) => {
   const create = jest
     .fn<Promise<object>, [RoutineCreateArgs]>()
     .mockResolvedValue({});
-  const service = new RoutinesService({
-    routine: { create },
-  } as unknown as PrismaService);
+  const service = new RoutinesService(
+    {
+      routine: { create },
+    } as unknown as PrismaService,
+    {} as WorkoutsService,
+  );
   await service.create('u1', {
     name: 'Upper A',
     items: [{ exerciseId: EXERCISE_ID, position: 0, blocks }],
@@ -104,11 +108,14 @@ describe('RoutinesService equipment', () => {
       },
       routine: { update: jest.fn().mockResolvedValue({}) },
     };
-    const service = new RoutinesService({
-      routine: { findFirst: jest.fn().mockResolvedValue({ id: 'r1' }) },
-      equipment: { count: jest.fn().mockResolvedValue(1) },
-      $transaction: (run: (client: typeof tx) => unknown) => run(tx),
-    } as unknown as PrismaService);
+    const service = new RoutinesService(
+      {
+        routine: { findFirst: jest.fn().mockResolvedValue({ id: 'r1' }) },
+        equipment: { count: jest.fn().mockResolvedValue(1) },
+        $transaction: (run: (client: typeof tx) => unknown) => run(tx),
+      } as unknown as PrismaService,
+      {} as WorkoutsService,
+    );
     await service.update('r1', 'u1', {
       items: items.map((item) => ({ ...item, blocks: [] })),
     });
