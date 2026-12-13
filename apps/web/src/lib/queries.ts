@@ -61,12 +61,14 @@ export const routineSheetQuery = (id: string, sessionId: string | null) =>
     meta: { errorMessage: "load.lastTime" },
   });
 
+export const exerciseSheetsKey = ["sheets"] as const;
+
 export const exerciseSheetQuery = (
   exerciseId: string,
   sessionId: string | null,
 ) =>
   queryOptions({
-    queryKey: ["sheets", exerciseId, sessionId],
+    queryKey: [...exerciseSheetsKey, exerciseId, sessionId],
     queryFn: () =>
       api.get<TrainingSheet>(
         routes.api.workouts.sheet(exerciseId, localTimeZone(), sessionId),

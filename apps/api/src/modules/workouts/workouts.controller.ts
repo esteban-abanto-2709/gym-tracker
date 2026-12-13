@@ -8,11 +8,8 @@ import {
   Param,
   Delete,
   Query,
-  ParseEnumPipe,
-  ParseIntPipe,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { SetType } from '@prisma/client';
 import { WorkoutsService } from './workouts.service';
 import { CreateWorkoutDto } from './dto/create-workout.dto';
 import { UpdateWorkoutDto } from './dto/update-workout.dto';
@@ -33,24 +30,6 @@ export class WorkoutsController {
     @Body() createWorkoutDto: CreateWorkoutDto,
   ) {
     return this.workoutsService.create(user.id, createWorkoutDto);
-  }
-
-  @Get('recommendation')
-  async getRecommendation(
-    @CurrentUser() user: AuthUser,
-    @Query('exerciseId') exerciseId: string,
-    @Query('equipmentId') equipmentId?: string,
-    @Query('setType', new ParseEnumPipe(SetType, { optional: true }))
-    setType?: SetType,
-    @Query('step', new ParseIntPipe({ optional: true })) step?: number,
-  ) {
-    return this.workoutsService.getRecommendation(
-      user.id,
-      exerciseId,
-      equipmentId,
-      setType,
-      step,
-    );
   }
 
   @Get('progress')

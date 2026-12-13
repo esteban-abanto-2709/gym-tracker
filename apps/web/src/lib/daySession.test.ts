@@ -27,12 +27,8 @@ import {
   weightFollowers,
   type DaySession,
 } from "@/lib/daySession";
-import {
-  getLastUnit,
-  rememberEquipment,
-  rememberUnit,
-} from "@/lib/equipmentMemory";
 import { readPendingSets } from "@/lib/pendingSets";
+import { getLastUnit, rememberUnit } from "@/lib/unitMemory";
 import type {
   EquipmentSheet,
   Routine,
@@ -474,10 +470,9 @@ describe("replacing, adding and removing exercises", () => {
     });
   });
 
-  it("starts with an empty row and the remembered equipment without a sheet", () => {
-    rememberEquipment("curl", "mancuerna");
+  it("starts with an empty row and no equipment without a sheet", () => {
     expect(curl()).toMatchObject({
-      equipmentId: "mancuerna",
+      equipmentId: null,
       sets: [{ weight: null, reps: null, measure: "weight_reps" }],
     });
     expect(curl().sets).toHaveLength(1);

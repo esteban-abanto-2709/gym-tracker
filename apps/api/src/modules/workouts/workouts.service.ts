@@ -18,17 +18,6 @@ export const WORKOUT_INCLUDE = {
   routine: { select: { name: true } },
 } as const;
 
-type SetMeasure = 'weight_reps' | 'reps' | 'time';
-
-function measureOf(set: {
-  weight: number | null;
-  durationSec: number | null;
-}): SetMeasure {
-  if (set.durationSec != null) return 'time';
-  if (set.weight == null) return 'reps';
-  return 'weight_reps';
-}
-
 function targetOf(blocks: unknown): StreakTarget | null {
   if (!Array.isArray(blocks)) return null;
   const block = (blocks as BlockInput[])
@@ -228,56 +217,6 @@ export class WorkoutsService {
         ...setValues(createWorkoutDto),
       },
     });
-  }
-
-  async getRecommendation(
-    userId: string,
-    exerciseId: string,
-    equipmentId?: string,
-    setType: SetType = SetType.WORKING,
-    step?: number,
-  ) {
-    const [last, latestAny, working] = await Promise.all([
-      this.prisma.workout.findFirst({
-        where: {
-          userId,
-          exerciseId,
-          equipmentId: equipmentId || null,
-          setType,
-          ...(step != null ? { step } : {}),
-        },
-        orderBy: { createdAt: 'desc' },
-        select: { weight: true, reps: true, durationSec: true },
-      }),
-      this.prisma.workout.findFirst({
-        where: { userId, exerciseId },
-        orderBy: { createdAt: 'desc' },
-        select: { weight: true, durationSec: true },
-      }),
-      setType === SetType.RAMP
-        ? this.prisma.workout.findFirst({
-            where: {
-              userId,
-              exerciseId,
-              equipmentId: equipmentId || null,
-              setType: SetType.WORKING,
-              weight: { not: null },
-            },
-            orderBy: { createdAt: 'desc' },
-            select: { weight: true },
-          })
-        : null,
-    ]);
-    const lastMeasure = latestAny ? measureOf(latestAny) : null;
-    const workingWeight = working?.weight ?? null;
-
-    return {
-      lastWeight: last?.weight ?? null,
-      lastReps: last?.reps ?? null,
-      lastDurationSec: last?.durationSec ?? null,
-      lastMeasure,
-      workingWeight,
-    };
   }
 
   async getProgress(

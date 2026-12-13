@@ -111,17 +111,16 @@ Source of truth: `apps/api/prisma/schema.prisma`. What the schema doesn't say:
 - **The offline queue** (`apps/web/src/lib/pendingSets.ts`, localStorage) keeps
   the latest wanted state of each set, not a list of steps: fixing or undoing a
   set replaces its entry, sent by `clientId` so repeating it is harmless.
-- **The guided session lives in the browser** (`apps/web/src/lib/activeSession.ts`,
-  localStorage) and expires after 3 hours without sets, not at midnight. It
-  does not sync across devices. Free sets join the open guided session, or a
-  free session with the same 3-hour rule.
-- **The training screen by rows** (`/workout/[routineId]`, not linked yet) keeps
-  its own session in `apps/web/src/lib/daySession.ts` (localStorage, per
-  account), with the training sheet inside; it only asks the API again for the
-  sheet of an exercise picked during the session. Each set moves one step at a
-  time: skipped, pending, done, and a done set keeps the equipment it was done
-  with. Skipping, replacing or adding an exercise and changing its equipment last
-  for that session and never change the routine.
+- **The workout in progress lives in the browser** (`apps/web/src/lib/daySession.ts`,
+  localStorage, per account) and expires after 3 hours without sets, not at
+  midnight. It does not sync across devices. Free sets join it, or a free
+  session with the same 3-hour rule (`apps/web/src/lib/freeSession.ts`).
+- **The training screen** (`/workout/[routineId]`) keeps the training sheet inside
+  that session; it only asks the API again for the sheet of an exercise picked
+  during the session. Each set moves one step at a time: skipped, pending, done,
+  and a done set keeps the equipment it was done with. Skipping, replacing or
+  adding an exercise and changing its equipment last for that session and never
+  change the routine.
 - **`RoutineItem.blocks`** is a JSON list of typed blocks (`weight_reps`,
   `reps`, `time`, `warmup`, `ramp`). Free-form JSON in the DB; its shape is
   enforced by `apps/api/src/modules/routines/blocks.ts` + `dto/routine-block.dto.ts`
@@ -133,15 +132,14 @@ Source of truth: `apps/api/prisma/schema.prisma`. What the schema doesn't say:
   changes what was published. The slug is unique per kind.
 - **Programs** order routines; the user's active program decides "today's
   routine" by rotating from the last logged set.
-- **Last set** (`GET /workouts/recommendation`) only prefills the set form; it
-  never suggests a weight.
 - **Streak** (`GET /workouts/progress`): sessions (by `sessionId`) in a row
   with every planned set at the top of the routine's rep range, same weight and
   equipment. Counts
   routine sets from any routine; free-day sets never add or break it. Logic in
   `apps/api/src/modules/workouts/streak.ts`.
 - **Training sheet** (`GET /routines/:id/sheet`, `GET /workouts/sheet`): last
-  time set by set, streak and history per equipment, in one request. Logic in
+  time set by set, streak and history per equipment, in one request. It prefills
+  the sets and proposes the equipment; it never suggests a weight. Logic in
   `apps/api/src/modules/workouts/training-sheet.ts`.
 - Weights are stored in **kg**; the UI lets you enter lb and converts.
 

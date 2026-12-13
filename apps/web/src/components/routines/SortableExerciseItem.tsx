@@ -50,7 +50,7 @@ export interface DraftItem {
   key: string;
   exerciseId: string;
   exerciseName: string;
-  equipmentId: string | null;
+  equipmentId?: string | null;
   blocks: DraftBlock[];
 }
 
@@ -88,7 +88,7 @@ export function SortableExerciseItem({
   const { equipment } = useEquipment();
   const equipmentName = useEquipmentName();
   const equipmentOptions =
-    item.equipmentId === null ||
+    item.equipmentId == null ||
     equipment.some(({ id }) => id === item.equipmentId)
       ? equipment
       : [...equipment, { id: item.equipmentId, name: item.equipmentId }];

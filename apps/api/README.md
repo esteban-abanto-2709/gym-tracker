@@ -149,7 +149,6 @@ Controllers hold no logic: they validate with DTOs and delegate to the service.
 | DELETE      | `/workouts/:id`                            | Deletes a set                                                                                                                                 |
 | PUT         | `/workouts/client/:clientId`               | Saves a set by its `clientId`, same body as `POST`: creates it, or replaces its values if it exists                                           |
 | DELETE      | `/workouts/client/:clientId`               | Deletes a set by its `clientId`; also answers `{ ok: true }` if it no longer exists                                                           |
-| GET         | `/workouts/recommendation`                 | Last set, to prefill the form (see below)                                                                                                     |
 | GET         | `/workouts/progress`                       | Streak and history of an exercise (see below)                                                                                                 |
 | GET         | `/workouts/sheet`                          | Training sheet of an exercise (see below)                                                                                                     |
 | GET         | `/routines`                                | The user's routines                                                                                                                           |
@@ -225,16 +224,6 @@ isn't obvious at a glance:
   an exercise is measured lives in the routine block, not in the exercise.
 - **`User.newsOpened` / `newsSeen`** store which in-app news each user opened
   or saw.
-
-## Last set
-
-`GET /workouts/recommendation?exerciseId=&equipmentId=&setType=&step=`
-
-- Returns the last set of the **same exercise, equipment and `setType`** (weight
-  isn't comparable between a machine and a dumbbell) to prefill the form. It
-  doesn't suggest weights.
-- With `setType=RAMP` and `step` it also returns `workingWeight`, from which the
-  client computes each step's weight.
 
 ## Exercise streak and history
 

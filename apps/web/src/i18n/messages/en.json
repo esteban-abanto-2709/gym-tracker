@@ -113,48 +113,25 @@
   },
   "train": {
     "noRoutine": "No active routine",
-    "noRoutineHint": "Start a routine to train guided.",
+    "noRoutineHint": "Start a routine to train.",
     "seeRoutines": "See my routines",
     "restTime": "Rest time",
-    "ramp": "Ramp",
     "setNumber": "Set {number}",
-    "goal": "Goal {target}",
-    "free": "Free",
-    "next": "Next: {exercise}",
-    "rampSets": "{count, plural, one {# set} other {# sets}}",
-    "done": {
-      "title": "Routine done!",
-      "extraSet": "One extra set"
-    },
     "finish": {
-      "action": "End session",
-      "title": "End the session?",
-      "remaining": "{count, plural, one {exercise left undone} other {exercises left undone}}",
       "kept": "What you already logged stays in your history.",
-      "keepTraining": "Keep training",
-      "confirm": "End"
+      "keepTraining": "Keep training"
     },
     "map": {
-      "title": "Session map",
-      "button": "Session map, {position}/{total}",
-      "position": "Exercise {position} of {total}",
-      "skipped": "Skipped",
       "progress": "{done}/{target} sets",
-      "sets": "{count, plural, one {# set} other {# sets}}",
-      "freeSets": "Free sets",
-      "added": "added",
       "options": "Options",
-      "reactivate": "Bring back",
       "skip": "Skip",
-      "replace": "Replace",
       "addExercise": "Add exercise"
     },
     "unsaved": {
       "saving": "Saving sets",
       "title": "{count, plural, one {# unsaved set} other {# unsaved sets}}",
       "sending": "Sending what was left pending.",
-      "failed": "Couldn't send them. Check your connection and retry.",
-      "discard": "Discard and leave"
+      "failed": "Couldn't send them. Check your connection and retry."
     },
     "rejected": {
       "title": "{count, plural, one {# set wasn't saved} other {# sets weren't saved}}",
@@ -162,24 +139,10 @@
       "discard": "Delete and leave"
     },
     "set": {
-      "noPrevious": "No previous record",
       "last": "Last time · {value}",
       "reps": "Reps",
-      "goalSuffix": " · goal {target}",
-      "warmup": "Warm-up · ",
-      "rampStep": "Ramp {step} · ",
-      "percentOf": "≈ {pct} % of {weight} kg",
-      "goUp": "Go up to {weight} kg",
       "time": "Time",
-      "weight": "Weight ({unit})",
-      "log": "Log set"
-    },
-    "rampForm": {
-      "steps": "{count, plural, one {# step} other {# steps}}",
-      "stepReps": "Reps for step {step}",
-      "stepWeight": "Weight for step {step}",
-      "goUp": "Go up to {weight} {unit}",
-      "done": "Ramp done"
+      "weight": "Weight ({unit})"
     },
     "progress": {
       "streak": "Streak {streak}, see the exercise history",
@@ -406,7 +369,6 @@
     "publish": "Publish routine",
     "create": "Create routine",
     "noProgram": "No program",
-    "replaceActive": "\"{active}\" is in progress. Start \"{routine}\" and discard it?",
     "empty": "No routines yet",
     "emptyHint": "Build your first routine, no rush.",
     "otherPrograms": "Other programs",
@@ -577,6 +539,10 @@
     "new": "New",
     "go": "Go",
     "items": {
+      "training-one-screen": {
+        "title": "Train without switching screens",
+        "body": "Your whole routine on one screen. Swipe a set right to mark it done and left to skip it."
+      },
       "weight-while-training": {
         "title": "You set the weight while training",
         "body": "Your routine holds sets and reps. You log the weight on each set, and next time the app shows the last one you used."
@@ -595,7 +561,7 @@
       },
       "tiktok": {
         "title": "Not sure how to do an exercise?",
-        "body": "While you train, tap the TikTok button and watch videos of that exercise without searching by hand."
+        "body": "While you train, open the exercise options and tap Watch on TikTok: you get videos without searching by hand."
       },
       "export-for-ai": {
         "title": "Export your history for your AI",
@@ -750,7 +716,7 @@
     "title": "Privacy",
     "description": "What data Gym Tracker keeps, what it uses it for, who sees it and how to delete your account.",
     "kicker": "// your data",
-    "updated": "Updated on October 28, 2026.",
+    "updated": "Updated on December 13, 2026.",
     "sections": [
       {
         "title": "What we keep",
@@ -758,7 +724,7 @@
           "Your account: email, username and your encrypted password (it is never stored as is). If you log in with Google, we get your name, your email and an identifier of your account from Google.",
           "Your training: sets, routines, programs and the exercises you create.",
           "If you add them: date of birth and measurements (height, weight and body fat %). They are health data, which is why they are optional.",
-          "On your phone: a cookie to keep you logged in, another with the interface language and, in the browser storage, the guided session in progress, the last equipment you used and the sets not sent yet. We don't use advertising or analytics cookies."
+          "On your phone: a cookie to keep you logged in, another with the interface language and, in the browser storage, the workout in progress, the weight unit of each exercise and the sets not sent yet. We don't use advertising or analytics cookies."
         ]
       },
       {

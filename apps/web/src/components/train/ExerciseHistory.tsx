@@ -5,10 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Flame } from "lucide-react";
 import { useEquipmentName } from "@/hooks/useEquipment";
 import { formatDuration } from "@/lib/setDisplay";
-import type { ExerciseProgress, ExerciseSession } from "@/lib/types";
+import type { streakTarget } from "@/lib/blocks";
+import type { EquipmentSheet, ExerciseSession } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type Streak = Pick<ExerciseProgress, "streak" | "suggestion">;
+type Streak = Pick<EquipmentSheet, "streak" | "suggestion">;
 
 const PAGE = 4;
 
@@ -116,7 +117,7 @@ export function StreakBadge({
 export function HistoryGoal({
   target,
 }: {
-  target: NonNullable<ExerciseProgress["target"]>;
+  target: NonNullable<ReturnType<typeof streakTarget>>;
 }) {
   const t = useTranslations("train.progress");
   return (

@@ -24,7 +24,7 @@ afterEach(() => {
 
 describe("api", () => {
   it("replaces the page with login when the session expires", async () => {
-    const replace = stubLocation("/train");
+    const replace = stubLocation("/log");
     stubResponse(401);
 
     await expect(api.get("/workouts")).rejects.toThrow("Unauthorized");
@@ -40,7 +40,7 @@ describe("api", () => {
   });
 
   it("carries the HTTP status on a failed request", async () => {
-    stubLocation("/train");
+    stubLocation("/log");
     stubResponse(404);
 
     const error = await api.get("/routines/x").catch((e: unknown) => e);

@@ -1,9 +1,4 @@
-import type {
-  ExploreSort,
-  ExploreTab,
-  PublicationKind,
-  SetType,
-} from "@/lib/types";
+import type { ExploreSort, ExploreTab, PublicationKind } from "@/lib/types";
 
 const kindPath: Record<PublicationKind, Exclude<ExploreTab, "mine">> = {
   ROUTINE: "routines",
@@ -35,7 +30,6 @@ export const routes = {
   explore: (tab?: ExploreTab) => (tab ? `/explore?tab=${tab}` : "/explore"),
   explorePublication: (kind: PublicationKind, slug: string) =>
     `/explore/${kindPath[kind]}/${slug}`,
-  train: () => "/train",
   workout: (routineId: string) => `/workout/${routineId}`,
   log: () => "/log",
   login: (next?: string) =>
@@ -59,15 +53,6 @@ export const routes = {
       create: () => "/workouts",
       range: (fromDay: string, toDay: string) =>
         `/workouts?from=${encodeURIComponent(dayStart(fromDay))}&to=${encodeURIComponent(dayStart(toDay, 1))}`,
-      recommendation: (
-        exerciseId: string,
-        equipmentId: string | null,
-        setType: SetType = "WORKING",
-        step: number | null = null,
-      ) =>
-        `/workouts/recommendation?exerciseId=${exerciseId}&equipmentId=${encodeURIComponent(equipmentId ?? "")}&setType=${setType}${step != null ? `&step=${step}` : ""}`,
-      progress: (exerciseId: string, routineId: string, tz: string) =>
-        `/workouts/progress?exerciseId=${exerciseId}&routineId=${routineId}&tz=${encodeURIComponent(tz)}`,
       sheet: (exerciseId: string, tz: string, sessionId: string | null) =>
         `/workouts/sheet?exerciseId=${exerciseId}&${sheetParams(tz, sessionId)}`,
       update: (id: string) => `/workouts/${id}`,
@@ -132,7 +117,6 @@ export const routes = {
 
 const PUBLIC_PATHS = new Set<string>([routes.login(), routes.register()]);
 const PRIVATE_SECTIONS = [
-  routes.train(),
   "/workout",
   routes.log(),
   routes.success(),

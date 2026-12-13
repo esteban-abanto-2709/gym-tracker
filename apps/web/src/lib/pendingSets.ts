@@ -1,7 +1,11 @@
 import { ApiError, api } from "@/lib/api";
 import { routes } from "@/lib/routes";
 import { getQueryClient } from "@/lib/query";
-import { activeProgramQuery, sessionsQuery } from "@/lib/queries";
+import {
+  activeProgramQuery,
+  exerciseSheetsKey,
+  sessionsQuery,
+} from "@/lib/queries";
 import type { SetType } from "@/lib/types";
 
 const KEY = "gymtrack-pending-sets";
@@ -160,6 +164,7 @@ async function drain(): Promise<number> {
     const client = getQueryClient();
     client.invalidateQueries({ queryKey: activeProgramQuery.queryKey });
     client.invalidateQueries({ queryKey: sessionsQuery.queryKey });
+    client.invalidateQueries({ queryKey: exerciseSheetsKey });
   }
   return readPendingSets().length;
 }

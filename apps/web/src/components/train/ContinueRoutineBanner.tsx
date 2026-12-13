@@ -1,22 +1,24 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
 import { routes } from "@/lib/routes";
-import { type ActiveSession, readActiveSession } from "@/lib/activeSession";
+import { useAuth } from "@/lib/auth-context";
+import { readDaySession } from "@/lib/daySession";
 import { heading } from "@/components/base/heading";
 
 export function ContinueRoutineBanner() {
   const t = useTranslations("home");
-  const [session] = useState<ActiveSession | null>(readActiveSession);
+  const { user } = useAuth();
+  const session = user && readDaySession(user.id);
 
   if (!session) return null;
 
   return (
     <Link
-      href={routes.train()}
+      href={routes.workout(session.routineId)}
+      prefetch
       className="flex items-center justify-between gap-3 p-4 rounded-2xl border-2 border-primary bg-card shadow-lg shadow-primary/10 active:scale-[0.98] transition-all animate-fade-in"
     >
       <div className="flex items-center gap-3 min-w-0">
