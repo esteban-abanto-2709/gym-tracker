@@ -194,8 +194,10 @@ src/
 - **Local browser state** (`localStorage`):
   - `lib/activeSession.ts`: the ongoing guided session and the free session;
     they expire after 3 hours without sets.
-  - `lib/pendingSets.ts`: logged sets that haven't reached the API yet, with
-    their session, the time they were done and the time zone.
+  - `lib/pendingSets.ts`: sets whose latest change hasn't reached the API yet,
+    with their session, the time they were done and the time zone. Saving or
+    undoing a set (`savePendingSet`, `removePendingSet`) keeps one entry per
+    `clientId` with its latest state.
   - `lib/equipmentMemory.ts`: the last equipment used per exercise.
 - **`components/ui/` isn't edited by hand**: it's adjusted with Tailwind from
   the parent component or by wrapping the primitive.

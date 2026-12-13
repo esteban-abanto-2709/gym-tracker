@@ -38,6 +38,17 @@ function targetOf(blocks: unknown): StreakTarget | null {
   return { sets: block.sets ?? 1, reps: block.reps, repsMax: block.repsMax };
 }
 
+function setValues(dto: CreateWorkoutDto) {
+  return {
+    weight: dto.weight ?? null,
+    reps: dto.durationSec != null ? null : (dto.reps ?? null),
+    durationSec: dto.durationSec ?? null,
+    equipmentId: dto.equipmentId ?? null,
+    setType: dto.setType ?? SetType.WORKING,
+    step: dto.step ?? null,
+  };
+}
+
 @Injectable()
 export class WorkoutsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -81,6 +92,32 @@ export class WorkoutsService {
         if (!conflict || attempt > 0) throw e;
       }
     }
+  }
+
+  async saveByClientId(
+    userId: string,
+    clientId: string,
+    dto: CreateWorkoutDto,
+  ) {
+    const { id } = await this.create(userId, { ...dto, clientId });
+    const equipmentId = await this.liveEquipmentId(dto.equipmentId);
+    return this.prisma.workout.update({
+      where: { id },
+      data: setValues({ ...dto, equipmentId }),
+    });
+  }
+
+  async removeByClientId(userId: string, clientId: string) {
+    await this.prisma.$transaction(async (tx) => {
+      const set = await tx.workout.findUnique({
+        where: { userId_clientId: { userId, clientId } },
+        select: { id: true, sessionId: true },
+      });
+      if (!set) return;
+      const { count } = await tx.workout.deleteMany({ where: { id: set.id } });
+      if (count && set.sessionId) await this.refreshSession(tx, set.sessionId);
+    });
+    return { ok: true };
   }
 
   private async liveRoutineId(userId: string, routineId?: string) {
@@ -186,17 +223,9 @@ export class WorkoutsService {
         createdAt,
         userId,
         exerciseId: createWorkoutDto.exerciseId,
-        reps:
-          createWorkoutDto.durationSec != null
-            ? null
-            : (createWorkoutDto.reps ?? null),
-        weight: createWorkoutDto.weight ?? null,
-        durationSec: createWorkoutDto.durationSec ?? null,
         opinion: createWorkoutDto.opinion || '',
-        equipmentId: createWorkoutDto.equipmentId ?? null,
         routineId: createWorkoutDto.routineId ?? null,
-        setType: createWorkoutDto.setType ?? SetType.WORKING,
-        step: createWorkoutDto.step ?? null,
+        ...setValues(createWorkoutDto),
       },
     });
   }

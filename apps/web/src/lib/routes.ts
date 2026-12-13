@@ -71,6 +71,7 @@ export const routes = {
         `/workouts/sheet?exerciseId=${exerciseId}&${sheetParams(tz, sessionId)}`,
       update: (id: string) => `/workouts/${id}`,
       delete: (id: string) => `/workouts/${id}`,
+      byClientId: (clientId: string) => `/workouts/client/${clientId}`,
     },
     sessions: {
       list: (before: string | null = null) =>
