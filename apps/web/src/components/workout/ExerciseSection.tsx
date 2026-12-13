@@ -195,7 +195,9 @@ export function ExerciseSection({
             {exercise.name}
           </h2>
           {detail && (
-            <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+            <p className="mt-1 text-balance text-sm text-muted-foreground">
+              {detail}
+            </p>
           )}
           {note && <p className="text-sm text-muted-foreground">{note}</p>}
         </div>
