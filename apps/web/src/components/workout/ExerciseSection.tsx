@@ -2,7 +2,17 @@
 
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Dumbbell, Flame, Plus, SkipForward, SquarePlay } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Dumbbell,
+  Flame,
+  Plus,
+  SkipForward,
+  SquarePlay,
+  Trash2,
+  Undo2,
+} from "lucide-react";
+import { Button } from "@/components/base/button";
 import { heading } from "@/components/base/heading";
 import { OptionsMenu, OptionsMenuItem } from "@/components/base/menu";
 import { BottomSheet, SheetHeader } from "@/components/base/sheet";
@@ -20,6 +30,8 @@ import type { useDaySession } from "@/hooks/useDaySession";
 import { formatBlocks, streakTarget } from "@/lib/blocks";
 import {
   canChangeEquipment,
+  canRemove,
+  canRestoreOriginal,
   equipmentSheet,
   hasStatus,
   isSkipped,
@@ -78,6 +90,7 @@ interface ExerciseSectionProps {
   index: number;
   currentSet: string | null;
   day: ReturnType<typeof useDaySession>;
+  onReplace: () => void;
 }
 
 export function ExerciseSection({
@@ -85,6 +98,7 @@ export function ExerciseSection({
   index,
   currentSet,
   day,
+  onReplace,
 }: ExerciseSectionProps) {
   const t = useTranslations("workout");
   const tBlocks = useTranslations("blocks");
@@ -158,8 +172,17 @@ export function ExerciseSection({
     .filter(Boolean)
     .join(" · ");
 
+  const addedToday = exercise.added ? t("addedToday") : null;
+  const note = exercise.insteadOf
+    ? t("insteadOf", { name: exercise.insteadOf })
+    : addedToday;
+
   return (
-    <section aria-labelledby={titleId}>
+    <section
+      id={exercise.id}
+      aria-labelledby={titleId}
+      className="scroll-mt-[calc(5.5rem+env(safe-area-inset-top))]"
+    >
       <div className="mb-2.5 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2
@@ -174,6 +197,7 @@ export function ExerciseSection({
           {detail && (
             <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
           )}
+          {note && <p className="text-sm text-muted-foreground">{note}</p>}
         </div>
         <div className="-mr-2.5 -mt-2 flex shrink-0 items-center gap-1">
           {streak && (
@@ -200,6 +224,17 @@ export function ExerciseSection({
                 {t("equipment.change")}
               </OptionsMenuItem>
             )}
+            <OptionsMenuItem icon={ArrowLeftRight} onSelect={onReplace}>
+              {t("menu.replace")}
+            </OptionsMenuItem>
+            {exercise.replaced && canRestoreOriginal(exercise) && (
+              <OptionsMenuItem
+                icon={Undo2}
+                onSelect={() => day.restoreOriginal(index)}
+              >
+                {t("menu.backTo", { name: exercise.replaced.name })}
+              </OptionsMenuItem>
+            )}
             {hasStatus(exercise, "pending") && (
               <OptionsMenuItem
                 icon={SkipForward}
@@ -210,6 +245,15 @@ export function ExerciseSection({
                     ? "menu.finishHere"
                     : "menu.skipToday",
                 )}
+              </OptionsMenuItem>
+            )}
+            {canRemove(exercise) && (
+              <OptionsMenuItem
+                destructive
+                icon={Trash2}
+                onSelect={() => day.removeExercise(index)}
+              >
+                {t("set.remove")}
               </OptionsMenuItem>
             )}
           </OptionsMenu>
@@ -237,18 +281,20 @@ export function ExerciseSection({
         ))}
       </ul>
 
-      <button
+      <Button
         type="button"
+        variant="dashed"
+        size="md"
         onClick={() => {
           blurField();
           day.add(index);
         }}
         aria-label={`${t("addSet")}, ${exercise.name}`}
-        className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border font-bold text-muted-foreground hover:text-foreground active:scale-[0.98] transition-all"
+        className="mt-2 min-h-12 rounded-2xl"
       >
         <Plus className="size-5" strokeWidth={2.75} />
         {t("addSet")}
-      </button>
+      </Button>
 
       {equipmentOpen && (
         <ChangeEquipmentSheet

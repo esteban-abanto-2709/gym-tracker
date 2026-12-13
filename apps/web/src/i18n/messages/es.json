@@ -211,6 +211,8 @@
     "swipeHint": "Desliza a la derecha para marcar",
     "addSet": "Agregar serie",
     "skippedToday": "Saltado hoy",
+    "insteadOf": "En lugar de {name}",
+    "addedToday": "Agregado hoy",
     "finish": {
       "action": "Terminar",
       "title": "¿Terminar así?",
@@ -224,7 +226,13 @@
     },
     "menu": {
       "skipToday": "Saltar hoy",
-      "finishHere": "Terminar aquí"
+      "finishHere": "Terminar aquí",
+      "replace": "Reemplazar ejercicio",
+      "backTo": "Volver a {name}"
+    },
+    "picker": {
+      "replace": "Reemplazar por",
+      "search": "Buscar ejercicio"
     },
     "equipment": {
       "change": "Cambiar equipo",

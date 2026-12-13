@@ -1,11 +1,15 @@
 import { useRef, useState } from "react";
 import {
+  addExercise,
   addSet,
   advanceSet,
   changeEquipment,
   editSet,
   hasStatus,
   rememberSwipeLearned,
+  removeExercise,
+  replaceExercise,
+  restoreOriginal,
   restoreSkipped,
   retreatSet,
   saveDaySession,
@@ -13,6 +17,7 @@ import {
   swipeLearned,
   weightFollowers,
   type DaySession,
+  type SessionExercise,
   type SetValues,
 } from "@/lib/daySession";
 import { flushPendingSets } from "@/lib/pendingSets";
@@ -100,6 +105,14 @@ export function useDaySession(initial: DaySession) {
     skip: (index: number) => step((current) => skipPending(current, index)),
     changeEquipment: (index: number, equipmentId: string | null) =>
       step((current) => changeEquipment(current, index, equipmentId)),
+    replace: (index: number, substitute: SessionExercise) =>
+      step((current) => replaceExercise(current, index, substitute)),
+    restoreOriginal: (index: number) =>
+      step((current) => restoreOriginal(current, index)),
+    addExercise: (exercise: SessionExercise) =>
+      step((current) => addExercise(current, exercise)),
+    removeExercise: (index: number) =>
+      step((current) => removeExercise(current, index)),
     restore: (index: number) =>
       step((current) => restoreSkipped(current, index)),
   };

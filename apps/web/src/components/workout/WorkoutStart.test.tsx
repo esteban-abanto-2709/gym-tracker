@@ -289,11 +289,20 @@ describe("the exercise menu and its streak", () => {
       advanceSet(session, session.exercises[1].sets[0].clientId),
     );
     fireEvent.click(options("Fondos"));
-    expect(items()).toEqual(["Ver en TikTok", "Cambiar equipo"]);
+    expect(items()).toEqual([
+      "Ver en TikTok",
+      "Cambiar equipo",
+      "Reemplazar ejercicio",
+    ]);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     fireEvent.click(options("Press"));
-    expect(items()).toEqual(["Ver en TikTok", "Cambiar equipo", "Saltar hoy"]);
+    expect(items()).toEqual([
+      "Ver en TikTok",
+      "Cambiar equipo",
+      "Reemplazar ejercicio",
+      "Saltar hoy",
+    ]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Saltar hoy" }));
     expect(screen.getByText("Saltado hoy")).toBeTruthy();
     expect(screen.getByText("1/1")).toBeTruthy();

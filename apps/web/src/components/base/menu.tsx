@@ -30,7 +30,7 @@ export function OptionsMenu({
         align="end"
         sideOffset={0}
         collisionPadding={16}
-        className="rounded-2xl border-2 border-input bg-card p-1.5 text-foreground shadow-xl"
+        className="max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-input bg-card p-1.5 text-foreground shadow-xl"
       >
         {children}
       </DropdownMenuContent>
@@ -41,15 +41,18 @@ export function OptionsMenu({
 export function OptionsMenuItem({
   icon: Icon,
   onSelect,
+  destructive = false,
   children,
 }: {
   icon: LucideIcon;
   onSelect: () => void;
+  destructive?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <DropdownMenuItem
       onSelect={onSelect}
+      variant={destructive ? "destructive" : "default"}
       className="min-h-12 gap-3 rounded-xl pl-3 pr-5 text-base font-bold"
     >
       <Icon className="size-5" strokeWidth={2.5} />
