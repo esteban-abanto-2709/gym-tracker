@@ -3,13 +3,12 @@ import { check } from 'k6';
 
 const API = __ENV.API_URL || 'http://api:4000';
 const EXERCISE_ID = __ENV.EXERCISE_ID;
-const EQUIPMENT_ID = __ENV.EQUIPMENT_ID || 'barra';
 
 export const options = {
   vus: 10,
   duration: '30s',
   thresholds: {
-    'http_req_duration{name:recommendation}': ['p(95)>=0'],
+    'http_req_duration{name:sheet}': ['p(95)>=0'],
     'http_req_duration{name:sessions}': ['p(95)>=0'],
     checks: ['rate==1'],
   },
@@ -34,11 +33,11 @@ export default function ({ token }) {
     headers: { Cookie: `token=${token}` },
     tags: { name },
   });
-  const recommendation = http.get(
-    `${API}/workouts/recommendation?exerciseId=${EXERCISE_ID}&equipmentId=${EQUIPMENT_ID}`,
-    params('recommendation'),
+  const sheet = http.get(
+    `${API}/workouts/sheet?exerciseId=${EXERCISE_ID}`,
+    params('sheet'),
   );
   const sessions = http.get(`${API}/sessions`, params('sessions'));
-  check(recommendation, { 'recommendation 200': (r) => r.status === 200 });
+  check(sheet, { 'sheet 200': (r) => r.status === 200 });
   check(sessions, { 'sessions 200': (r) => r.status === 200 });
 }
