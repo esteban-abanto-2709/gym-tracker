@@ -121,6 +121,7 @@ export interface RoutineItem {
     id: string;
     name: string;
   };
+  equipmentId?: string | null;
   position: number;
   blocks: RoutineBlock[];
 }

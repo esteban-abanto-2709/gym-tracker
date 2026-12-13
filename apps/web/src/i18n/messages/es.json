@@ -231,6 +231,7 @@
   },
   "equipment": {
     "label": "Equipo",
+    "none": "Sin especificar",
     "names": {
       "barra": "Barra",
       "polea": "Polea",
