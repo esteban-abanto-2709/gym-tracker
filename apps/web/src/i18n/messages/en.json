@@ -231,6 +231,7 @@
   },
   "equipment": {
     "label": "Equipment",
+    "none": "Not specified",
     "names": {
       "barra": "Barbell",
       "polea": "Cable",

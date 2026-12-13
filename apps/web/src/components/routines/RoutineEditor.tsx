@@ -24,6 +24,7 @@ import {
   restrictToParentElement,
 } from "@dnd-kit/modifiers";
 import { api } from "@/lib/api";
+import { getLastEquipment } from "@/lib/equipmentMemory";
 import { routes } from "@/lib/routes";
 import { notifyError } from "@/lib/notify";
 import {
@@ -174,6 +175,7 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
         key: newKey(),
         exerciseId: item.exerciseId,
         exerciseName: item.exercise.name,
+        equipmentId: item.equipmentId ?? null,
         blocks: item.blocks.map(toDraftBlock),
       })),
     );
@@ -187,11 +189,23 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
         key: newKey(),
         exerciseId: exercise.id,
         exerciseName: exercise.name,
+        equipmentId: getLastEquipment(exercise.id),
         blocks: [emptyBlock()],
       },
     ]);
     // Clear the search after the combobox sets it to the picked name
     setTimeout(() => setSearch(""), 0);
+  };
+
+  const handleChangeEquipment = (
+    itemKey: string,
+    equipmentId: string | null,
+  ) => {
+    setItems((prev) =>
+      prev.map((item) =>
+        item.key === itemKey ? { ...item, equipmentId } : item,
+      ),
+    );
   };
 
   const updateBlocks = (
@@ -266,6 +280,7 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
       name: name.trim(),
       items: items.map((item, index) => ({
         exerciseId: item.exerciseId,
+        equipmentId: item.equipmentId,
         position: index,
         blocks: item.blocks.map(toBlock),
       })),
@@ -394,6 +409,7 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
                       key={item.key}
                       index={index}
                       item={item}
+                      onChangeEquipment={handleChangeEquipment}
                       onChangeBlock={handleChangeBlock}
                       onAddBlock={handleAddBlock}
                       onRemoveBlock={handleRemoveBlock}

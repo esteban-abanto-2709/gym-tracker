@@ -116,6 +116,7 @@ Source of truth: `apps/api/prisma/schema.prisma`. What the schema doesn't say:
   `reps`, `time`, `warmup`, `ramp`). Free-form JSON in the DB; its shape is
   enforced by `apps/api/src/modules/routines/blocks.ts` + `dto/routine-block.dto.ts`
   and mirrored in `apps/web/src/lib/types.ts` and `apps/web/src/lib/blocks.ts`.
+  `RoutineItem.equipmentId` is optional; publishing or copying a routine keeps it.
 - **Publications** are frozen snapshots: publishing copies a routine or
   program into `Publication` → `PublicationRoutine` → `PublicationRoutineItem`
   with no link back to the source, so editing or deleting the original never

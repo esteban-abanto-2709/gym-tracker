@@ -5,6 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useTranslations } from "next-intl";
 import { GripVertical, Plus, X } from "lucide-react";
 import type { RoutineBlock } from "@/lib/types";
+import { useEquipment, useEquipmentName } from "@/hooks/useEquipment";
 import { DurationField } from "@/components/DurationPicker";
 import { TikTokButton } from "@/components/exercises/TikTokButton";
 import { Button } from "@/components/base/button";
@@ -49,12 +50,14 @@ export interface DraftItem {
   key: string;
   exerciseId: string;
   exerciseName: string;
+  equipmentId: string | null;
   blocks: DraftBlock[];
 }
 
 interface SortableExerciseItemProps {
   item: DraftItem;
   index: number;
+  onChangeEquipment: (itemKey: string, equipmentId: string | null) => void;
   onChangeBlock: (
     itemKey: string,
     blockKey: string,
@@ -65,18 +68,30 @@ interface SortableExerciseItemProps {
   onRemove: (key: string) => void;
 }
 
+const selectClass =
+  "min-w-0 bg-muted rounded-lg px-2 py-1 text-base font-bold text-foreground outline-none border-2 border-transparent focus:border-primary transition-colors";
+
 const numberInputClass =
   "w-14 px-2 py-2 text-center font-mono bg-muted border-2 border-transparent focus:border-primary focus:bg-background outline-none rounded-xl transition-all";
 
 export function SortableExerciseItem({
   item,
   index,
+  onChangeEquipment,
   onChangeBlock,
   onAddBlock,
   onRemoveBlock,
   onRemove,
 }: SortableExerciseItemProps) {
   const t = useTranslations("routines.item");
+  const tEquipment = useTranslations("equipment");
+  const { equipment } = useEquipment();
+  const equipmentName = useEquipmentName();
+  const equipmentOptions =
+    item.equipmentId === null ||
+    equipment.some(({ id }) => id === item.equipmentId)
+      ? equipment
+      : [...equipment, { id: item.equipmentId, name: item.equipmentId }];
   const {
     attributes,
     listeners,
@@ -137,6 +152,20 @@ export function SortableExerciseItem({
       </div>
 
       <div className="mt-3 pl-7 space-y-2">
+        <select
+          value={item.equipmentId ?? ""}
+          onChange={(e) => onChangeEquipment(item.key, e.target.value || null)}
+          aria-label={tEquipment("label")}
+          className={cn(selectClass, "w-full")}
+        >
+          <option value="">{tEquipment("none")}</option>
+          {equipmentOptions.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {equipmentName(id, name)}
+            </option>
+          ))}
+        </select>
+
         {item.blocks.length === 0 && (
           <p className="text-xs text-muted-foreground">{t("freeSets")}</p>
         )}
@@ -155,7 +184,7 @@ export function SortableExerciseItem({
                   })
                 }
                 aria-label={t("blockKind")}
-                className="min-w-0 flex-1 bg-muted rounded-lg px-2 py-1 text-base font-bold text-foreground outline-none border-2 border-transparent focus:border-primary transition-colors"
+                className={cn(selectClass, "flex-1")}
               >
                 {KINDS.map((kind) => (
                   <option key={kind} value={kind}>

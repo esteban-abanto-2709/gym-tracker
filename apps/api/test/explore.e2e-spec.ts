@@ -33,6 +33,7 @@ describe('Explore (e2e)', () => {
   const quietSlug = `e2e-exp-quiet-${stamp}`;
   const programSlug = `e2e-exp-program-${stamp}`;
   const blocks = [{ kind: 'weight_reps', sets: 3, reps: 8, repsMax: 10 }];
+  const equipment = ['barra', null];
 
   let client = 0;
   const ip = () => `203.0.113.${++client}`;
@@ -55,6 +56,7 @@ describe('Explore (e2e)', () => {
           name,
           items: ids.map((exerciseId, position) => ({
             exerciseId,
+            equipmentId: equipment[position],
             position,
             blocks,
           })),
@@ -191,6 +193,11 @@ describe('Explore (e2e)', () => {
     expect(res.body.routines[0].items[0].exercise.name).toEqual(
       expect.any(String),
     );
+    expect(
+      res.body.routines[0].items.map(
+        (i: { equipmentId: string | null }) => i.equipmentId,
+      ),
+    ).toEqual(equipment);
     expect(res.body.copyCount).toBe(0);
   });
 
@@ -200,14 +207,14 @@ describe('Explore (e2e)', () => {
       id: string;
       name: string;
       programId: string | null;
-      items: { exerciseId: string }[];
+      items: { exerciseId: string; equipmentId: string | null }[];
     };
 
     expect(routine.name).toBe(`Exp Push ${stamp}`);
     expect(routine.programId).toBeNull();
-    expect(routine.items.map((i) => i.exerciseId)).toEqual([
-      exerciseIds[0],
-      exerciseIds[1],
+    expect(routine.items.map((i) => [i.exerciseId, i.equipmentId])).toEqual([
+      [exerciseIds[0], 'barra'],
+      [exerciseIds[1], null],
     ]);
 
     const again = await copy(reader, `routines/${routineSlug}`).expect(201);
@@ -234,6 +241,12 @@ describe('Explore (e2e)', () => {
     expect(
       res.body.program.routines.map((r: { name: string }) => r.name),
     ).toEqual([`Exp Push ${stamp}`, `Exp Pull ${stamp}`]);
+    expect(
+      res.body.program.routines.map(
+        (r: { items: { equipmentId: string | null }[] }) =>
+          r.items.map((i) => i.equipmentId),
+      ),
+    ).toEqual([equipment, ['barra']]);
   });
 
   it('copies one routine of a program and counts it for the program', async () => {
@@ -243,6 +256,7 @@ describe('Explore (e2e)', () => {
 
     expect(res.body.routine.name).toBe(`Exp Pull ${stamp}`);
     expect(res.body.routine.programId).toBeNull();
+    expect(res.body.routine.items[0].equipmentId).toBe('barra');
     expect((await listed(third, 'programs', programSlug)).item?.copyCount).toBe(
       2,
     );
