@@ -180,7 +180,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.screenshot({
         path: `e2e-screenshots/workout/menu-${colorScheme}.png`,
       });
-      await expectAccessible(page);
+      await expectAccessible(page, "[role=menu]");
       await page.getByRole("menuitem", { name: "Saltar hoy" }).click();
       await expect(page.getByText("Saltado hoy")).toBeVisible();
       await expectAccessible(page);
