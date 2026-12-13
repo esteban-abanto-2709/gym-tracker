@@ -338,6 +338,118 @@ describe('WorkoutsService sets whose routine or equipment is gone', () => {
   });
 });
 
+describe('WorkoutsService sets by client id', () => {
+  const clientId = '0d8f6d1e-2f3a-4b5c-8d9e-0a1b2c3d4e5f';
+  const byClientId = { userId_clientId: { userId: 'u1', clientId } };
+
+  const setup = (
+    existing: { id: string; sessionId: string | null } | null,
+    left: Date | null = null,
+    deleted = 1,
+  ) => {
+    const workout = {
+      findUnique: jest.fn().mockResolvedValue(existing),
+      create: jest
+        .fn<Promise<object>, [{ data: Record<string, unknown> }]>()
+        .mockResolvedValue({ id: 'new' }),
+      update: jest.fn().mockResolvedValue({}),
+      deleteMany: jest.fn().mockResolvedValue({ count: deleted }),
+      aggregate: jest.fn().mockResolvedValue({
+        _min: { createdAt: left },
+        _max: { createdAt: left },
+      }),
+    };
+    const session = {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({ id: 's1' }),
+      update: jest.fn(),
+      delete: jest.fn(),
+    };
+    const prisma = {
+      workout,
+      session,
+      equipment: { count: jest.fn().mockResolvedValue(0) },
+      $transaction: (fn: (tx: unknown) => unknown) => fn(prisma),
+    };
+    const service = new WorkoutsService(prisma as unknown as PrismaService);
+    return { service, workout, session };
+  };
+
+  it('creates a missing set with the id of the route', async () => {
+    const { service, workout } = setup(null);
+    await service.saveByClientId('u1', clientId, {
+      exerciseId: 'e1',
+      reps: 8,
+      clientId: 'another-id',
+    });
+    expect(workout.findUnique).toHaveBeenCalledWith({ where: byClientId });
+    expect(workout.create.mock.calls[0][0].data.clientId).toBe(clientId);
+  });
+
+  it('replaces only the values of an existing set, nulls included', async () => {
+    const { service, workout } = setup({ id: 'w1', sessionId: 's1' });
+    await service.saveByClientId('u1', clientId, {
+      exerciseId: 'e2',
+      reps: 1,
+      durationSec: 45,
+      equipmentId: 'gone',
+      opinion: 'other',
+      performedAt: '2026-10-24T03:30:00.000Z',
+    });
+    expect(workout.create).not.toHaveBeenCalled();
+    expect(workout.update).toHaveBeenCalledWith({
+      where: { id: 'w1' },
+      data: {
+        weight: null,
+        reps: null,
+        durationSec: 45,
+        equipmentId: null,
+        setType: 'WORKING',
+        step: null,
+      },
+    });
+  });
+
+  it('deletes the set of the user and its session once empty', async () => {
+    const { service, workout, session } = setup({ id: 'w1', sessionId: 's1' });
+    expect(await service.removeByClientId('u1', clientId)).toEqual({
+      ok: true,
+    });
+    expect(workout.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: byClientId }),
+    );
+    expect(workout.deleteMany).toHaveBeenCalledWith({ where: { id: 'w1' } });
+    expect(session.delete).toHaveBeenCalledWith({ where: { id: 's1' } });
+  });
+
+  it('adjusts a session that still has sets', async () => {
+    const left = day('2026-10-24T03:30:00Z');
+    const { service, session } = setup({ id: 'w1', sessionId: 's1' }, left);
+    await service.removeByClientId('u1', clientId);
+    expect(session.delete).not.toHaveBeenCalled();
+    expect(session.update).toHaveBeenCalledWith({
+      where: { id: 's1' },
+      data: { startedAt: left, endedAt: left },
+    });
+  });
+
+  it('answers ok for a missing set without deleting anything', async () => {
+    const { service, workout } = setup(null);
+    expect(await service.removeByClientId('u1', clientId)).toEqual({
+      ok: true,
+    });
+    expect(workout.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('leaves the session alone when another request deleted the set first', async () => {
+    const { service, session } = setup({ id: 'w1', sessionId: 's1' }, null, 0);
+    expect(await service.removeByClientId('u1', clientId)).toEqual({
+      ok: true,
+    });
+    expect(session.delete).not.toHaveBeenCalled();
+  });
+});
+
 describe('WorkoutsService training sheets', () => {
   type FindMany = jest.Mock<
     Promise<unknown[]>,

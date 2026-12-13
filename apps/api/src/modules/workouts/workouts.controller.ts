@@ -4,11 +4,13 @@ import {
   Body,
   Get,
   Patch,
+  Put,
   Param,
   Delete,
   Query,
   ParseEnumPipe,
   ParseIntPipe,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { SetType } from '@prisma/client';
 import { WorkoutsService } from './workouts.service';
@@ -80,6 +82,27 @@ export class WorkoutsController {
     @Query() range: WorkoutRangeDto,
   ) {
     return this.workoutsService.findAll(user.id, range.from, range.to);
+  }
+
+  @Put('client/:clientId')
+  async saveByClientId(
+    @CurrentUser() user: AuthUser,
+    @Param('clientId', ParseUUIDPipe) clientId: string,
+    @Body() createWorkoutDto: CreateWorkoutDto,
+  ) {
+    return this.workoutsService.saveByClientId(
+      user.id,
+      clientId,
+      createWorkoutDto,
+    );
+  }
+
+  @Delete('client/:clientId')
+  async removeByClientId(
+    @CurrentUser() user: AuthUser,
+    @Param('clientId', ParseUUIDPipe) clientId: string,
+  ) {
+    return this.workoutsService.removeByClientId(user.id, clientId);
   }
 
   @Patch(':id')

@@ -147,6 +147,8 @@ Controllers hold no logic: they validate with DTOs and delegate to the service.
 | GET         | `/sessions/:id`                            | A session with its sets                                                                                                                       |
 | PATCH       | `/workouts/:id`                            | Edits a set                                                                                                                                   |
 | DELETE      | `/workouts/:id`                            | Deletes a set                                                                                                                                 |
+| PUT         | `/workouts/client/:clientId`               | Saves a set by its `clientId`, same body as `POST`: creates it, or replaces its values if it exists                                           |
+| DELETE      | `/workouts/client/:clientId`               | Deletes a set by its `clientId`; also answers `{ ok: true }` if it no longer exists                                                           |
 | GET         | `/workouts/recommendation`                 | Last set, to prefill the form (see below)                                                                                                     |
 | GET         | `/workouts/progress`                       | Streak and history of an exercise (see below)                                                                                                 |
 | GET         | `/workouts/sheet`                          | Training sheet of an exercise (see below)                                                                                                     |
