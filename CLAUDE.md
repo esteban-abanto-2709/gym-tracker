@@ -115,6 +115,11 @@ Source of truth: `apps/api/prisma/schema.prisma`. What the schema doesn't say:
   localStorage) and expires after 3 hours without sets, not at midnight. It
   does not sync across devices. Free sets join the open guided session, or a
   free session with the same 3-hour rule.
+- **The training screen by rows** (`/workout/[routineId]`, not linked yet) keeps
+  its own session in `apps/web/src/lib/daySession.ts` (localStorage, per
+  account), with the training sheet inside, so it never asks the API again.
+  Each set moves one step at a time: skipped, pending, done. Skipping lasts for
+  that session and never changes the routine.
 - **`RoutineItem.blocks`** is a JSON list of typed blocks (`weight_reps`,
   `reps`, `time`, `warmup`, `ramp`). Free-form JSON in the DB; its shape is
   enforced by `apps/api/src/modules/routines/blocks.ts` + `dto/routine-block.dto.ts`

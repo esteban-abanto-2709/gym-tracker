@@ -33,6 +33,17 @@ async function signUp(page: Page) {
       },
     })
   ).json();
+  for (let set = 0; set < 2; set++) {
+    const logged = await page.request.post("/api/workouts", {
+      data: {
+        exerciseId: catalog[0].id,
+        routineId: routine.id,
+        weight: 40,
+        reps: 8,
+      },
+    });
+    expect(logged.ok()).toBeTruthy();
+  }
   const program: { id: string } = await (
     await page.request.post("/api/programs", {
       data: { name: `E2E ${id}`, routineIds: [routine.id] },
@@ -145,6 +156,38 @@ for (const colorScheme of ["light", "dark"] as const) {
       await openSheet(
         page,
         page.getByRole("button", { name: "Exportar para tu IA" }),
+      );
+    });
+
+    test("the training screen is accessible", async ({ page }) => {
+      await signIn(page);
+      await visit(page, `/workout/${account.routine.id}`);
+
+      await openSheet(page, page.getByRole("button", { name: /^Racha 1/ }));
+
+      const rows = page.getByRole("button", { name: /^Marcar / });
+      await rows.nth(0).click();
+      await expect(rows.nth(0)).toHaveAttribute("aria-pressed", "true");
+      await page
+        .getByRole("button", { name: /^Saltar, .*Serie 2$/ })
+        .first()
+        .press("Enter");
+      await expect(page.getByText("saltada")).toBeVisible();
+
+      const options = page.getByRole("button", { name: /^Opciones, / });
+      await options.nth(1).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await page.screenshot({
+        path: `e2e-screenshots/workout/menu-${colorScheme}.png`,
+      });
+      await expectAccessible(page);
+      await page.getByRole("menuitem", { name: "Saltar hoy" }).click();
+      await expect(page.getByText("Saltado hoy")).toBeVisible();
+      await expectAccessible(page);
+
+      await openSheet(
+        page,
+        page.getByRole("button", { name: "Terminar", exact: true }),
       );
     });
   });
