@@ -207,6 +207,20 @@
       "restore": "Restore",
       "skipped": "skipped",
       "was": "was {value}"
+    },
+    "swipeHint": "Swipe right to mark it done",
+    "addSet": "Add set",
+    "skippedToday": "Skipped today",
+    "finish": {
+      "action": "Finish",
+      "title": "Finish like this?",
+      "pending": "{count, plural, one {# set left} other {# sets left}}",
+      "later": "Leave and send later"
+    },
+    "other": {
+      "title": "Another routine is in progress",
+      "continue": "Continue {name}",
+      "start": "Start this one"
     }
   },
   "log": {

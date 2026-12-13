@@ -36,6 +36,7 @@ export const routes = {
   explorePublication: (kind: PublicationKind, slug: string) =>
     `/explore/${kindPath[kind]}/${slug}`,
   train: () => "/train",
+  workout: (routineId: string) => `/workout/${routineId}`,
   log: () => "/log",
   login: (next?: string) =>
     next ? `/login?next=${encodeURIComponent(next)}` : "/login",
@@ -132,6 +133,7 @@ export const routes = {
 const PUBLIC_PATHS = new Set<string>([routes.login(), routes.register()]);
 const PRIVATE_SECTIONS = [
   routes.train(),
+  "/workout",
   routes.log(),
   routes.success(),
   routes.history(),
