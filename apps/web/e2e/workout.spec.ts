@@ -57,7 +57,7 @@ const weightReps = (sets: number) => ({
   repsMax: 10,
 });
 
-async function openRoutine(
+async function createRoutine(
   page: Page,
   name: string,
   items: { exercise: Exercise; blocks: object[]; equipmentId?: string }[],
@@ -75,8 +75,22 @@ async function openRoutine(
   });
   expect(response.ok()).toBeTruthy();
   const { id }: { id: string } = await response.json();
-  await page.goto(`/workout/${id}`);
+  return id;
+}
+
+const expectTraining = async (page: Page, id: string, name: string) => {
+  await expect(page).toHaveURL(`/workout/${id}`);
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+};
+
+async function openRoutine(
+  page: Page,
+  name: string,
+  items: Parameters<typeof createRoutine>[2],
+) {
+  const id = await createRoutine(page, name, items);
+  await page.goto(`/workout/${id}`);
+  await expectTraining(page, id, name);
   return id;
 }
 
@@ -524,4 +538,151 @@ test("adds and removes exercises, also without signal", async ({
     .toEqual([[null, 20, 12]]);
   expect(await loggedToday(page, routineId, removed)).toEqual([]);
   expect(await savedRoutine(page, routineId)).toEqual(before);
+});
+
+const resume = (page: Page, name: string) =>
+  page.getByRole("link", { name: new RegExp(`^En curso · ${escape(name)}`) });
+
+const goHome = async (page: Page) => {
+  await page.getByRole("link", { name: "Volver" }).click();
+  await expect(page).toHaveURL("/");
+};
+
+async function startFromRoutines(page: Page, id: string) {
+  await page.goto("/routines");
+  await page
+    .getByRole("link", { name: "Empezar rutina" })
+    .and(page.locator(`[href="/workout/${id}"]`))
+    .click();
+}
+
+async function logFreeSet(page: Page, { name }: Exercise) {
+  await page.getByPlaceholder("Busca o escribe para crear...").fill(name);
+  await page.getByRole("button", { name, exact: true }).click();
+  await page.locator('input[inputmode="decimal"]').fill("15");
+  await page.locator('input[inputmode="numeric"]').fill("20");
+  await page.getByRole("button", { name: "Registrar Set" }).click();
+  await expect(page).toHaveURL("/success");
+}
+
+async function lastSessions(page: Page, count: number) {
+  const response = await page.request.get("/api/sessions");
+  const {
+    sessions,
+  }: { sessions: { routine: { name: string } | null; sets: number }[] } =
+    await response.json();
+  return sessions
+    .slice(0, count)
+    .map(({ routine, sets }) => [routine?.name ?? null, sets]);
+}
+
+test("starts in Rutinas, leaves, logs a free set and ends as one workout", async ({
+  page,
+}) => {
+  test.slow();
+  const [first, second, loose] = catalog.slice(14, 17);
+  const id = await createRoutine(page, "Ida y vuelta", [
+    { exercise: first, blocks: [weightReps(2)] },
+    { exercise: second, blocks: [weightReps(1)] },
+  ]);
+  const otherId = await createRoutine(page, "La otra", [
+    { exercise: first, blocks: [weightReps(1)] },
+  ]);
+
+  await startFromRoutines(page, id);
+  await expectTraining(page, id, "Ida y vuelta");
+  await field(page, "Peso", second, "1").fill("25");
+  await tag(page, second, "1").click();
+  await expectDone(page, second, "1");
+  await field(page, "Peso", first, "1").fill("45");
+  await tag(page, first, "1").click();
+  await expectDone(page, first, "1");
+
+  await goHome(page);
+  await expect(resume(page, "Ida y vuelta")).toBeVisible();
+  await shot(page, "11-resume");
+  await page.getByRole("link", { name: /^Día libre/ }).click();
+  await expect(page).toHaveURL("/log");
+  await logFreeSet(page, loose);
+
+  await page.goto("/log");
+  await resume(page, "Ida y vuelta").click();
+  await expectTraining(page, id, "Ida y vuelta");
+  await expectDone(page, first, "1");
+  await expectDone(page, first, "2", false);
+
+  await startFromRoutines(page, otherId);
+  await expect(page.getByRole("alertdialog")).toContainText(
+    "Tienes otra rutina en curso",
+  );
+  await shot(page, "12-other-routine");
+  await page.getByRole("button", { name: "Seguir con Ida y vuelta" }).click();
+  await expectTraining(page, id, "Ida y vuelta");
+  await expectDone(page, second, "1");
+
+  await tag(page, first, "2").click();
+  await expectDone(page, first, "2");
+  await finish(page);
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("link", { name: /Iniciar/ })).toBeVisible();
+  await expect(resume(page, "Ida y vuelta")).toBeHidden();
+
+  expect(await lastSessions(page, 1)).toEqual([["Ida y vuelta", 4]]);
+  await page.getByRole("link", { name: "Historial" }).click();
+  await expect(
+    page.getByRole("heading", { name: /Ida y vuelta$/, level: 2 }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+    first.name,
+    loose.name,
+    first.name,
+    second.name,
+  ]);
+  await shot(page, "13-history");
+});
+
+test("starts today's routine from Home and can drop it for another one", async ({
+  page,
+}) => {
+  const [first, second] = catalog.slice(17, 19);
+  const id = await createRoutine(page, "Hoy toca", [
+    { exercise: first, blocks: [weightReps(2)] },
+  ]);
+  const otherId = await createRoutine(page, "Cambio de planes", [
+    { exercise: second, blocks: [weightReps(1)] },
+  ]);
+  const created = await page.request.post("/api/programs", {
+    data: { name: "Programa", routineIds: [id, otherId] },
+  });
+  const { id: programId }: { id: string } = await created.json();
+  const activated = await page.request.put("/api/programs/active", {
+    data: { programId },
+  });
+  expect(activated.ok()).toBeTruthy();
+
+  await page.goto("/");
+  const today = page.getByRole("link", { name: /^Hoy toca · Programa/ });
+  await today.click();
+  await expectTraining(page, id, "Hoy toca");
+  await field(page, "Peso", first, "1").fill("35");
+  await tag(page, first, "1").click();
+  await expectDone(page, first, "1");
+  await goHome(page);
+  await expect(resume(page, "Hoy toca")).toBeVisible();
+  await expect(today).toBeHidden();
+
+  await startFromRoutines(page, otherId);
+  await page.getByRole("button", { name: "Empezar esta" }).click();
+  await expectTraining(page, otherId, "Cambio de planes");
+  await field(page, "Peso", second, "1").fill("55");
+  await tag(page, second, "1").click();
+  await expectDone(page, second, "1");
+  await finish(page);
+  await expect(page).toHaveURL("/");
+
+  expect(await lastSessions(page, 2)).toEqual([
+    ["Cambio de planes", 1],
+    ["Hoy toca", 1],
+  ]);
+  await page.request.put("/api/programs/active", { data: { programId: null } });
 });

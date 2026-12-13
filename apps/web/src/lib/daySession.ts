@@ -1,4 +1,3 @@
-import { SESSION_GAP_MS } from "@/lib/activeSession";
 import { daySets, refillSets, type DaySet } from "@/lib/daySets";
 import { getLastEquipment } from "@/lib/equipmentMemory";
 import {
@@ -18,6 +17,8 @@ import type {
   RoutineSheet,
   TrainingSheet,
 } from "@/lib/types";
+
+export const SESSION_GAP_MS = 3 * 60 * 60 * 1000;
 
 const KEY = "gymtrack-day-session";
 const HINT_KEY = "gymtrack-swipe-learned";

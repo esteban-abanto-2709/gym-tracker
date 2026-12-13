@@ -119,7 +119,7 @@ Reads go through TanStack Query; lint enforces rules 1 and 2.
    nothing on screen; a `401` shows none, since `api` already redirects to
    `/login`.
 5. **Not in the cache**: the offline set queue (`lib/pendingSets.ts`) and the
-   sessions in progress (`lib/activeSession.ts`, `lib/daySession.ts`) stay in
+   sessions in progress (`lib/daySession.ts`, `lib/freeSession.ts`) stay in
    `localStorage`; the queue only invalidates the active program and history after sending.
 
 ## Translations
@@ -152,7 +152,7 @@ the URL; lint (`react/jsx-no-literals`) rejects loose text in JSX.
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                                                    | **Hoy** (today): hub to start or continue the routine, free day, active program and news                                                  |
 | `/train`                                               | Guided training: set by set, session map, skip, replace, add; streak, exercise history and rest time                                      |
-| `/workout/[routineId]`                                 | The whole routine in one screen, a row per set, with changes just for today (replace, add, equipment). Not linked from the app yet        |
+| `/workout/[routineId]`                                 | The whole routine in one screen, a row per set, with changes just for today (replace, add, equipment)                                     |
 | `/log`                                                 | Free day: log a standalone set                                                                                                            |
 | `/success`                                             | Confirmation after logging on a free day                                                                                                  |
 | `/routines`, `/routines/new`, `/routines/[id]`         | List, create and edit routines                                                                                                            |
@@ -201,8 +201,8 @@ src/
   `units.ts` converts kg/lb (everything is stored in kg),
   `setDisplay.ts` formats sets.
 - **Local browser state** (`localStorage`):
-  - `lib/activeSession.ts`: the ongoing guided session and the free session;
-    they expire after 3 hours without sets.
+  - `lib/freeSession.ts`: the session free sets join: the workout in progress or,
+    without one, a free session that expires after 3 hours without sets.
   - `lib/pendingSets.ts`: sets whose latest change hasn't reached the API yet,
     with their session, the time they were done and the time zone. Saving or
     undoing a set (`savePendingSet`, `removePendingSet`) keeps one entry per

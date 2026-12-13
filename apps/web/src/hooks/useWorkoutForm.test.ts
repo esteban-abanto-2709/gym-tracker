@@ -19,6 +19,10 @@ vi.mock("@/lib/api", () => ({
   api: { get: vi.fn(), post: vi.fn() },
 }));
 
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "u-1" } }),
+}));
+
 const get = vi.mocked(api.get);
 
 const squat: Exercise = {

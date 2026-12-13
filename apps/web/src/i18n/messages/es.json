@@ -406,7 +406,6 @@
     "publish": "Publicar rutina",
     "create": "Crear rutina",
     "noProgram": "Sin programa",
-    "replaceActive": "Tienes \"{active}\" en curso. ¿Empezar \"{routine}\" y descartarla?",
     "empty": "Aún no tienes rutinas",
     "emptyHint": "Arma tu primera rutina con calma.",
     "otherPrograms": "Otros programas",

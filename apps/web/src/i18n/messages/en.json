@@ -406,7 +406,6 @@
     "publish": "Publish routine",
     "create": "Create routine",
     "noProgram": "No program",
-    "replaceActive": "\"{active}\" is in progress. Start \"{routine}\" and discard it?",
     "empty": "No routines yet",
     "emptyHint": "Build your first routine, no rush.",
     "otherPrograms": "Other programs",

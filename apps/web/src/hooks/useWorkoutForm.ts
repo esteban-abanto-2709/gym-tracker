@@ -2,12 +2,13 @@ import { useState, useCallback, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { routes } from "@/lib/routes";
 import type { Exercise } from "@/lib/types";
 import { convertWeight, toKg, type Unit } from "@/lib/units";
 import { getLastEquipment, rememberEquipment } from "@/lib/equipmentMemory";
 import { describeSet, type SetMeasure } from "@/lib/setDisplay";
-import { freeSessionId } from "@/lib/activeSession";
+import { freeSessionId } from "@/lib/freeSession";
 import { setInputComplete } from "@/lib/setInput";
 import {
   type PendingSet,
@@ -50,6 +51,7 @@ export function useWorkoutForm(
   loadingExercises: boolean,
 ) {
   const router = useRouter();
+  const { user } = useAuth();
 
   useEffect(() => {
     router.prefetch(routes.success());
@@ -173,7 +175,7 @@ export function useWorkoutForm(
           ...metrics,
           exerciseId: selectedExercise.id,
           routineId: null,
-          sessionId: freeSessionId(),
+          sessionId: freeSessionId(user?.id),
           ...setMoment(),
           equipmentId: timed ? null : equipmentId,
           setType: "WORKING",
@@ -208,6 +210,7 @@ export function useWorkoutForm(
       unit,
       equipmentId,
       router,
+      user,
       t,
     ],
   );

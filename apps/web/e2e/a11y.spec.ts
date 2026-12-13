@@ -137,31 +137,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("training is accessible", async ({ page }) => {
       await signIn(page);
       await page.goto("/routines");
-      await page.getByRole("button", { name: "Empezar Rutina" }).click();
-      await expect(page).toHaveURL(/\/train/);
-      await expectAccessible(page);
-      await openSheet(
-        page,
-        page.getByRole("button", { name: "Mapa de la sesión" }),
-      );
-
-      await page.locator('input[inputmode="decimal"]').fill("40");
-      await page.getByRole("button", { name: "Registrar serie" }).click();
+      await page.getByRole("link", { name: "Empezar rutina" }).click();
+      await expect(page).toHaveURL(`/workout/${account.routine.id}`);
       await expect(
-        page.getByRole("status").filter({ hasText: "Serie" }),
-      ).toBeHidden();
+        page.getByRole("button", { name: /^Marcar / }).first(),
+      ).toBeVisible();
       await expectAccessible(page);
-
-      await visit(page, "/history");
-      await openSheet(
-        page,
-        page.getByRole("button", { name: "Exportar para tu IA" }),
-      );
-    });
-
-    test("the training screen is accessible", async ({ page }) => {
-      await signIn(page);
-      await visit(page, `/workout/${account.routine.id}`);
 
       await openSheet(page, page.getByRole("button", { name: /^Racha 1/ }));
 
@@ -205,6 +186,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       await openSheet(
         page,
         page.getByRole("button", { name: "Terminar", exact: true }),
+      );
+
+      await visit(page, "/history");
+      await openSheet(
+        page,
+        page.getByRole("button", { name: "Exportar para tu IA" }),
       );
     });
   });

@@ -1,10 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  SESSION_GAP_MS,
-  freeSessionId,
-  readActiveSession,
-  startSession,
-} from "./activeSession";
+import { readActiveSession, startSession } from "./activeSession";
+import { SESSION_GAP_MS } from "./daySession";
 import type { Routine } from "./types";
 
 const MIN = 60 * 1000;
@@ -57,24 +53,5 @@ describe("readActiveSession", () => {
     const a = startSession(routine);
     const b = startSession(routine);
     expect(a.sessionId).not.toBe(b.sessionId);
-  });
-});
-
-describe("freeSessionId", () => {
-  it("free sets in a row share the session", () => {
-    expect(freeSessionId()).toBe(freeSessionId());
-  });
-
-  it("after 3 hours without sets a free set opens a new session", () => {
-    localStorage.setItem(
-      "gymtrack-free-session",
-      JSON.stringify({ id: "s-old", lastSetAt: ago(SESSION_GAP_MS + MIN) }),
-    );
-    expect(freeSessionId()).not.toBe("s-old");
-  });
-
-  it("joins the routine being trained", () => {
-    saveSession({ startedAt: ago(10 * MIN) });
-    expect(freeSessionId()).toBe("s-guided");
   });
 });

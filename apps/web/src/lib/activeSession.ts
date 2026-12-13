@@ -1,10 +1,8 @@
+import { SESSION_GAP_MS } from "@/lib/daySession";
 import type { Routine } from "@/lib/types";
 import { newClientId } from "@/lib/pendingSets";
 
 const KEY = "gymtrack-active-routine";
-const FREE_KEY = "gymtrack-free-session";
-
-export const SESSION_GAP_MS = 3 * 60 * 60 * 1000;
 
 export interface ActiveExtra {
   exerciseId: string;
@@ -78,23 +76,4 @@ export function startSession(routine: Routine): ActiveSession {
 
 export function totalSetsDone(progress: Record<number, number>): number {
   return Object.values(progress).reduce((sum, n) => sum + n, 0);
-}
-
-export function freeSessionId(): string {
-  const active = readActiveSession();
-  if (active) return active.sessionId;
-  try {
-    const raw = window.localStorage.getItem(FREE_KEY);
-    const free = raw
-      ? (JSON.parse(raw) as { id: string; lastSetAt: string })
-      : null;
-    const id = free && isStillOpen(free.lastSetAt) ? free.id : newClientId();
-    window.localStorage.setItem(
-      FREE_KEY,
-      JSON.stringify({ id, lastSetAt: new Date().toISOString() }),
-    );
-    return id;
-  } catch {
-    return newClientId();
-  }
 }
