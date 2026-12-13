@@ -53,7 +53,7 @@ export function OptionsMenuItem({
     <DropdownMenuItem
       onSelect={onSelect}
       variant={destructive ? "destructive" : "default"}
-      className="min-h-12 gap-3 rounded-xl pl-3 pr-5 text-base font-bold"
+      className="min-h-12 gap-3 rounded-xl pl-3 pr-5 text-base font-bold dark:data-[variant=destructive]:focus:bg-destructive/10"
     >
       <Icon className="size-5" strokeWidth={2.5} />
       {children}
