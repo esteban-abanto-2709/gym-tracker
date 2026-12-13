@@ -1,5 +1,6 @@
 import { SESSION_GAP_MS } from "@/lib/activeSession";
-import { daySets, type DaySet } from "@/lib/daySets";
+import { daySets, refillSets, type DaySet } from "@/lib/daySets";
+import { getLastEquipment } from "@/lib/equipmentMemory";
 import {
   newClientId,
   removePendingSet,
@@ -11,6 +12,7 @@ import { describeSet, setMeasure } from "@/lib/setDisplay";
 import { setInputComplete } from "@/lib/setInput";
 import type {
   EquipmentSheet,
+  Exercise,
   Routine,
   RoutineBlock,
   RoutineSheet,
@@ -30,12 +32,18 @@ export interface SessionSet extends DaySet {
   extra: boolean;
   last: SetValues | null;
   performedAt: string | null;
+  equipmentId: string | null;
 }
 
 export interface SessionExercise {
+  id: string;
   exerciseId: string;
   name: string;
   equipmentId: string | null;
+  startEquipmentId: string | null;
+  added: boolean;
+  insteadOf: string | null;
+  replaced: SessionExercise | null;
   blocks: RoutineBlock[];
   sheet: TrainingSheet | null;
   sets: SessionSet[];
@@ -49,6 +57,17 @@ export interface DaySession {
   startedAt: string;
   exercises: SessionExercise[];
 }
+
+type Saved<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+
+type SavedExercise = Saved<
+  Omit<SessionExercise, "sets">,
+  "id" | "startEquipmentId" | "added" | "insteadOf" | "replaced"
+> & { sets: Saved<SessionSet, "equipmentId">[] };
+
+type SavedSession = Omit<DaySession, "exercises"> & {
+  exercises: SavedExercise[];
+};
 
 const valuesOf = ({ weight, reps, durationSec }: SetValues): SetValues => ({
   weight,
@@ -79,6 +98,52 @@ export function equipmentSheet(
   );
 }
 
+function sessionExercise({
+  exerciseId,
+  name,
+  equipmentId,
+  blocks,
+  sheet,
+}: Pick<
+  SessionExercise,
+  "exerciseId" | "name" | "equipmentId" | "blocks" | "sheet"
+>): SessionExercise {
+  const last = equipmentSheet({ equipmentId, sheet })?.last ?? null;
+  return {
+    id: newClientId(),
+    exerciseId,
+    name,
+    equipmentId,
+    startEquipmentId: equipmentId,
+    added: false,
+    insteadOf: null,
+    replaced: null,
+    blocks,
+    sheet,
+    sets: daySets(blocks, last).map((set) => ({
+      ...set,
+      clientId: newClientId(),
+      status: "pending",
+      extra: false,
+      last: lastValues(set, last),
+      performedAt: null,
+      equipmentId: null,
+    })),
+  };
+}
+
+export const pickedExercise = (
+  { id, name }: Pick<Exercise, "id" | "name">,
+  sheet: TrainingSheet | null,
+): SessionExercise =>
+  sessionExercise({
+    exerciseId: id,
+    name,
+    equipmentId: sheet?.equipmentId ?? getLastEquipment(id),
+    blocks: [],
+    sheet,
+  });
+
 export function createDaySession(
   userId: string,
   routine: Routine,
@@ -94,23 +159,13 @@ export function createDaySession(
       const sheet =
         routineSheet.items.find((own) => own.position === item.position) ??
         null;
-      const equipmentId = item.equipmentId ?? sheet?.equipmentId ?? null;
-      const last = equipmentSheet({ equipmentId, sheet })?.last ?? null;
-      return {
+      return sessionExercise({
         exerciseId: item.exerciseId,
         name: item.exercise.name,
-        equipmentId,
+        equipmentId: item.equipmentId ?? sheet?.equipmentId ?? null,
         blocks: item.blocks,
         sheet,
-        sets: daySets(item.blocks, last).map((set) => ({
-          ...set,
-          clientId: newClientId(),
-          status: "pending",
-          extra: false,
-          last: lastValues(set, last),
-          performedAt: null,
-        })),
-      };
+      });
     }),
   };
 }
@@ -123,15 +178,42 @@ export function isComplete(set: SessionSet): boolean {
   });
 }
 
+const putExercises = (
+  session: DaySession,
+  index: number,
+  ...exercises: SessionExercise[]
+): DaySession => ({
+  ...session,
+  exercises: session.exercises.flatMap((exercise, i) =>
+    i === index ? exercises : [exercise],
+  ),
+});
+
 function changeSets(
   session: DaySession,
   index: number,
   change: (sets: SessionSet[]) => SessionSet[],
 ): DaySession {
+  const exercise = session.exercises[index];
+  return putExercises(session, index, {
+    ...exercise,
+    sets: change(exercise.sets),
+  });
+}
+
+function followEquipment(exercise: SessionExercise): SessionExercise {
+  const last = equipmentSheet(exercise)?.last ?? null;
+  const filled = refillSets(exercise.blocks, exercise.sets, last);
   return {
-    ...session,
-    exercises: session.exercises.map((exercise, i) =>
-      i === index ? { ...exercise, sets: change(exercise.sets) } : exercise,
+    ...exercise,
+    sets: exercise.sets.map((set, i) =>
+      set.status === "done"
+        ? set
+        : {
+            ...set,
+            ...filled[i],
+            last: set.extra ? null : lastValues(filled[i], last),
+          },
     ),
   };
 }
@@ -165,18 +247,25 @@ export function advanceSet(session: DaySession, clientId: string): DaySession {
   return patchSet(session, index, clientId, {
     status: "done",
     performedAt: new Date().toISOString(),
+    equipmentId: session.exercises[index].equipmentId,
   });
 }
 
 export function retreatSet(session: DaySession, clientId: string): DaySession {
   const found = findSet(session, clientId);
   if (!found || found.set.status === "skipped") return session;
-  const { index, set } = found;
-  if (set.status === "done")
-    return patchSet(session, index, clientId, {
+  const { index, at, set } = found;
+  if (set.status === "done") {
+    const undone = patchSet(session, index, clientId, {
       status: "pending",
       performedAt: null,
+      equipmentId: null,
     });
+    const exercise = undone.exercises[index];
+    return set.equipmentId === exercise.equipmentId
+      ? undone
+      : patchSet(undone, index, clientId, followEquipment(exercise).sets[at]);
+  }
   if (set.extra)
     return changeSets(session, index, (sets) =>
       sets.filter((other) => other.clientId !== clientId),
@@ -243,6 +332,7 @@ export function addSet(session: DaySession, index: number): DaySession {
         extra: true,
         last: null,
         performedAt: null,
+        equipmentId: null,
       },
     ];
   });
@@ -271,6 +361,87 @@ export const hasStatus = (exercise: SessionExercise, status: SetStatus) =>
 
 export const isSkipped = (exercise: SessionExercise) =>
   exercise.sets.every((set) => set.status === "skipped");
+
+export const canChangeEquipment = (exercise: SessionExercise) =>
+  exercise.equipmentId !== exercise.startEquipmentId ||
+  exercise.sets.some((set) => set.measure !== "time");
+
+export const canRestoreOriginal = (exercise: SessionExercise) =>
+  exercise.replaced !== null && !hasStatus(exercise, "done");
+
+export const canRemove = (exercise: SessionExercise) =>
+  exercise.added && !hasStatus(exercise, "done");
+
+export function takenExerciseIds(session: DaySession): Set<string> {
+  return new Set(
+    session.exercises.flatMap((exercise) =>
+      exercise.replaced && canRestoreOriginal(exercise)
+        ? [exercise.exerciseId, exercise.replaced.exerciseId]
+        : [exercise.exerciseId],
+    ),
+  );
+}
+
+export function changeEquipment(
+  session: DaySession,
+  index: number,
+  equipmentId: string | null,
+): DaySession {
+  const exercise = session.exercises[index];
+  if (exercise.equipmentId === equipmentId) return session;
+  return putExercises(
+    session,
+    index,
+    followEquipment({ ...exercise, equipmentId }),
+  );
+}
+
+export function replaceExercise(
+  session: DaySession,
+  index: number,
+  substitute: SessionExercise,
+): DaySession {
+  const exercise = session.exercises[index];
+  if (hasStatus(exercise, "done")) {
+    const finished = skipPending(session, index);
+    return putExercises(finished, index, finished.exercises[index], {
+      ...substitute,
+      added: true,
+      insteadOf: exercise.name,
+    });
+  }
+  const replaced = exercise.replaced ?? exercise;
+  return putExercises(session, index, {
+    ...substitute,
+    added: exercise.added,
+    insteadOf: replaced.name,
+    replaced,
+  });
+}
+
+export function restoreOriginal(
+  session: DaySession,
+  index: number,
+): DaySession {
+  const exercise = session.exercises[index];
+  return exercise.replaced && canRestoreOriginal(exercise)
+    ? putExercises(session, index, exercise.replaced)
+    : session;
+}
+
+export const addExercise = (
+  session: DaySession,
+  exercise: SessionExercise,
+): DaySession => ({
+  ...session,
+  exercises: [...session.exercises, { ...exercise, added: true }],
+});
+
+export const removeExercise = (
+  session: DaySession,
+  index: number,
+): DaySession =>
+  canRemove(session.exercises[index]) ? putExercises(session, index) : session;
 
 function latestDone(session: DaySession) {
   let latest: { index: number; performedAt: string } | null = null;
@@ -312,12 +483,28 @@ export function sessionProgress(session: DaySession) {
 
 const storageKey = (userId: string) => `${KEY}:${userId}`;
 
+const completeSession = (saved: SavedSession): DaySession => ({
+  ...saved,
+  exercises: saved.exercises.map((exercise) => ({
+    id: newClientId(),
+    startEquipmentId: exercise.equipmentId,
+    added: false,
+    insteadOf: null,
+    replaced: null,
+    ...exercise,
+    sets: exercise.sets.map((set) => ({
+      equipmentId: set.status === "done" ? exercise.equipmentId : null,
+      ...set,
+    })),
+  })),
+});
+
 export function readDaySession(userId: string): DaySession | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(storageKey(userId));
     if (!raw) return null;
-    const session = JSON.parse(raw) as DaySession;
+    const session = completeSession(JSON.parse(raw) as SavedSession);
     const lastActivity = restingSince(session) ?? session.startedAt;
     if (Date.now() - Date.parse(lastActivity) <= SESSION_GAP_MS) return session;
     clearDaySession(userId);
@@ -347,7 +534,7 @@ function pendingSet(
       performedAt: set.performedAt ?? moment.performedAt,
       timeZone: moment.timeZone,
       ...valuesOf(set),
-      equipmentId: exercise.equipmentId,
+      equipmentId: set.equipmentId,
       setType: set.setType,
       step: set.step,
     },

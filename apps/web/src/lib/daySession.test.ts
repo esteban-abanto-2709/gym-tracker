@@ -1,25 +1,44 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  addExercise,
   addSet,
   advanceSet,
+  canChangeEquipment,
+  canRemove,
+  canRestoreOriginal,
+  changeEquipment,
   clearDaySession,
   createDaySession,
   currentSetId,
   editSet,
   isSkipped,
+  pickedExercise,
   readDaySession,
+  removeExercise,
+  replaceExercise,
   restingSince,
+  restoreOriginal,
   restoreSkipped,
   retreatSet,
   saveDaySession,
   sessionProgress,
   skipPending,
+  takenExerciseIds,
   weightFollowers,
   type DaySession,
 } from "@/lib/daySession";
-import { getLastUnit, rememberUnit } from "@/lib/equipmentMemory";
+import {
+  getLastUnit,
+  rememberEquipment,
+  rememberUnit,
+} from "@/lib/equipmentMemory";
 import { readPendingSets } from "@/lib/pendingSets";
-import type { EquipmentSheet, Routine, RoutineSheet } from "@/lib/types";
+import type {
+  EquipmentSheet,
+  Routine,
+  RoutineSheet,
+  TrainingSheet,
+} from "@/lib/types";
 
 const START = new Date("2026-12-13T10:00:00.000Z");
 const MINUTE = 60_000;
@@ -261,6 +280,282 @@ describe("the whole exercise", () => {
   });
 });
 
+const rows = (session: DaySession, index = 0) =>
+  session.exercises[index].sets.map((set) => [set.weight, set.reps]);
+
+describe("changing the equipment for today", () => {
+  it("gives the sets that are not done the values of that equipment", () => {
+    let session = addSet(start(), 0);
+    const [ramp, first, second] = ids(session);
+    session = advanceSet(advanceSet(session, ramp), first);
+    session = retreatSet(session, second);
+    const before = session;
+    session = changeEquipment(session, 0, "maquina");
+
+    expect(rows(session)).toEqual([
+      [30, 5],
+      [60, 10],
+      [90, 12],
+      [90, 12],
+      [90, 12],
+    ]);
+    expect(statuses(session)).toEqual(statuses(before));
+    expect(session.exercises[0].sets[0]).toBe(before.exercises[0].sets[0]);
+    expect(session.exercises[0]).toMatchObject({
+      equipmentId: "maquina",
+      startEquipmentId: "barra",
+    });
+    expect(session.exercises[0].sets.map((set) => set.last?.weight)).toEqual([
+      undefined,
+      60,
+      90,
+      90,
+      undefined,
+    ]);
+  });
+
+  it("calculates the ramp from the weight of that equipment", () => {
+    expect(rows(changeEquipment(start(), 0, "maquina"))[0]).toEqual([45, 5]);
+  });
+
+  it("gives an added set the last working set of that equipment", () => {
+    const long: RoutineSheet = {
+      ...sheet,
+      items: [
+        sheet.items[0],
+        {
+          ...sheet.items[1],
+          byEquipment: [
+            onEquipment(
+              "maquina",
+              [12, 11, 10, 9, 8].map((reps) => lastSet(90, reps)),
+            ),
+          ],
+        },
+      ],
+    };
+    const session = addSet(createDaySession("u-1", routine, long), 0);
+    expect(rows(changeEquipment(session, 0, "maquina"))).toEqual([
+      [45, 5],
+      [90, 12],
+      [90, 11],
+      [90, 10],
+      [90, 8],
+    ]);
+  });
+
+  it("leaves the weight empty without history, and recovers it on the way back", () => {
+    const session = addSet(start(), 0);
+    const other = changeEquipment(session, 0, "mancuerna");
+    expect(rows(other)).toEqual([
+      [null, 5],
+      [null, 8],
+      [null, 8],
+      [null, 8],
+      [null, 8],
+    ]);
+    expect(changeEquipment(other, 0, "barra")).toEqual(session);
+    expect(changeEquipment(session, 0, "barra")).toBe(session);
+  });
+
+  it("keeps the rows of an exercise without a goal", () => {
+    const open = createDaySession(
+      "u-1",
+      { ...routine, items: [{ ...routine.items[0], blocks: [] }] },
+      sheet,
+    );
+    expect(rows(open)).toHaveLength(3);
+    expect(rows(changeEquipment(open, 0, "maquina"))).toEqual(
+      Array(3).fill([90, 12]),
+    );
+    const empty = changeEquipment(open, 0, null);
+    expect(rows(empty)).toEqual(Array(3).fill([null, null]));
+    expect(changeEquipment(empty, 0, "barra")).toEqual(open);
+  });
+
+  it("takes what is measured from that equipment when there is no goal", () => {
+    const pullUps: TrainingSheet = {
+      exerciseId: "pull-up",
+      equipmentId: "peso-corporal",
+      byEquipment: [
+        onEquipment("peso-corporal", [lastSet(null, 12)]),
+        onEquipment("maquina", [lastSet(40, 10)]),
+      ],
+    };
+    const session = addExercise(
+      start(),
+      pickedExercise({ id: "pull-up", name: "Pull-up" }, pullUps),
+    );
+    const measures = (equipmentId: string) =>
+      changeEquipment(session, 2, equipmentId).exercises[2].sets.map(
+        (set) => set.measure,
+      );
+    expect(session.exercises[2].sets[0].measure).toBe("reps");
+    expect(measures("maquina")).toEqual(["weight_reps"]);
+    expect(measures("barra")).toEqual(["weight_reps"]);
+  });
+
+  it("sends each set with the equipment it was done with, also when fixed", () => {
+    const fresh = start();
+    const [, first, second] = ids(fresh);
+    const marked = advanceSet(fresh, first);
+    saveDaySession(marked, fresh);
+    const changed = changeEquipment(marked, 0, "maquina");
+    const more = advanceSet(changed, second);
+    const fixed = editSet(more, first, { reps: 7 });
+    saveDaySession(changed, marked);
+    saveDaySession(more, changed);
+    saveDaySession(fixed, more);
+
+    expect(
+      readPendingSets().map(({ body }) => [
+        body.equipmentId,
+        body.weight,
+        body.reps,
+      ]),
+    ).toEqual([
+      ["barra", 60, 7],
+      ["maquina", 90, 12],
+    ]);
+  });
+
+  it("makes an undone set follow the exercise again", () => {
+    let session = start();
+    const first = ids(session)[1];
+    session = advanceSet(session, first);
+    session = changeEquipment(session, 0, "maquina");
+    session = retreatSet(session, first);
+    expect(rows(session)[1]).toEqual([90, 12]);
+    session = advanceSet(session, first);
+    expect(session.exercises[0].sets[1].equipmentId).toBe("maquina");
+  });
+
+  it("is not offered on an exercise measured by time", () => {
+    const timed = createDaySession(
+      "u-1",
+      {
+        ...routine,
+        items: [
+          {
+            ...routine.items[0],
+            blocks: [{ kind: "time", sets: 2, durationSec: 40 }],
+          },
+        ],
+      },
+      sheet,
+    );
+    expect(canChangeEquipment(timed.exercises[0])).toBe(false);
+    expect(canChangeEquipment(start().exercises[0])).toBe(true);
+  });
+});
+
+describe("replacing, adding and removing exercises", () => {
+  const rowSheet: TrainingSheet = {
+    exerciseId: "row",
+    equipmentId: "polea",
+    byEquipment: [
+      onEquipment("barra", [lastSet(70, 5)]),
+      onEquipment("polea", [lastSet(40, 12), lastSet(45, 10)]),
+    ],
+  };
+  const row = () => pickedExercise({ id: "row", name: "Row" }, rowSheet);
+  const curl = () => pickedExercise({ id: "curl", name: "Curl" }, null);
+  const names = (session: DaySession) =>
+    session.exercises.map((exercise) => exercise.name);
+
+  it("brings the usual sets of the new exercise, without goal", () => {
+    expect(row()).toMatchObject({
+      equipmentId: "polea",
+      blocks: [],
+      sets: [
+        { weight: 40, reps: 12, targetReps: null },
+        { weight: 45, reps: 10, targetReps: null },
+      ],
+    });
+  });
+
+  it("starts with an empty row and the remembered equipment without a sheet", () => {
+    rememberEquipment("curl", "mancuerna");
+    expect(curl()).toMatchObject({
+      equipmentId: "mancuerna",
+      sets: [{ weight: null, reps: null, measure: "weight_reps" }],
+    });
+    expect(curl().sets).toHaveLength(1);
+  });
+
+  it("takes the place of an exercise without done sets and can go back", () => {
+    const fresh = start();
+    const edited = editSet(fresh, ids(fresh)[1], { weight: 65 });
+    let session = replaceExercise(edited, 0, row());
+    expect(names(session)).toEqual(["Row", "Dips"]);
+    session = replaceExercise(session, 0, curl());
+    expect(names(session)).toEqual(["Curl", "Dips"]);
+    expect(session.exercises[0].insteadOf).toBe("Press");
+    expect(canRemove(session.exercises[0])).toBe(false);
+    expect(takenExerciseIds(session)).toEqual(
+      new Set(["curl", "press", "dips"]),
+    );
+    expect(restoreOriginal(session, 0)).toEqual(edited);
+  });
+
+  it("can't go back once the substitute has a done set", () => {
+    let session = replaceExercise(start(), 0, row());
+    session = advanceSet(session, ids(session)[0]);
+    expect(canRestoreOriginal(session.exercises[0])).toBe(false);
+    expect(restoreOriginal(session, 0)).toBe(session);
+    expect(takenExerciseIds(session)).toEqual(new Set(["row", "dips"]));
+  });
+
+  it("goes right below an exercise with done sets, which keeps them", () => {
+    let session = addSet(start(), 0);
+    session = advanceSet(session, ids(session)[1]);
+    session = replaceExercise(session, 0, row());
+    expect(names(session)).toEqual(["Press", "Row", "Dips"]);
+    expect(statuses(session)).toEqual([
+      "skipped",
+      "done",
+      "skipped",
+      "skipped",
+    ]);
+    expect(session.exercises[1]).toMatchObject({
+      insteadOf: "Press",
+      replaced: null,
+    });
+    expect(currentSetId(session)).toBe(ids(session, 1)[0]);
+    expect(names(removeExercise(session, 1))).toEqual(["Press", "Dips"]);
+  });
+
+  it("adds at the end and removes only what was added and has nothing done", () => {
+    const session = addExercise(start(), row());
+    expect(names(session)).toEqual(["Press", "Dips", "Row"]);
+    expect(removeExercise(session, 0)).toBe(session);
+    expect(names(removeExercise(session, 2))).toEqual(["Press", "Dips"]);
+
+    const marked = advanceSet(session, ids(session, 2)[0]);
+    expect(removeExercise(marked, 2)).toBe(marked);
+
+    const swapped = replaceExercise(session, 2, curl());
+    expect(canRemove(swapped.exercises[2])).toBe(true);
+  });
+
+  it("logs the substitute in the same routine and session", () => {
+    const fresh = replaceExercise(start(), 0, row());
+    const marked = advanceSet(fresh, ids(fresh)[0]);
+    saveDaySession(marked, fresh);
+    expect(readPendingSets()[0].body).toMatchObject({
+      exerciseId: "row",
+      equipmentId: "polea",
+      routineId: "r-1",
+      sessionId: fresh.sessionId,
+    });
+  });
+
+  it("identifies each exercise even when the same one is there twice", () => {
+    const session = addExercise(addExercise(start(), row()), row());
+    expect(new Set(session.exercises.map(({ id }) => id)).size).toBe(4);
+  });
+});
+
 describe("the current set and the rest", () => {
   it("follows the exercise of the latest done set and then wraps", () => {
     let session = start();
@@ -348,6 +643,37 @@ describe("on the phone", () => {
     expect(readDaySession("u-1")?.sessionId).toBe(fresh.sessionId);
     vi.setSystemTime(START.getTime() + 351 * MINUTE);
     expect(readDaySession("u-1")).toBeNull();
+  });
+
+  it("opens a session saved before the changes of the day existed", () => {
+    const fresh = start();
+    const marked = advanceSet(fresh, ids(fresh)[1]);
+    const old = {
+      ...marked,
+      exercises: marked.exercises.map(
+        ({ exerciseId, name, equipmentId, blocks, sheet, sets }) => ({
+          exerciseId,
+          name,
+          equipmentId,
+          blocks,
+          sheet,
+          sets: sets.map((set) => ({ ...set, equipmentId: undefined })),
+        }),
+      ),
+    };
+    localStorage.setItem("gymtrack-day-session:u-1", JSON.stringify(old));
+
+    const opened = readDaySession("u-1")!;
+    expect(opened).toEqual({
+      ...marked,
+      exercises: marked.exercises.map((exercise) => ({
+        ...exercise,
+        id: expect.any(String),
+      })),
+    });
+    const changed = changeEquipment(opened, 0, "maquina");
+    saveDaySession(editSet(changed, ids(changed)[1], { reps: 6 }), changed);
+    expect(readPendingSets()[0].body.equipmentId).toBe("barra");
   });
 
   it("keeps another account's session out of sight and untouched", () => {
