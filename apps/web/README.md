@@ -71,9 +71,12 @@ page and its bottom sheets, in the light and dark themes. Call
 `expectAccessible(page)` on any new page or sheet. Every rule is on: fix a
 violation in the component, or in the theme token for contrast, never by
 disabling the rule. An open menu hides the rest of the page from screen readers,
-so it is checked alone: `expectAccessible(page, "[role=menu]")`. The suite runs on your machine; to run it on GitHub, start
-the manual **Web e2e** workflow (`.github/workflows/e2e.yml`) from the Actions
-tab. It never runs on its own and doesn't block deploys.
+so it is checked alone: `expectAccessible(page, "[role=menu]")`.
+
+On GitHub the **Full e2e** workflow (`.github/workflows/e2e.yml`) runs the suite
+on every push to `dev` and every pull request to `main`; pull requests to `dev`
+don't run it, so start it by hand from the Actions tab to check a branch. If it
+fails, the report and traces are in the run's `playwright` artifact for 7 days.
 
 ## How it talks to the API
 
