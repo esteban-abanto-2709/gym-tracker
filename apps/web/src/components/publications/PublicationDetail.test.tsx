@@ -133,7 +133,7 @@ describe("PublicationDetail", () => {
     );
 
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Ver Sentadilla en TikTok" })[0],
+      screen.getAllByRole("button", { name: /^Sentadilla.*Ver en TikTok$/ })[0],
     );
 
     expect(openTikTok).toHaveBeenCalledWith("Sentadilla");

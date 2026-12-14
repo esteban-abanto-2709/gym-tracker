@@ -14,7 +14,7 @@ describe("RoutineSnapshotList", () => {
     ["only the equipment", "barra", [], "Barra"],
     ["only the target", null, sets, "3 × 8–10"],
     ["neither", null, [], ""],
-  ])("shows %s next to the exercise", (_label, equipmentId, blocks, shown) => {
+  ])("reads %s and the video action", (_label, equipmentId, blocks, shown) => {
     renderWithIntl(
       <RoutineSnapshotList
         routines={[
@@ -36,6 +36,10 @@ describe("RoutineSnapshotList", () => {
       />,
     );
 
-    expect(screen.getByRole("button").textContent).toBe(`Press banca${shown}`);
+    expect(
+      screen.getByRole("button", {
+        name: `Press banca${shown}Ver en TikTok`,
+      }),
+    ).toBeTruthy();
   });
 });
