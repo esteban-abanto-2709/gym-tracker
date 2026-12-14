@@ -6,11 +6,18 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
+  useRef,
   useState,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
+import { RotateCcw, WifiOff } from "lucide-react";
+import { Button } from "@/components/base/button";
+import { heading } from "@/components/base/heading";
+import { Spinner } from "@/components/base/spinner";
+import { AppHeader } from "@/components/layout/AppHeader";
+import { PageShell } from "@/components/layout/PageShell";
 import { isPrivatePath, isPublicPath, routes } from "@/lib/routes";
 import { api, ApiError } from "@/lib/api";
 import {
@@ -100,87 +107,148 @@ export function FullScreenLoader() {
   );
 }
 
+function SessionCheckFailed({
+  retrying,
+  onRetry,
+}: {
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  const t = useTranslations("errors");
+  return (
+    <PageShell>
+      <AppHeader />
+      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center text-muted-foreground">
+        <WifiOff className="mb-3 size-12 opacity-40" />
+        <p
+          role="alert"
+          className={heading({
+            size: "sm",
+            className: "mb-6 max-w-md text-balance text-foreground",
+          })}
+        >
+          {t("sessionCheck")}
+        </p>
+        <Button type="button" size="lg" disabled={retrying} onClick={onRetry}>
+          {retrying ? (
+            <Spinner className="size-5" />
+          ) : (
+            <RotateCcw className="size-5" strokeWidth={2.5} />
+          )}
+          {t("retry")}
+        </Button>
+      </main>
+    </PageShell>
+  );
+}
+
+type SessionCheck = "first" | "failed" | "retrying" | "done";
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [check, setCheck] = useState<SessionCheck>("first");
+  const latestCheck = useRef(0);
+  const loading = check === "first";
+  const unchecked = check === "failed" || check === "retrying";
   const router = useRouter();
   const pathname = usePathname();
   const { setTheme } = useTheme();
   const t = useTranslations("auth.errors");
   const locale = useLocale();
 
-  useEffect(() => {
+  const settle = useCallback((next: AuthUser | null) => {
+    latestCheck.current++;
+    setUser(owning(next));
+    setCheck("done");
+  }, []);
+
+  const checkSession = useCallback(() => {
+    const id = ++latestCheck.current;
     api
       .get<AuthUser>(routes.api.auth.me(), noRedirect)
-      .then((me) => setUser(owning(me)))
-      .catch(() => setUser(owning(null)))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((me) => {
+        if (id === latestCheck.current) settle(me);
+      })
+      .catch((e: unknown) => {
+        if (id !== latestCheck.current) return;
+        if (e instanceof ApiError && e.status === 401) settle(null);
+        else setCheck("failed");
+      });
+  }, [settle]);
+
+  useEffect(() => {
+    checkSession();
+  }, [checkSession]);
+
+  const retryCheck = useCallback(() => {
+    setCheck("retrying");
+    checkSession();
+  }, [checkSession]);
+
+  useEffect(() => {
+    if (check !== "failed") return;
+    window.addEventListener("online", retryCheck);
+    return () => window.removeEventListener("online", retryCheck);
+  }, [check, retryCheck]);
 
   const login = useCallback(
     async (email: string, password: string) => {
-      setUser(
-        owning(
-          await authCall(
-            api.post<AuthUser>(
-              routes.api.auth.login(),
-              { email, password },
-              noRedirect,
-            ),
-            {
-              401: t("badCredentials"),
-              429: t("tooManyAttempts"),
-              fallback: t("loginFailed"),
-            },
+      settle(
+        await authCall(
+          api.post<AuthUser>(
+            routes.api.auth.login(),
+            { email, password },
+            noRedirect,
           ),
+          {
+            401: t("badCredentials"),
+            429: t("tooManyAttempts"),
+            fallback: t("loginFailed"),
+          },
         ),
       );
     },
-    [t],
+    [t, settle],
   );
 
   const register = useCallback(
     async (email: string, username: string, password: string) => {
-      setUser(
-        owning(
-          await authCall(
-            api.post<AuthUser>(
-              routes.api.auth.register(),
-              { email, username, password, locale },
-              noRedirect,
-            ),
-            {
-              400: t("checkData"),
-              409: t("emailTaken"),
-              429: t("tooManyAttempts"),
-              fallback: t("registerFailed"),
-            },
+      settle(
+        await authCall(
+          api.post<AuthUser>(
+            routes.api.auth.register(),
+            { email, username, password, locale },
+            noRedirect,
           ),
+          {
+            400: t("checkData"),
+            409: t("emailTaken"),
+            429: t("tooManyAttempts"),
+            fallback: t("registerFailed"),
+          },
         ),
       );
     },
-    [t, locale],
+    [t, locale, settle],
   );
 
   const loginWithGoogle = useCallback(
     async (credential: string) => {
-      setUser(
-        owning(
-          await authCall(
-            api.post<AuthUser>(
-              routes.api.auth.google(),
-              { credential, locale },
-              noRedirect,
-            ),
-            {
-              401: t("googleUnverified"),
-              fallback: t("googleFailed"),
-            },
+      settle(
+        await authCall(
+          api.post<AuthUser>(
+            routes.api.auth.google(),
+            { credential, locale },
+            noRedirect,
           ),
+          {
+            401: t("googleUnverified"),
+            fallback: t("googleFailed"),
+          },
         ),
       );
     },
-    [t, locale],
+    [t, locale, settle],
   );
 
   const logout = useCallback(async () => {
@@ -256,11 +324,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (user) applyAccountLocale();
   }, [user, accountLocale]);
 
+  const isPublic = isPublicPath(pathname);
+  const isPrivate = isPrivatePath(pathname);
+  const checkFailed = unchecked && isPrivate;
+
   const accountTheme = user?.theme ?? "system";
   const applyAccountTheme = useEffectEvent(() => setTheme(accountTheme));
   useEffect(() => {
-    if (!loading) applyAccountTheme();
-  }, [loading, accountTheme]);
+    if (!loading && !checkFailed) applyAccountTheme();
+  }, [loading, checkFailed, accountTheme]);
 
   const userId = user?.id;
   useEffect(() => {
@@ -271,17 +343,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("online", send);
   }, [userId]);
 
-  const isPublic = isPublicPath(pathname);
-  const isPrivate = isPrivatePath(pathname);
-
   useEffect(() => {
-    if (loading) return;
+    if (loading || checkFailed) return;
     if (!user && isPrivate) {
       router.replace(routes.login());
     } else if (user && isPublic) {
       router.replace(nextPath());
     }
-  }, [loading, user, isPublic, isPrivate, router]);
+  }, [loading, checkFailed, user, isPublic, isPrivate, router]);
+
+  if (checkFailed)
+    return (
+      <SessionCheckFailed
+        retrying={check === "retrying"}
+        onRetry={retryCheck}
+      />
+    );
 
   if (
     (isPrivate || isPublic) &&

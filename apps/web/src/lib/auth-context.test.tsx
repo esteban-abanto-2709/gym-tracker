@@ -34,6 +34,7 @@ const meResponds = (
     "fetch",
     vi.fn().mockResolvedValue({
       ok: loggedIn,
+      status: loggedIn ? 200 : 401,
       json: () =>
         Promise.resolve(
           loggedIn
@@ -143,6 +144,174 @@ describe("AuthProvider guard", () => {
     renderAt("/perfil");
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
     expect(screen.queryByText("contenido")).toBeNull();
+  });
+});
+
+describe("AuthProvider session check", () => {
+  const respond = (status: number, body: object) =>
+    ({
+      ok: status === 200,
+      status,
+      json: () => Promise.resolve(body),
+    }) as Response;
+  const me = () => Promise.resolve(respond(200, { id: "u1", theme: "light" }));
+  const unauthorized = () =>
+    Promise.resolve(respond(401, { message: "Unauthorized" }));
+  const badGateway = () =>
+    Promise.resolve({
+      ok: false,
+      status: 502,
+      json: () => Promise.reject(new SyntaxError("Unexpected token")),
+    } as Response);
+  const networkError = () => Promise.reject(new TypeError("Failed to fetch"));
+
+  const meAnswers = (...answers: (() => Promise<Response>)[]) => {
+    const fetchMock = vi.fn<() => Promise<Response>>();
+    answers.forEach((answer) => fetchMock.mockImplementationOnce(answer));
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  };
+
+  const ERROR =
+    "No pudimos comprobar tu sesión. Revisa tu conexión y vuelve a intentarlo.";
+  const retry = () =>
+    screen.getByRole<HTMLButtonElement>("button", { name: /Reintentar/ });
+
+  beforeEach(() => {
+    replace.mockReset();
+    setTheme.mockReset();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setPendingOwner(null);
+    localStorage.clear();
+  });
+
+  it("sends a 401 on a private page to login", async () => {
+    meAnswers(unauthorized);
+    renderAt("/workout/r1");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
+    expect(screen.queryByText(ERROR)).toBeNull();
+  });
+
+  it.each([
+    ["a network error", networkError],
+    ["a 502", badGateway],
+  ])("keeps a private page and shows the error on %s", async (_, answer) => {
+    meAnswers(answer);
+    renderAt("/workout/r1");
+    expect(await screen.findByText(ERROR)).toBeTruthy();
+    expect(screen.queryByText("contenido")).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+    expect(setTheme).not.toHaveBeenCalled();
+  });
+
+  it("shows the page when the retry succeeds, asking only once", async () => {
+    let answer: (response: Response) => void = () => {};
+    const fetchMock = meAnswers(
+      networkError,
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    renderAt("/workout/r1");
+    await screen.findByText(ERROR);
+
+    fireEvent.click(retry());
+    expect(retry().disabled).toBe(true);
+    fireEvent.click(retry());
+    fireEvent(window, new Event("online"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    answer(await me());
+    expect(await screen.findByText("contenido")).toBeTruthy();
+    expect(screen.queryByText(ERROR)).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("goes to login when the retry gets a 401", async () => {
+    meAnswers(networkError, unauthorized);
+    renderAt("/workout/r1");
+    await screen.findByText(ERROR);
+    fireEvent.click(retry());
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
+    expect(screen.queryByText(ERROR)).toBeNull();
+  });
+
+  it("keeps the error when the retry fails again", async () => {
+    const fetchMock = meAnswers(networkError, badGateway);
+    renderAt("/workout/r1");
+    await screen.findByText(ERROR);
+    fireEvent.click(retry());
+    await waitFor(() => expect(retry().disabled).toBe(false));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(ERROR)).toBeTruthy();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("retries by itself when the connection returns", async () => {
+    meAnswers(networkError, me);
+    renderAt("/workout/r1");
+    await screen.findByText(ERROR);
+    fireEvent(window, new Event("online"));
+    expect(await screen.findByText("contenido")).toBeTruthy();
+  });
+
+  it.each(["/login", "/register", "/privacidad", "/explore", "/"])(
+    "shows %s as a guest on a network error",
+    async (path) => {
+      meAnswers(networkError);
+      renderAt(path);
+      await waitFor(() => expect(setTheme).toHaveBeenCalledWith("system"));
+      expect(screen.getByText("contenido")).toBeTruthy();
+      expect(screen.queryByText(ERROR)).toBeNull();
+      expect(replace).not.toHaveBeenCalled();
+    },
+  );
+
+  it("signing in clears the failure and ignores a late 401", async () => {
+    function SignIn() {
+      const { user, login } = useAuth();
+      return (
+        <button onClick={() => login("a@b.c", "12345678")}>
+          {user ? "dentro" : "entrar"}
+        </button>
+      );
+    }
+    let answer: (response: Response) => void = () => {};
+    meAnswers(
+      networkError,
+      () => new Promise((resolve) => (answer = resolve)),
+      me,
+    );
+    pathname = "/explore";
+    const ui = () => (
+      <AuthProvider>
+        <SignIn />
+      </AuthProvider>
+    );
+    const { rerender } = renderWithIntl(ui());
+    await waitFor(() => expect(setTheme).toHaveBeenCalledWith("system"));
+    fireEvent(window, new Event("online"));
+    fireEvent.click(screen.getByText("entrar"));
+    await screen.findByText("dentro");
+
+    answer(await unauthorized());
+    await new Promise((resolve) => setTimeout(resolve));
+    pathname = "/workout/r1";
+    rerender(ui());
+    expect(screen.getByText("dentro")).toBeTruthy();
+    expect(screen.queryByText(ERROR)).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("a failure that is not a 401 keeps the pending sets' owner and the cache", async () => {
+    setPendingOwner("u1");
+    addPendingSets([{ clientId: "c-1", label: "Press banca" } as PendingSet]);
+    getQueryClient().setQueryData(["routines"], [{ id: "r-1" }]);
+    meAnswers(badGateway);
+    renderAt("/workout/r1");
+    await screen.findByText(ERROR);
+    expect(readPendingSets()).toHaveLength(1);
+    expect(getQueryClient().getQueryData(["routines"])).toBeTruthy();
   });
 });
 
@@ -278,6 +447,7 @@ describe("AuthProvider interface language", () => {
       "fetch",
       vi.fn().mockResolvedValue({
         ok: false,
+        status: 401,
         json: () => Promise.resolve({ message: "Unauthorized" }),
       }),
     );
