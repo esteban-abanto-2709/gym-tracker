@@ -5,9 +5,10 @@ import {
   IsPositive,
   IsString,
   IsUUID,
+  Max,
   Min,
 } from 'class-validator';
-import { NotWithDuration } from './create-workout.dto';
+import { MAX_INT4, NotWithDuration } from './create-workout.dto';
 
 export class UpdateWorkoutDto {
   @IsOptional()
@@ -17,6 +18,7 @@ export class UpdateWorkoutDto {
   @IsOptional()
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT4)
   reps?: number;
 
   @IsOptional()
@@ -28,6 +30,7 @@ export class UpdateWorkoutDto {
   @IsOptional()
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT4)
   durationSec?: number | null;
 
   @IsOptional()

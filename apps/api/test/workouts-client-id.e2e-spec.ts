@@ -190,4 +190,81 @@ describe('Sets by client id (e2e)', () => {
     await owner.put(path('nope')).send(newSet()).expect(400);
     await owner.delete(path('nope')).expect(400);
   });
+
+  it.each(['post', 'put'] as const)(
+    'rejects a set of a missing exercise on %s and saves nothing',
+    async (method) => {
+      const clientId = randomUUID();
+      const set = { ...newSet(), exerciseId: randomUUID() };
+      const url = method === 'post' ? '/workouts' : path(clientId);
+      const res = await owner[method](url)
+        .send({ ...set, clientId })
+        .expect(400);
+
+      expect(res.body).toMatchObject({ message: 'Exercise not found' });
+      expect(await saved(clientId)).toEqual([]);
+      expect(
+        await prisma.session.count({ where: { clientId: set.sessionId } }),
+      ).toBe(0);
+    },
+  );
+
+  it.each([
+    ['reps', { reps: 2147483648 }],
+    ['durationSec', { weight: null, reps: null, durationSec: 2147483648 }],
+    ['step', { setType: 'RAMP', step: 2147483648 }],
+  ])(
+    'rejects a set whose %s does not fit in the database',
+    async (_, values) => {
+      const clientId = randomUUID();
+      await owner
+        .put(path(clientId))
+        .send({ ...newSet(), ...values })
+        .expect(400);
+      expect(await saved(clientId)).toEqual([]);
+    },
+  );
+
+  it('saves a set of a missing equipment without equipment', async () => {
+    const clientId = randomUUID();
+    await owner
+      .put(path(clientId))
+      .send({ ...newSet(), equipmentId: randomUUID() })
+      .expect(200);
+    expect((await saved(clientId))[0].equipmentId).toBeNull();
+  });
+
+  it.each([
+    ['exercise', 'exerciseId', 'Exercise not found'],
+    ['equipment', 'equipmentId', 'Equipment not found'],
+  ])(
+    'rejects moving a set to a missing %s and changes nothing',
+    async (_, field, message) => {
+      const clientId = randomUUID();
+      await owner
+        .put(path(clientId))
+        .send({ ...newSet(), equipmentId: 'barra' })
+        .expect(200);
+      const before = await saved(clientId);
+
+      const res = await owner
+        .patch(`/workouts/${before[0].id}`)
+        .send({ reps: 5, [field]: randomUUID() })
+        .expect(400);
+
+      expect(res.body).toMatchObject({ message });
+      expect(await saved(clientId)).toEqual(before);
+    },
+  );
+
+  it('rejects fixing a set with reps that do not fit in the database', async () => {
+    const clientId = randomUUID();
+    await owner.put(path(clientId)).send(newSet()).expect(200);
+    const before = await saved(clientId);
+    await owner
+      .patch(`/workouts/${before[0].id}`)
+      .send({ reps: 2147483648 })
+      .expect(400);
+    expect(await saved(clientId)).toEqual(before);
+  });
 });

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, SetType } from '@prisma/client';
 import { PrismaService } from '@/providers/prisma/prisma.service';
 import { CreateWorkoutDto } from './dto/create-workout.dto';
@@ -56,6 +60,7 @@ export class WorkoutsService {
         });
         if (existing) return existing;
       }
+      await this.assertExerciseExists(dto.exerciseId);
       try {
         return await this.prisma.$transaction(async (tx) => {
           const createdAt = setTime(createWorkoutDto.performedAt, new Date());
@@ -120,6 +125,13 @@ export class WorkoutsService {
       throw new NotFoundException('Routine not found');
     }
     return routineId;
+  }
+
+  private async assertExerciseExists(exerciseId: string) {
+    const found = await this.prisma.exercise.count({
+      where: { id: exerciseId },
+    });
+    if (!found) throw new BadRequestException('Exercise not found');
   }
 
   private async liveEquipmentId(equipmentId?: string) {
@@ -363,6 +375,14 @@ export class WorkoutsService {
 
   async update(id: string, userId: string, updateWorkoutDto: UpdateWorkoutDto) {
     await this.ensureOwned(id, userId);
+    const { exerciseId, equipmentId } = updateWorkoutDto;
+    if (exerciseId != null) await this.assertExerciseExists(exerciseId);
+    if (
+      equipmentId != null &&
+      (await this.liveEquipmentId(equipmentId)) === undefined
+    ) {
+      throw new BadRequestException('Equipment not found');
+    }
     return this.prisma.workout.update({
       where: { id },
       data:

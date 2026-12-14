@@ -63,6 +63,7 @@ describe('WorkoutsService set types', () => {
       .mockResolvedValue({});
     const prisma = {
       workout: { create },
+      exercise: { count: jest.fn().mockResolvedValue(1) },
       session: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 's1' }),
@@ -117,6 +118,7 @@ describe('WorkoutsService sets whose routine or equipment is gone', () => {
     const prisma = {
       workout: { findUnique: jest.fn().mockResolvedValue(null), create },
       routine: { findUnique: jest.fn().mockResolvedValue(routine) },
+      exercise: { count: jest.fn().mockResolvedValue(1) },
       equipment: { count: jest.fn().mockResolvedValue(equipmentCount) },
       session: {
         findUnique: jest.fn().mockResolvedValue(null),
@@ -202,6 +204,7 @@ describe('WorkoutsService sets by client id', () => {
     const prisma = {
       workout,
       session,
+      exercise: { count: jest.fn().mockResolvedValue(1) },
       equipment: { count: jest.fn().mockResolvedValue(0) },
       $transaction: (fn: (tx: unknown) => unknown) => fn(prisma),
     };

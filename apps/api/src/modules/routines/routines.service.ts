@@ -41,6 +41,7 @@ export class RoutinesService {
   ) {}
 
   async create(userId: string, createRoutineDto: CreateRoutineDto) {
+    await this.assertExercisesExist(createRoutineDto.items);
     await this.assertEquipmentExists(createRoutineDto.items);
 
     return withUniqueName(
@@ -96,6 +97,7 @@ export class RoutinesService {
 
   async update(id: string, userId: string, updateRoutineDto: UpdateRoutineDto) {
     await this.findOne(id, userId);
+    await this.assertExercisesExist(updateRoutineDto.items ?? []);
     await this.assertEquipmentExists(updateRoutineDto.items ?? []);
 
     return withUniqueName(
@@ -130,6 +132,17 @@ export class RoutinesService {
   async remove(id: string, userId: string) {
     await this.findOne(id, userId);
     return this.prisma.routine.delete({ where: { id } });
+  }
+
+  private async assertExercisesExist(items: RoutineItemDto[]) {
+    const ids = [...new Set(items.map((item) => item.exerciseId))];
+    if (ids.length === 0) return;
+    const found = await this.prisma.exercise.count({
+      where: { id: { in: ids } },
+    });
+    if (found !== ids.length) {
+      throw new BadRequestException('Exercise not found');
+    }
   }
 
   private async assertEquipmentExists(items: RoutineItemDto[]) {

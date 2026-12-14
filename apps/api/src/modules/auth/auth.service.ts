@@ -15,6 +15,7 @@ import { UpdateMeDto } from './dto/update-me.dto';
 import { DeleteMeDto } from './dto/delete-me.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { fromDbDate, toDbDate } from '@/common/date-only';
+import { withUniqueName } from '@/common/unique-name';
 
 const DIACRITICS = new RegExp('[\\u0300-\\u036f]', 'g');
 
@@ -40,15 +41,19 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const slug = await this.uniqueSlug(dto.username);
 
-    const user = await this.prisma.user.create({
-      data: {
-        email: dto.email,
-        username: dto.username,
-        slug,
-        passwordHash,
-        ...languages(dto.locale),
-      },
-    });
+    const user = await withUniqueName(
+      () =>
+        this.prisma.user.create({
+          data: {
+            email: dto.email,
+            username: dto.username,
+            slug,
+            passwordHash,
+            ...languages(dto.locale),
+          },
+        }),
+      'Account already exists',
+    );
 
     return this.publicUser(user);
   }

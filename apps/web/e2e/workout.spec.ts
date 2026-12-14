@@ -290,6 +290,55 @@ test("loses and repeats nothing when the signal goes away", async ({
   await expectDone(page, exercise, "3");
 });
 
+test("one set the server cannot process does not hold back the rest", async ({
+  page,
+}) => {
+  const exercise = catalog[20];
+  await openRoutine(page, "Serie atascada", [
+    { exercise, blocks: [weightReps(3)] },
+  ]);
+  const failing = "**/api/workouts/client/*";
+  await page.route(failing, (route) =>
+    route.request().method() === "PUT" &&
+    route.request().postDataJSON().weight === 51
+      ? route.fulfill({
+          status: 500,
+          json: { statusCode: 500, message: "Internal server error" },
+        })
+      : route.continue(),
+  );
+
+  for (const [set, weight] of [
+    ["1", "51"],
+    ["2", "52"],
+    ["3", "53"],
+  ]) {
+    await field(page, "Peso", exercise, set).fill(weight);
+    await tag(page, exercise, set).click();
+    await expectDone(page, exercise, set);
+  }
+  await expect
+    .poll(() => logged(page, exercise))
+    .toEqual([
+      ["WORKING", null, 52, 8],
+      ["WORKING", null, 53, 8],
+    ]);
+
+  await finish(page);
+  await expect(page.getByText("1 serie sin guardar")).toBeVisible();
+  const retry = page.getByRole("button", { name: "Reintentar" });
+  await expect(retry).toBeEnabled();
+
+  await page.unroute(failing);
+  await retry.click();
+  await expect(page).toHaveURL("/");
+  expect(await logged(page, exercise)).toEqual([
+    ["WORKING", null, 51, 8],
+    ["WORKING", null, 52, 8],
+    ["WORKING", null, 53, 8],
+  ]);
+});
+
 test("keeps the session after reloading the page", async ({ page }) => {
   const exercise = catalog[3];
   await openRoutine(page, "Recarga", [{ exercise, blocks: [weightReps(2)] }]);

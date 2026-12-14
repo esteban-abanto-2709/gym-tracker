@@ -8,11 +8,14 @@ import {
   IsPositive,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   ValidateBy,
   ValidateIf,
 } from 'class-validator';
+
+export const MAX_INT4 = 2147483647;
 
 export const NotWithDuration = () =>
   ValidateBy({
@@ -31,6 +34,7 @@ export class CreateWorkoutDto {
   @ValidateIf((o: { durationSec?: number | null }) => o.durationSec == null)
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT4)
   reps?: number | null;
 
   @IsOptional()
@@ -42,6 +46,7 @@ export class CreateWorkoutDto {
   @IsOptional()
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT4)
   durationSec?: number | null;
 
   @IsOptional()
@@ -63,6 +68,7 @@ export class CreateWorkoutDto {
   @IsOptional()
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT4)
   step?: number;
 
   @IsOptional()
