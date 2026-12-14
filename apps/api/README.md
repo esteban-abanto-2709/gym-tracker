@@ -31,18 +31,24 @@ For a local Postgres without installing anything:
 
 ## Environment variables
 
-| Variable           | Required         | Purpose                                               |
-| ------------------ | ---------------- | ----------------------------------------------------- |
-| `DATABASE_URL`     | Yes              | Runtime connection (used by the `PrismaService` pool) |
-| `DIRECT_URL`       | Yes              | Migration connection (read by `prisma.config.ts`)     |
-| `JWT_SECRET`       | Yes              | Signs the session tokens                              |
-| `FRONTEND_URL`     | Yes              | Origin allowed by CORS                                |
-| `GOOGLE_CLIENT_ID` | Only with Google | Expected audience when verifying the Google ID token  |
-| `PORT`             | No               | HTTP port (defaults to `4000`)                        |
-| `NODE_ENV`         | No               | In `production` the session cookie is marked `secure` |
+| Variable                | Required         | Purpose                                                  |
+| ----------------------- | ---------------- | -------------------------------------------------------- |
+| `DATABASE_URL`          | Yes              | Runtime connection (used by the `PrismaService` pool)    |
+| `DIRECT_URL`            | Yes              | Migration connection (read by `prisma.config.ts`)        |
+| `JWT_SECRET`            | Yes              | Signs the session tokens                                 |
+| `FRONTEND_URL`          | Yes              | Origin allowed by CORS                                   |
+| `GOOGLE_CLIENT_ID`      | Only with Google | Expected audience when verifying the Google ID token     |
+| `PORT`                  | No               | HTTP port (defaults to `4000`)                           |
+| `RATE_LIMIT_PER_MINUTE` | No               | Calls per minute on a limited endpoint (defaults to `5`) |
+| `NODE_ENV`              | No               | In `production` the session cookie is marked `secure`    |
 
 `DATABASE_URL` and `DIRECT_URL` can point to the same database; Prisma asks
 for them separately to support a pooler in front.
+
+`RATE_LIMIT_PER_MINUTE` counts each client separately on sign-up, login, password
+change, account deletion, publishing and copying. A value that isn't a positive
+integer falls back to `5`. Only the development compose raises it, for the web
+end-to-end tests.
 
 ## Commands
 
