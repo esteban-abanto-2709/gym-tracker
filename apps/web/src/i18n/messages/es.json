@@ -107,7 +107,7 @@
     "startStrong": "Empieza fuerte",
     "startTop": "Iniciar",
     "startBottom": "rutina",
-    "startHint": "Elige tu rutina y ve paso a paso ·",
+    "startHint": "Elige tu rutina y empieza ·",
     "inProgress": "En curso · {routine}",
     "resume": "Continuar donde lo dejaste"
   },

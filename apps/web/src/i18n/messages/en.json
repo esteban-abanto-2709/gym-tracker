@@ -107,7 +107,7 @@
     "startStrong": "Start strong",
     "startTop": "Start",
     "startBottom": "routine",
-    "startHint": "Pick your routine and go step by step ·",
+    "startHint": "Pick your routine and start ·",
     "inProgress": "In progress · {routine}",
     "resume": "Pick up where you left off"
   },
