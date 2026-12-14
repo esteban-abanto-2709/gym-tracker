@@ -9,7 +9,7 @@ import { PrismaService } from '../src/providers/prisma/prisma.service';
 const stamp = Date.now();
 type Agent = ReturnType<typeof request.agent>;
 
-describe('Routine and program names are unique per user (e2e)', () => {
+describe('Unique records (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let owner: Agent;
@@ -72,6 +72,9 @@ describe('Routine and program names are unique per user (e2e)', () => {
     });
     await prisma.routine.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.program.deleteMany({ where: { userId: { in: userIds } } });
+    await prisma.exercise.deleteMany({
+      where: { createdById: { in: userIds } },
+    });
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     await app.close();
   });
@@ -98,5 +101,34 @@ describe('Routine and program names are unique per user (e2e)', () => {
   it('rejects creating a program with a name you already use', async () => {
     await owner.post('/programs').send({ name, routineIds: [] }).expect(201);
     await owner.post('/programs').send({ name, routineIds: [] }).expect(409);
+  });
+
+  it('answers 409 when another request registers the same email first', async () => {
+    const email = `e2e-unique-1-${stamp}@test.local`;
+    jest.spyOn(prisma.user, 'findUnique').mockResolvedValueOnce(null);
+    const res = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({
+        email,
+        username: `e2eunique3${stamp}`,
+        password: 'e2e-password',
+      })
+      .expect(409);
+
+    expect(res.body).toMatchObject({ message: 'Account already exists' });
+    expect(await prisma.user.count({ where: { email } })).toBe(1);
+  });
+
+  it('answers 409 when another request creates the same exercise first', async () => {
+    await owner.post('/exercises').send({ name }).expect(201);
+    jest.spyOn(prisma.exercise, 'findFirst').mockResolvedValueOnce(null);
+    const res = await other.post('/exercises').send({ name }).expect(409);
+
+    expect(res.body).toMatchObject({ message: 'Exercise already exists' });
+    expect(
+      await prisma.exercise.count({
+        where: { createdById: { in: userIds } },
+      }),
+    ).toBe(1);
   });
 });
