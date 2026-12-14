@@ -54,9 +54,6 @@ export function RoutineSnapshotList<T extends SnapshotRoutine>({
                     type="button"
                     onClick={() => openTikTok(item.exercise.name)}
                     className="flex w-full items-center gap-2 py-3 text-left text-sm"
-                    aria-label={tExercises("tiktok", {
-                      name: item.exercise.name,
-                    })}
                   >
                     <Play className="w-3.5 h-3.5 shrink-0 fill-current text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate text-foreground">
@@ -67,6 +64,7 @@ export function RoutineSnapshotList<T extends SnapshotRoutine>({
                         {target}
                       </span>
                     )}
+                    <span className="sr-only">{tExercises("tiktokTitle")}</span>
                   </button>
                 </li>
               );
