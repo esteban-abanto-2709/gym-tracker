@@ -48,6 +48,7 @@ machine decides the environment, so the scripts never ask which one.
 |---|---|---|
 | Images | built from `apps/api` and `apps/web` | `ghcr.io/esteban-abanto-2709/gym-tracker-{api,web}` |
 | Ports on the host | `3000` web · `4000` api · `5432` postgres | none (only out through the tunnel) |
+| Sign-up and login attempts per minute | `100` (`RATE_LIMIT_PER_MINUTE`), so the web e2e suite can run several times in a row | `5`, the API's default |
 | Tunnel | only with `COMPOSE_PROFILES=tunnel` | always |
 
 ## Variables
