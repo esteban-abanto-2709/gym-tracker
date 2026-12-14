@@ -23,6 +23,7 @@
   },
   "errors": {
     "retry": "Retry",
+    "sessionCheck": "We couldn't check your session. Check your connection and try again.",
     "page": {
       "title": "Something failed",
       "message": "Something broke on this screen. Try again."

@@ -23,6 +23,7 @@
   },
   "errors": {
     "retry": "Reintentar",
+    "sessionCheck": "No pudimos comprobar tu sesión. Revisa tu conexión y vuelve a intentarlo.",
     "page": {
       "title": "Algo falló",
       "message": "Algo se rompió en esta pantalla. Vuelve a intentarlo."

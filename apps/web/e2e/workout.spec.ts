@@ -357,6 +357,33 @@ test("keeps the session after reloading the page", async ({ page }) => {
     .toEqual([["WORKING", null, 30, 8]]);
 });
 
+test("keeps the workout when the session check fails", async ({ page }) => {
+  const exercise = catalog[21];
+  const id = await openRoutine(page, "Sesión sin comprobar", [
+    { exercise, blocks: [weightReps(2)] },
+  ]);
+  await field(page, "Peso", exercise, "1").fill("30");
+  await swipe(page, exercise, "1", "right");
+  await expectDone(page, exercise, "1");
+
+  const sessionCheck = "**/api/auth/me";
+  await page.route(sessionCheck, (route) => route.abort());
+  await page.reload();
+  await expect(
+    page.getByText(
+      "No pudimos comprobar tu sesión. Revisa tu conexión y vuelve a intentarlo.",
+    ),
+  ).toBeVisible();
+  await expect(page).toHaveURL(`/workout/${id}`);
+  await shot(page, "14-session-unchecked");
+
+  await page.unroute(sessionCheck);
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await expectTraining(page, id, "Sesión sin comprobar");
+  await expectDone(page, exercise, "1");
+  await expectDone(page, exercise, "2", false);
+});
+
 test("after 10, 9 and 8 the next session proposes 10, 9 and 8", async ({
   page,
 }) => {
