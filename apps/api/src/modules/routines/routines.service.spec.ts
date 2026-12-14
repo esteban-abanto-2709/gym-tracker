@@ -11,6 +11,11 @@ type RoutineCreateArgs = {
   data: { items: { create: { blocks: unknown }[] } };
 };
 
+const exercise = {
+  count: ({ where }: { where: { id: { in: string[] } } }) =>
+    Promise.resolve(where.id.in.length),
+};
+
 const storedBlocks = async (blocks: unknown[]) => {
   const create = jest
     .fn<Promise<object>, [RoutineCreateArgs]>()
@@ -18,6 +23,7 @@ const storedBlocks = async (blocks: unknown[]) => {
   const service = new RoutinesService(
     {
       routine: { create },
+      exercise,
     } as unknown as PrismaService,
     {} as WorkoutsService,
   );
@@ -112,6 +118,7 @@ describe('RoutinesService equipment', () => {
       {
         routine: { findFirst: jest.fn().mockResolvedValue({ id: 'r1' }) },
         equipment: { count: jest.fn().mockResolvedValue(1) },
+        exercise,
         $transaction: (run: (client: typeof tx) => unknown) => run(tx),
       } as unknown as PrismaService,
       {} as WorkoutsService,

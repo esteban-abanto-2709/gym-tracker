@@ -161,4 +161,48 @@ describe('Routine equipment (e2e)', () => {
     const read = await agent.get(`/routines/${routineId}`).expect(200);
     expect(equipmentOf(read.body)).toEqual([[exerciseIds[0], null]]);
   });
+
+  it.each(['post', 'patch'] as const)(
+    'rejects a missing exercise with 400 on %s and changes nothing',
+    async (method) => {
+      const path = method === 'post' ? '/routines' : `/routines/${routineId}`;
+      const name = `E2E missing exercise ${stamp}`;
+      const before = await agent.get(`/routines/${routineId}`).expect(200);
+      const res = await agent[method](path)
+        .send({
+          name,
+          items: [
+            { exerciseId: exerciseIds[0], position: 0, blocks: [] },
+            { exerciseId: randomUUID(), position: 1, blocks: [] },
+          ],
+        })
+        .expect(400);
+
+      expect(res.body).toMatchObject({ message: 'Exercise not found' });
+      expect(await prisma.routine.count({ where: { userId, name } })).toBe(0);
+      const read = await agent.get(`/routines/${routineId}`).expect(200);
+      expect(read.body).toEqual(before.body);
+    },
+  );
+
+  it.each(['post', 'patch'] as const)(
+    'saves the same exercise twice on %s',
+    async (method) => {
+      const path = method === 'post' ? '/routines' : `/routines/${routineId}`;
+      const res = await agent[method](path)
+        .send({
+          name: `E2E repeated exercise ${method} ${stamp}`,
+          items: [0, 1].map((position) => ({
+            exerciseId: exerciseIds[0],
+            position,
+            blocks: [],
+          })),
+        })
+        .expect(method === 'post' ? 201 : 200);
+
+      expect(
+        (res.body as { items: Item[] }).items.map((item) => item.exerciseId),
+      ).toEqual([exerciseIds[0], exerciseIds[0]]);
+    },
+  );
 });
