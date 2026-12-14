@@ -44,9 +44,6 @@ you review.
 - **Immediate feedback** when logging, and clear when the network fails: never
   lose a set silently.
 - **Large touch targets** and text that reads effortlessly.
-- **No scrolling.** Every screen and every panel fits on a phone (reference:
-  390×844 counting iOS safe areas). If it doesn't fit, it's compacted, shows
-  only the recent part or is split; a long history lives in its own view.
 
 ## How weight is logged
 

@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Compass, Play, Plus, Zap } from "lucide-react";
 import { routes } from "@/lib/routes";
 import { activeProgramQuery, routinesQuery } from "@/lib/queries";
-import { readActiveSession, startSession } from "@/lib/activeSession";
+import { useAuth } from "@/lib/auth-context";
+import { readDaySession } from "@/lib/daySession";
 import { heading } from "@/components/base/heading";
 import { cn } from "@/lib/utils";
 import { surfaceClass } from "@/components/base/surface";
@@ -49,11 +49,7 @@ function Tile({
 
 export function HomeActions() {
   const t = useTranslations("home");
-  const router = useRouter();
-
-  useEffect(() => {
-    router.prefetch(routes.train());
-  }, [router]);
+  const { user } = useAuth();
   const { data: active } = useQuery(activeProgramQuery);
   const { data: routines } = useQuery(routinesQuery);
 
@@ -61,15 +57,13 @@ export function HomeActions() {
   const program = active?.program;
   const routine = program?.routines.find((r) => r.id === active?.nextRoutineId);
   const today =
-    program && routine && routine.items.length > 0 && !readActiveSession()
+    program &&
+    routine &&
+    routine.items.length > 0 &&
+    user &&
+    !readDaySession(user.id)
       ? { routine, programName: program.name }
       : null;
-
-  const handleStart = () => {
-    if (!today) return;
-    startSession(today.routine);
-    router.push(routes.train());
-  };
 
   if (isNewUser) {
     return (
@@ -120,7 +114,11 @@ export function HomeActions() {
   return (
     <>
       {today ? (
-        <button type="button" onClick={handleStart} className={cardClass}>
+        <Link
+          href={routes.workout(today.routine.id)}
+          prefetch
+          className={cardClass}
+        >
           <div className="absolute top-0 right-0 bottom-0 w-16 hazard-bar opacity-90" />
           <p className="kicker text-3xs text-muted-foreground relative pr-16 truncate">
             {t("todayIs", { program: today.programName })}
@@ -137,7 +135,7 @@ export function HomeActions() {
             {t("tapToStart")}{" "}
             <Play className="inline w-3.5 h-3.5 fill-current align-[-2px]" />
           </p>
-        </button>
+        </Link>
       ) : (
         <Link href={routes.routines()} className={cardClass}>
           <div className="absolute top-0 right-0 bottom-0 w-16 hazard-bar opacity-90" />

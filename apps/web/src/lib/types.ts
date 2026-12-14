@@ -121,6 +121,7 @@ export interface RoutineItem {
     id: string;
     name: string;
   };
+  equipmentId?: string | null;
   position: number;
   blocks: RoutineBlock[];
 }
@@ -203,9 +204,30 @@ export interface ExerciseSession {
   }[];
 }
 
-export interface ExerciseProgress {
-  target: { sets: number; reps: number; repsMax: number | null } | null;
+export interface EquipmentSheet {
+  equipmentId: string | null;
   streak: number | null;
   suggestion: "up" | "down" | null;
+  last: {
+    date: string;
+    sets: {
+      setType: SetType;
+      step: number | null;
+      weight: number | null;
+      reps: number | null;
+      durationSec: number | null;
+    }[];
+  };
   sessions: ExerciseSession[];
+}
+
+export interface TrainingSheet {
+  exerciseId: string;
+  equipmentId: string | null;
+  byEquipment: EquipmentSheet[];
+}
+
+export interface RoutineSheet {
+  routineId: string;
+  items: (TrainingSheet & { position: number })[];
 }

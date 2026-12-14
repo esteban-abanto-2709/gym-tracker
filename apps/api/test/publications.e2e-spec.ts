@@ -10,7 +10,12 @@ const stamp = Date.now();
 const password = 'e2e-password';
 type Agent = ReturnType<typeof request.agent>;
 
-type PublishedItem = { exerciseId: string; position: number; blocks: unknown };
+type PublishedItem = {
+  exerciseId: string;
+  equipmentId: string | null;
+  position: number;
+  blocks: unknown;
+};
 type Published = {
   id: string;
   kind: string;
@@ -95,7 +100,12 @@ describe('Publications (e2e)', () => {
         .send({
           name: `E2E pub A ${stamp}`,
           items: [
-            { exerciseId: exerciseIds[0], position: 0, blocks },
+            {
+              exerciseId: exerciseIds[0],
+              equipmentId: 'barra',
+              position: 0,
+              blocks,
+            },
             { exerciseId: exerciseIds[1], position: 1, blocks },
           ],
         })
@@ -147,10 +157,14 @@ describe('Publications (e2e)', () => {
     expect(publication.description).toBe('Heavy back');
     expect(publication.routines).toHaveLength(1);
     expect(
-      publication.routines[0].items.map((i) => [i.exerciseId, i.blocks]),
+      publication.routines[0].items.map((i) => [
+        i.exerciseId,
+        i.equipmentId,
+        i.blocks,
+      ]),
     ).toEqual([
-      [exerciseIds[0], blocks],
-      [exerciseIds[1], blocks],
+      [exerciseIds[0], 'barra', blocks],
+      [exerciseIds[1], null, blocks],
     ]);
   });
 
@@ -159,7 +173,14 @@ describe('Publications (e2e)', () => {
       .patch(`/routines/${routineId}`)
       .send({
         name: `E2E pub A renamed ${stamp}`,
-        items: [{ exerciseId: exerciseIds[2], position: 0, blocks: [] }],
+        items: [
+          {
+            exerciseId: exerciseIds[0],
+            equipmentId: 'polea',
+            position: 0,
+            blocks: [],
+          },
+        ],
       })
       .expect(200);
 
@@ -172,8 +193,11 @@ describe('Publications (e2e)', () => {
     expect(
       stored.routines[0].items
         .sort((a, b) => a.position - b.position)
-        .map((i) => i.exerciseId),
-    ).toEqual([exerciseIds[0], exerciseIds[1]]);
+        .map((i) => [i.exerciseId, i.equipmentId]),
+    ).toEqual([
+      [exerciseIds[0], 'barra'],
+      [exerciseIds[1], null],
+    ]);
 
     const scratch = (
       await author
@@ -206,6 +230,9 @@ describe('Publications (e2e)', () => {
       [0, `E2E pub B ${stamp}`],
       [1, `E2E pub A renamed ${stamp}`],
     ]);
+    expect(
+      program.routines.map((r) => r.items.map((i) => i.equipmentId)),
+    ).toEqual([[null], ['polea']]);
   });
 
   it('rejects a slug already taken by the same kind', async () => {

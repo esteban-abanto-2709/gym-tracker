@@ -5,6 +5,7 @@ import {
   Compass,
   Flame,
   Languages,
+  ListChecks,
   Ruler,
   Share,
   Video,
@@ -18,6 +19,10 @@ export interface NewsItem {
 }
 
 export const NEWS: NewsItem[] = [
+  {
+    id: "training-one-screen",
+    Icon: ListChecks,
+  },
   {
     id: "weight-while-training",
     Icon: Weight,

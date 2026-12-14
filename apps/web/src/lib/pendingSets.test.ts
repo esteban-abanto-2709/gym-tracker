@@ -1,7 +1,11 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { ApiError, api } from "@/lib/api";
 import { getQueryClient } from "@/lib/query";
-import { activeProgramQuery, sessionsQuery } from "@/lib/queries";
+import {
+  activeProgramQuery,
+  exerciseSheetQuery,
+  sessionsQuery,
+} from "@/lib/queries";
 import {
   type PendingSet,
   addPendingSets,
@@ -10,12 +14,14 @@ import {
   flushPendingSets,
   readPendingSets,
   readRejectedSets,
+  removePendingSet,
+  savePendingSet,
   setPendingOwner,
 } from "@/lib/pendingSets";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
-  api: { post: vi.fn() },
+  api: { post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
 
 const pending = (clientId: string): PendingSet => ({
@@ -175,18 +181,49 @@ describe("pendingSets", () => {
     expect(readRejectedSets()).toHaveLength(1);
   });
 
-  it("stops at a set the server could not process", async () => {
+  it("keeps a set the server could not process and sends the rest", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(api.post)
-      .mockResolvedValueOnce(undefined)
+      .mockResolvedValue(undefined)
       .mockRejectedValueOnce(new ApiError("boom", 500));
     addPendingSets([pending("a"), pending("b"), pending("c")]);
 
-    expect(await flushPendingSets()).toBe(2);
+    expect(await flushPendingSets()).toBe(1);
 
-    expect(queued()).toEqual(["b", "c"]);
+    expect(sent()).toEqual(["a", "b", "c"]);
+    expect(queued()).toEqual(["a"]);
     expect(readRejectedSets()).toEqual([]);
+
+    expect(await flushPendingSets()).toBe(0);
+    expect(sent()).toEqual(["a", "b", "c", "a"]);
+    expect(queued()).toEqual([]);
   });
+
+  it("tries each set once and keeps the order when all of them fail", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (let i = 0; i < 3; i++)
+      vi.mocked(api.post).mockRejectedValueOnce(new ApiError("boom", 500));
+    addPendingSets([pending("a"), pending("b"), pending("c")]);
+
+    expect(await flushPendingSets()).toBe(3);
+
+    expect(sent()).toEqual(["a", "b", "c"]);
+    expect(queued()).toEqual(["a", "b", "c"]);
+  });
+
+  it.each([502, 503, 504])(
+    "stops when the server is not available (%i)",
+    async (status) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(api.post).mockRejectedValueOnce(new ApiError("down", status));
+      addPendingSets([pending("a"), pending("b")]);
+
+      expect(await flushPendingSets()).toBe(2);
+
+      expect(sent()).toEqual(["a"]);
+      expect(queued()).toEqual(["a", "b"]);
+    },
+  );
 
   it.each([401, 408, 429])(
     "retries later on status %i instead of setting the set aside",
@@ -212,6 +249,151 @@ describe("pendingSets", () => {
 
     expect(readRejectedSets()).toEqual([]);
     expect(localStorage.getItem("gymtrack-rejected-sets")).toBeNull();
+  });
+});
+
+describe("pendingSets edits and undos", () => {
+  const withWeight = (clientId: string, weight: number): PendingSet => {
+    const set = pending(clientId);
+    return { ...set, body: { ...set.body, weight } };
+  };
+  const url = (clientId: string) => `/workouts/client/${clientId}`;
+  const weightSent = () =>
+    vi
+      .mocked(api.put)
+      .mock.calls.map(([path, body]) => [
+        path,
+        (body as PendingSet["body"]).weight,
+      ]);
+
+  const reject = async (clientId: string) => {
+    vi.mocked(api.post).mockRejectedValueOnce(new ApiError("bad", 400));
+    addPendingSets([pending(clientId)]);
+    await flushPendingSets();
+    expect(readRejectedSets()).toHaveLength(1);
+  };
+
+  it("sends only the final weight of a set logged, undone and logged again offline", async () => {
+    addPendingSets([pending("a"), pending("b")]);
+    removePendingSet(pending("a"));
+    savePendingSet(withWeight("a", 65));
+    expect(queued()).toEqual(["a", "b"]);
+
+    expect(await flushPendingSets()).toBe(0);
+
+    expect(weightSent()).toEqual([[url("a"), 65]]);
+    expect(sent()).toEqual(["b"]);
+    expect(api.delete).not.toHaveBeenCalled();
+  });
+
+  it("sends the fix of a set whose first request is still in flight", async () => {
+    const answer = deferred();
+    vi.mocked(api.post).mockReturnValueOnce(answer.promise);
+    addPendingSets([pending("a")]);
+
+    const flush = flushPendingSets();
+    savePendingSet(withWeight("a", 65));
+    answer.resolve(undefined);
+
+    expect(await flush).toBe(0);
+    expect(sent()).toEqual(["a"]);
+    expect(weightSent()).toEqual([[url("a"), 65]]);
+    expect(queued()).toEqual([]);
+  });
+
+  it("deletes a set undone while its first request is in flight", async () => {
+    const answer = deferred();
+    vi.mocked(api.post).mockReturnValueOnce(answer.promise);
+    addPendingSets([pending("a")]);
+
+    const flush = flushPendingSets();
+    removePendingSet(pending("a"));
+    expect(api.delete).not.toHaveBeenCalled();
+    answer.resolve(undefined);
+
+    expect(await flush).toBe(0);
+    expect(api.delete).toHaveBeenCalledExactlyOnceWith(url("a"));
+    expect(queued()).toEqual([]);
+  });
+
+  it("does not set a set aside when the rejection arrives after its fix", async () => {
+    const answer = deferred();
+    vi.mocked(api.post).mockReturnValueOnce(answer.promise);
+    addPendingSets([pending("a")]);
+
+    const flush = flushPendingSets();
+    savePendingSet(withWeight("a", 65));
+    answer.reject(new ApiError("bad", 400));
+
+    expect(await flush).toBe(0);
+    expect(weightSent()).toEqual([[url("a"), 65]]);
+    expect(readRejectedSets()).toEqual([]);
+  });
+
+  it("sends the fix of a set whose request in flight ends in a server error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const answer = deferred();
+    vi.mocked(api.post).mockReturnValueOnce(answer.promise);
+    addPendingSets([pending("a"), pending("b")]);
+
+    const flush = flushPendingSets();
+    savePendingSet(withWeight("a", 65));
+    answer.reject(new ApiError("boom", 500));
+
+    expect(await flush).toBe(0);
+    expect(weightSent()).toEqual([[url("a"), 65]]);
+    expect(sent()).toEqual(["a", "b"]);
+    expect(queued()).toEqual([]);
+  });
+
+  it("sends a rejected set again once it is fixed", async () => {
+    await reject("a");
+
+    savePendingSet(withWeight("a", 65));
+    expect(readRejectedSets()).toEqual([]);
+
+    expect(await flushPendingSets()).toBe(0);
+    expect(weightSent()).toEqual([[url("a"), 65]]);
+  });
+
+  it("drops the notice of a rejected set once it is undone", async () => {
+    await reject("a");
+
+    removePendingSet(pending("a"));
+
+    expect(readRejectedSets()).toEqual([]);
+    expect(queued()).toEqual(["a"]);
+  });
+
+  it("sends an entry queued by an older version with POST", async () => {
+    localStorage.setItem(
+      "gymtrack-pending-sets",
+      JSON.stringify([pending("old")]),
+    );
+
+    expect(await flushPendingSets()).toBe(0);
+
+    expect(sent()).toEqual(["old"]);
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it("keeps the order when the network drops between two actions", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(api.delete).mockRejectedValueOnce(new Error("offline"));
+    savePendingSet(pending("a"));
+    removePendingSet(pending("b"));
+    savePendingSet(pending("c"));
+
+    expect(await flushPendingSets()).toBe(2);
+    expect(weightSent()).toEqual([[url("a"), 60]]);
+    expect(queued()).toEqual(["b", "c"]);
+
+    expect(await flushPendingSets()).toBe(0);
+    expect(api.delete).toHaveBeenCalledTimes(2);
+    expect(weightSent()).toEqual([
+      [url("a"), 60],
+      [url("c"), 60],
+    ]);
   });
 });
 
@@ -271,7 +453,7 @@ describe("pendingSets per account", () => {
     expect(queued()).toEqual(["a"]);
   });
 
-  it("marks today's routine and the history stale once a set reaches the API", async () => {
+  it("marks today's routine, the history and the sheets stale once a set reaches the API", async () => {
     const client = getQueryClient();
     client.setQueryData(activeProgramQuery.queryKey, {
       program: null,
@@ -282,9 +464,17 @@ describe("pendingSets per account", () => {
       pageParams: [],
     });
     vi.mocked(api.post).mockResolvedValue({});
+    const sheetKey = exerciseSheetQuery("ex-1", null).queryKey;
+    client.setQueryData(sheetKey, {
+      exerciseId: "ex-1",
+      equipmentId: null,
+      byEquipment: [],
+    });
     addPendingSets([pending("c-today")]);
 
     await flushPendingSets();
+
+    expect(client.getQueryState(sheetKey)?.isInvalidated).toBe(true);
 
     expect(
       client.getQueryState(activeProgramQuery.queryKey)?.isInvalidated,

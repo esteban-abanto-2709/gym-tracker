@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { useRoutines } from "@/hooks/useRoutines";
 import { usePrograms } from "@/hooks/usePrograms";
 import { routes } from "@/lib/routes";
 import type { Routine } from "@/lib/types";
-import { readActiveSession, startSession } from "@/lib/activeSession";
 import { PageShell } from "@/components/layout/PageShell";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -29,11 +27,6 @@ import { surfaceClass } from "@/components/base/surface";
 
 export default function RoutinesPage() {
   const t = useTranslations();
-  const router = useRouter();
-
-  useEffect(() => {
-    router.prefetch(routes.train());
-  }, [router]);
   const {
     routines,
     loading: loadingRoutines,
@@ -78,28 +71,9 @@ export default function RoutinesPage() {
         routine={routine}
         index={index}
         isNext={routine.id === nextRoutineId}
-        onStart={handleStart}
         onDelete={setDeletingRoutine}
       />
     ));
-
-  const handleStart = (routine: Routine) => {
-    const active = readActiveSession();
-    if (
-      active &&
-      active.routineId !== routine.id &&
-      !window.confirm(
-        t("routines.replaceActive", {
-          active: active.routineName,
-          routine: routine.name,
-        }),
-      )
-    ) {
-      return;
-    }
-    startSession(routine);
-    router.push(routes.train());
-  };
 
   return (
     <PageShell variant="history">

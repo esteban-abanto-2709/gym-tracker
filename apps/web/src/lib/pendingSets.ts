@@ -1,7 +1,11 @@
 import { ApiError, api } from "@/lib/api";
 import { routes } from "@/lib/routes";
 import { getQueryClient } from "@/lib/query";
-import { activeProgramQuery, sessionsQuery } from "@/lib/queries";
+import {
+  activeProgramQuery,
+  exerciseSheetsKey,
+  sessionsQuery,
+} from "@/lib/queries";
 import type { SetType } from "@/lib/types";
 
 const KEY = "gymtrack-pending-sets";
@@ -14,6 +18,7 @@ const key = (base = KEY) => (owner ? `${base}:${owner}` : base);
 export interface PendingSet {
   clientId: string;
   label: string;
+  action?: "save" | "remove";
   body: {
     exerciseId: string;
     routineId: string | null;
@@ -100,30 +105,65 @@ export function addPendingSets(sets: PendingSet[]): void {
   writePendingSets([...readPendingSets(), ...sets]);
 }
 
+function queueLatest(set: PendingSet): void {
+  const others = (s: PendingSet) => s.clientId !== set.clientId;
+  const sets = readPendingSets();
+  const at = sets.findIndex((s) => !others(s));
+  const next = sets.filter(others);
+  next.splice(at < 0 ? next.length : at, 0, set);
+  writePendingSets(next);
+  writeRejectedSets(readRejectedSets().filter(others));
+}
+
+export function savePendingSet(set: PendingSet): void {
+  queueLatest({ ...set, action: "save" });
+}
+
+export function removePendingSet(set: PendingSet): void {
+  queueLatest({ ...set, action: "remove" });
+}
+
 export function discardPendingSets(): void {
   writePendingSets([]);
 }
 
+function send({ clientId, body, action }: PendingSet): Promise<unknown> {
+  const { create, byClientId } = routes.api.workouts;
+  if (action === "save") return api.put(byClientId(clientId), body);
+  if (action === "remove") return api.delete(byClientId(clientId));
+  return api.post(create(), { ...body, clientId });
+}
+
+const isSame = (a: PendingSet) => {
+  const json = JSON.stringify(a);
+  return (b: PendingSet) => JSON.stringify(b) === json;
+};
+
 async function drain(): Promise<number> {
   let sent = 0;
+  const failed = new Set<string>();
+  const next = () =>
+    readPendingSets().find((s) => !failed.has(JSON.stringify(s)));
   try {
-    for (let set = readPendingSets()[0]; set; set = readPendingSets()[0]) {
+    for (let set = next(); set; set = next()) {
+      const isSent = isSame(set);
       try {
-        await api.post(routes.api.workouts.create(), {
-          ...set.body,
-          clientId: set.clientId,
-        });
+        await send(set);
         sent++;
       } catch (e) {
+        if (e instanceof ApiError && e.status === 500) {
+          console.error("Error sending a pending set:", e);
+          failed.add(JSON.stringify(set));
+          continue;
+        }
         if (!isRejection(e)) throw e;
-        writeRejectedSets([
-          ...readRejectedSets(),
-          { ...set, reason: e.message, status: e.status },
-        ]);
+        if (readPendingSets().some(isSent))
+          writeRejectedSets([
+            ...readRejectedSets(),
+            { ...set, reason: e.message, status: e.status },
+          ]);
       }
-      writePendingSets(
-        readPendingSets().filter((s) => s.clientId !== set.clientId),
-      );
+      writePendingSets(readPendingSets().filter((s) => !isSent(s)));
     }
   } catch (e) {
     console.error("Error sending pending sets:", e);
@@ -132,6 +172,7 @@ async function drain(): Promise<number> {
     const client = getQueryClient();
     client.invalidateQueries({ queryKey: activeProgramQuery.queryKey });
     client.invalidateQueries({ queryKey: sessionsQuery.queryKey });
+    client.invalidateQueries({ queryKey: exerciseSheetsKey });
   }
   return readPendingSets().length;
 }

@@ -117,6 +117,7 @@ export function useWorkoutHistory() {
           reps: exercise.reps?.toString() ?? "",
           durationSec: exercise.durationSec?.toString() ?? "",
           measure: setMeasure(exercise),
+          equipmentId: exercise.equipmentId,
         }),
       );
       router.push("/log?repeat=true");

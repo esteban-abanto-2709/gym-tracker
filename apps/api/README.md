@@ -31,18 +31,24 @@ For a local Postgres without installing anything:
 
 ## Environment variables
 
-| Variable           | Required         | Purpose                                               |
-| ------------------ | ---------------- | ----------------------------------------------------- |
-| `DATABASE_URL`     | Yes              | Runtime connection (used by the `PrismaService` pool) |
-| `DIRECT_URL`       | Yes              | Migration connection (read by `prisma.config.ts`)     |
-| `JWT_SECRET`       | Yes              | Signs the session tokens                              |
-| `FRONTEND_URL`     | Yes              | Origin allowed by CORS                                |
-| `GOOGLE_CLIENT_ID` | Only with Google | Expected audience when verifying the Google ID token  |
-| `PORT`             | No               | HTTP port (defaults to `4000`)                        |
-| `NODE_ENV`         | No               | In `production` the session cookie is marked `secure` |
+| Variable                | Required         | Purpose                                                  |
+| ----------------------- | ---------------- | -------------------------------------------------------- |
+| `DATABASE_URL`          | Yes              | Runtime connection (used by the `PrismaService` pool)    |
+| `DIRECT_URL`            | Yes              | Migration connection (read by `prisma.config.ts`)        |
+| `JWT_SECRET`            | Yes              | Signs the session tokens                                 |
+| `FRONTEND_URL`          | Yes              | Origin allowed by CORS                                   |
+| `GOOGLE_CLIENT_ID`      | Only with Google | Expected audience when verifying the Google ID token     |
+| `PORT`                  | No               | HTTP port (defaults to `4000`)                           |
+| `RATE_LIMIT_PER_MINUTE` | No               | Calls per minute on a limited endpoint (defaults to `5`) |
+| `NODE_ENV`              | No               | In `production` the session cookie is marked `secure`    |
 
 `DATABASE_URL` and `DIRECT_URL` can point to the same database; Prisma asks
 for them separately to support a pooler in front.
+
+`RATE_LIMIT_PER_MINUTE` counts each client separately on sign-up, login, password
+change, account deletion, publishing and copying. A value that isn't a positive
+integer falls back to `5`. Only the development compose raises it, for the web
+end-to-end tests.
 
 ## Commands
 
@@ -147,11 +153,14 @@ Controllers hold no logic: they validate with DTOs and delegate to the service.
 | GET         | `/sessions/:id`                            | A session with its sets                                                                                                                       |
 | PATCH       | `/workouts/:id`                            | Edits a set                                                                                                                                   |
 | DELETE      | `/workouts/:id`                            | Deletes a set                                                                                                                                 |
-| GET         | `/workouts/recommendation`                 | Last set, to prefill the form (see below)                                                                                                     |
+| PUT         | `/workouts/client/:clientId`               | Saves a set by its `clientId`, same body as `POST`: creates it, or replaces its values if it exists                                           |
+| DELETE      | `/workouts/client/:clientId`               | Deletes a set by its `clientId`; also answers `{ ok: true }` if it no longer exists                                                           |
 | GET         | `/workouts/progress`                       | Streak and history of an exercise (see below)                                                                                                 |
+| GET         | `/workouts/sheet`                          | Training sheet of an exercise (see below)                                                                                                     |
 | GET         | `/routines`                                | The user's routines                                                                                                                           |
 | POST        | `/routines`                                | Creates a routine                                                                                                                             |
 | GET         | `/routines/:id`                            | A routine with its items                                                                                                                      |
+| GET         | `/routines/:id/sheet`                      | Training sheet of every exercise of a routine (see below)                                                                                     |
 | PATCH       | `/routines/:id`                            | Edits name, items and blocks                                                                                                                  |
 | DELETE      | `/routines/:id`                            | Deletes a routine                                                                                                                             |
 | GET         | `/programs`                                | The user's programs                                                                                                                           |
@@ -198,6 +207,8 @@ isn't obvious at a glance:
   `weight_reps`, `reps`, `time`, `warmup` and `ramp`. In the database it's free
   JSON; its shape is guaranteed by `modules/routines/blocks.ts` and
   `dto/routine-block.dto.ts`.
+- **`RoutineItem.equipmentId`** is optional: publishing or copying keeps it, an
+  edit that leaves it out keeps the stored one and an explicit `null` clears it.
 - **`Program`** groups routines in order (`programPosition`). The user has an
   `activeProgram`; today's routine is derived from the last logged set.
   `copiedFromId` only exists on copies made with the Explore that predates
@@ -220,16 +231,6 @@ isn't obvious at a glance:
 - **`User.newsOpened` / `newsSeen`** store which in-app news each user opened
   or saw.
 
-## Last set
-
-`GET /workouts/recommendation?exerciseId=&equipmentId=&setType=&step=`
-
-- Returns the last set of the **same exercise, equipment and `setType`** (weight
-  isn't comparable between a machine and a dumbbell) to prefill the form. It
-  doesn't suggest weights.
-- With `setType=RAMP` and `step` it also returns `workingWeight`, from which the
-  client computes each step's weight.
-
 ## Exercise streak and history
 
 `GET /workouts/progress?exerciseId=&routineId=&tz=`
@@ -251,6 +252,27 @@ isn't obvious at a glance:
 - `sessions` returns the sessions of the last 300 working sets, including
   free-day ones, with their equipment. The client paginates them. The logic
   lives in `modules/workouts/streak.ts`.
+
+## Training sheet
+
+`GET /routines/:id/sheet?tz=&sessionId=` ·
+`GET /workouts/sheet?exerciseId=&tz=&sessionId=`
+
+- Everything needed to train in one request: for each exercise, `byEquipment`
+  holds its last time set by set, its streak and its recent history (8 sessions
+  at most), the most recently used equipment first. It reads the last 300 sets
+  of each exercise.
+- **Last time** (`last`) includes warmup and ramp. It's the most recent session
+  of the same routine with a working set; if there is none, the most recent of
+  any routine or free day; if there is none either, the most recent one.
+- **Streak and suggestion** follow the rules above, with the sessions of that
+  equipment and every routine. The target comes from the blocks of each routine
+  item; a loose exercise has no target, so both are `null`.
+- `equipmentId` is the one set in the routine or, without it, the one of the
+  latest set.
+- `sessionId` is the id the client gave to the session in progress: its sets are
+  left out.
+- The logic lives in `modules/workouts/training-sheet.ts`.
 
 ## Docker
 

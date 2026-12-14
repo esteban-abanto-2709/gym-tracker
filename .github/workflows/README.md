@@ -1,10 +1,12 @@
 # Workflows
 
-Two files, one per responsibility: **CI verifies**, **CD publishes**.
+Three files, one per responsibility: **CI verifies**, **Full e2e** runs whole
+journeys in a browser, **CD publishes**.
 
 | File | Triggered by | What it does |
 |---|---|---|
 | `ci.yml` | every pull request to `dev` or `main`, every push to `dev`, or when another workflow calls it | lint, unit tests and build of `api` and `web` |
+| `e2e.yml` | every push to `dev`, every pull request to `main`, or by hand from the Actions tab | starts web, API and database with Docker and runs the Playwright suite of `apps/web/e2e` (about 9 minutes) |
 | `cd.yml` | every push to `main` | calls `ci.yml` and, if it passes, publishes the images and deploys |
 
 ```
@@ -17,7 +19,7 @@ push to main ──▶ cd.yml
                       └─▶ prod server: git pull + scripts/update.sh
 ```
 
-## Why two files
+## Why CI and CD are separate
 
 The usual setup is a single `ci.yml` that does everything. Here they're split
 because they're different things: verifying a proposal isn't the same as
@@ -32,6 +34,18 @@ anything.
 - **What's published is exactly what was verified:** `cd.yml`'s CI tests the
   commit it's about to build, not the pull request's (another change could have
   landed on `main` in between).
+
+## Full e2e
+
+- **It doesn't run on pull requests to `dev`:** it takes too long to hold them
+  back. It runs right after something lands there, so a break shows up the same
+  day, and again on the pull request that publishes to `main`.
+- **It has no path filters on purpose:** a required check that never starts
+  leaves the pull request blocked.
+- **When it fails**, the run keeps the Playwright report and traces for 7 days in
+  the `playwright` artifact, and prints the `api` and `web` logs.
+- **Sign-ups:** the development compose raises the API's limit per minute, so
+  the suite never runs into it.
 
 ## Images
 
@@ -88,3 +102,6 @@ written in the file.
   halfway.
 - `ci.yml` cancels the previous run on the same branch: on a pull request only
   the last commit matters.
+- `e2e.yml` cancels the previous run only on pull requests. On `dev` a run in
+  progress always finishes; if several pushes arrive meanwhile, only the last one
+  waits its turn.

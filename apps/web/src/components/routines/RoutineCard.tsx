@@ -11,7 +11,6 @@ interface RoutineCardProps {
   routine: Routine;
   index: number;
   isNext?: boolean;
-  onStart: (routine: Routine) => void;
   onDelete: (routine: Routine) => void;
 }
 
@@ -19,7 +18,6 @@ export function RoutineCard({
   routine,
   index,
   isNext = false,
-  onStart,
   onDelete,
 }: RoutineCardProps) {
   const t = useTranslations("routines");
@@ -56,16 +54,20 @@ export function RoutineCard({
         </Link>
 
         <div className="flex items-center gap-2 shrink-0">
-          <Button
-            size="icon"
-            onClick={() => onStart(routine)}
-            disabled={count === 0}
-            className="shadow-md hover:scale-105 disabled:opacity-40 disabled:hover:scale-100"
-            title={t("start")}
-            aria-label={t("start")}
-          >
-            <Play className="w-4 h-4" strokeWidth={3} />
-          </Button>
+          {count > 0 && (
+            <Link
+              href={routes.workout(routine.id)}
+              prefetch
+              className={cn(
+                buttonVariants({ size: "icon" }),
+                "shadow-md hover:scale-105",
+              )}
+              title={t("start")}
+              aria-label={t("start")}
+            >
+              <Play className="w-4 h-4" strokeWidth={3} />
+            </Link>
+          )}
           <Link
             href={routes.routineEdit(routine.id)}
             className={buttonVariants({ variant: "muted", size: "icon" })}

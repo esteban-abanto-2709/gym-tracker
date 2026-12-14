@@ -3,6 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { RoutinesService } from './routines.service';
 import { CreateRoutineDto } from './dto/create-routine.dto';
 import { PrismaService } from '@/providers/prisma/prisma.service';
+import { WorkoutsService } from '../workouts/workouts.service';
 
 const EXERCISE_ID = '6f1c1a4e-2b5d-4c8e-9a7b-3d2e1f0a9b8c';
 
@@ -10,13 +11,22 @@ type RoutineCreateArgs = {
   data: { items: { create: { blocks: unknown }[] } };
 };
 
+const exercise = {
+  count: ({ where }: { where: { id: { in: string[] } } }) =>
+    Promise.resolve(where.id.in.length),
+};
+
 const storedBlocks = async (blocks: unknown[]) => {
   const create = jest
     .fn<Promise<object>, [RoutineCreateArgs]>()
     .mockResolvedValue({});
-  const service = new RoutinesService({
-    routine: { create },
-  } as unknown as PrismaService);
+  const service = new RoutinesService(
+    {
+      routine: { create },
+      exercise,
+    } as unknown as PrismaService,
+    {} as WorkoutsService,
+  );
   await service.create('u1', {
     name: 'Upper A',
     items: [{ exerciseId: EXERCISE_ID, position: 0, blocks }],
@@ -75,6 +85,107 @@ describe('RoutinesService blocks', () => {
     ).toEqual([
       { kind: 'warmup', sets: 2, reps: 12 },
       { kind: 'weight_reps', sets: 3, reps: 8, repsMax: null },
+    ]);
+  });
+});
+
+describe('RoutinesService equipment', () => {
+  const OTHER_ID = '7a2d2b5f-3c6e-4d9f-8b8c-4e3f2a1b0c9d';
+
+  type Item = {
+    exerciseId: string;
+    position: number;
+    equipmentId?: string | null;
+  };
+  type CreateManyArgs = { data: Item[] };
+
+  const savedEquipment = async (
+    stored: { exerciseId: string; equipmentId: string | null }[],
+    items: Item[],
+  ) => {
+    const createMany = jest
+      .fn<Promise<object>, [CreateManyArgs]>()
+      .mockResolvedValue({});
+    const tx = {
+      routineItem: {
+        findMany: jest.fn().mockResolvedValue(stored),
+        deleteMany: jest.fn().mockResolvedValue({}),
+        createMany,
+      },
+      routine: { update: jest.fn().mockResolvedValue({}) },
+    };
+    const service = new RoutinesService(
+      {
+        routine: { findFirst: jest.fn().mockResolvedValue({ id: 'r1' }) },
+        equipment: { count: jest.fn().mockResolvedValue(1) },
+        exercise,
+        $transaction: (run: (client: typeof tx) => unknown) => run(tx),
+      } as unknown as PrismaService,
+      {} as WorkoutsService,
+    );
+    await service.update('r1', 'u1', {
+      items: items.map((item) => ({ ...item, blocks: [] })),
+    });
+    return createMany.mock.calls[0][0].data.map((item) => [
+      item.exerciseId,
+      item.position,
+      item.equipmentId,
+    ]);
+  };
+
+  it('keeps the stored equipment when the property is missing', async () => {
+    expect(
+      await savedEquipment(
+        [{ exerciseId: EXERCISE_ID, equipmentId: 'barra' }],
+        [
+          { exerciseId: OTHER_ID, position: 0 },
+          { exerciseId: EXERCISE_ID, position: 1 },
+        ],
+      ),
+    ).toEqual([
+      [OTHER_ID, 0, null],
+      [EXERCISE_ID, 1, 'barra'],
+    ]);
+  });
+
+  it('clears the equipment with null and replaces it with another id', async () => {
+    expect(
+      await savedEquipment(
+        [
+          { exerciseId: EXERCISE_ID, equipmentId: 'barra' },
+          { exerciseId: OTHER_ID, equipmentId: 'barra' },
+        ],
+        [
+          { exerciseId: EXERCISE_ID, position: 0, equipmentId: null },
+          { exerciseId: OTHER_ID, position: 1, equipmentId: 'polea' },
+        ],
+      ),
+    ).toEqual([
+      [EXERCISE_ID, 0, null],
+      [OTHER_ID, 1, 'polea'],
+    ]);
+  });
+
+  it('matches a repeated exercise by order of position', async () => {
+    expect(
+      await savedEquipment(
+        [
+          { exerciseId: EXERCISE_ID, equipmentId: 'barra' },
+          { exerciseId: EXERCISE_ID, equipmentId: 'mancuerna' },
+          { exerciseId: EXERCISE_ID, equipmentId: 'polea' },
+        ],
+        [
+          { exerciseId: EXERCISE_ID, position: 2 },
+          { exerciseId: EXERCISE_ID, position: 0 },
+          { exerciseId: EXERCISE_ID, position: 1, equipmentId: null },
+          { exerciseId: EXERCISE_ID, position: 3 },
+        ],
+      ),
+    ).toEqual([
+      [EXERCISE_ID, 0, 'barra'],
+      [EXERCISE_ID, 1, null],
+      [EXERCISE_ID, 2, 'polea'],
+      [EXERCISE_ID, 3, null],
     ]);
   });
 });

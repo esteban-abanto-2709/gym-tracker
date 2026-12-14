@@ -4,6 +4,7 @@ import { PrismaService } from '../../providers/prisma/prisma.service';
 import { CreateExerciseDto } from './dto/create-exercise.dto';
 import { slugify } from '../../common/slugify';
 import { pickName, toSearchName } from '../../common/locale';
+import { withUniqueName } from '../../common/unique-name';
 
 @Injectable()
 export class ExercisesService {
@@ -28,17 +29,21 @@ export class ExercisesService {
       return existing;
     }
 
-    return this.prisma.exercise.create({
-      data: {
-        slug,
-        primaryMuscles,
-        secondaryMuscles,
-        mechanic,
-        createdById: userId,
-        names: { create: { locale, name, searchName } },
-      },
-      include: { names: true },
-    });
+    return withUniqueName(
+      () =>
+        this.prisma.exercise.create({
+          data: {
+            slug,
+            primaryMuscles,
+            secondaryMuscles,
+            mechanic,
+            createdById: userId,
+            names: { create: { locale, name, searchName } },
+          },
+          include: { names: true },
+        }),
+      'Exercise already exists',
+    );
   }
 
   async findAll(locale: Locale) {

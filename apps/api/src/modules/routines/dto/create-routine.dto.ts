@@ -4,6 +4,7 @@ import {
   IsArray,
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
   IsUUID,
   Min,
@@ -15,6 +16,10 @@ import type { BlockInput } from '../blocks';
 export class RoutineItemDto {
   @IsUUID()
   exerciseId: string;
+
+  @IsOptional()
+  @IsString()
+  equipmentId?: string | null;
 
   @IsInt()
   @Min(0)

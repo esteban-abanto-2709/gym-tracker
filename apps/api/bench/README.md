@@ -1,9 +1,10 @@
 # Sets benchmark
 
-Measures two queries that grew with the user's sets: the last set
-(`GET /workouts/recommendation`), which runs every time a set form opens, and
-the history, which runs when entering that screen. The history was
-`GET /workouts/days` until RM-134 and is now `GET /sessions`. The benchmark
+Measures two queries that grew with the user's sets: the training
+sheet of an exercise (`GET /workouts/sheet`), which runs when picking one, and
+the history, which runs when entering that screen. The results below are older:
+they measured the last set with `GET /workouts/recommendation`, removed since,
+and the history was `GET /workouts/days` until RM-134. The benchmark
 requests both equally, so the history weighs much more than in real use. Dev
 only.
 

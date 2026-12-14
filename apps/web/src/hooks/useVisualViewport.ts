@@ -1,4 +1,9 @@
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useMemo,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 
 interface VisualViewportState {
   height: number;
@@ -38,4 +43,13 @@ export function useVisualViewport(active: boolean): VisualViewportState | null {
     const [height, offsetTop] = raw.split("|").map(Number);
     return { height, offsetTop };
   }, [raw]);
+}
+
+export function useAboveKeyboard(): CSSProperties | undefined {
+  const viewport = useVisualViewport(true);
+  if (!viewport) return undefined;
+  const keyboard = window.innerHeight - viewport.height - viewport.offsetTop;
+  return keyboard > 0
+    ? { bottom: `${keyboard}px`, maxHeight: `${viewport.height - 16}px` }
+    : undefined;
 }

@@ -6,10 +6,12 @@ import {
   Delete,
   Body,
   Param,
+  Query,
 } from '@nestjs/common';
 import { RoutinesService } from './routines.service';
 import { CreateRoutineDto } from './dto/create-routine.dto';
 import { UpdateRoutineDto } from './dto/update-routine.dto';
+import { TrainingSheetDto } from '../workouts/dto/training-sheet.dto';
 import {
   CurrentUser,
   type AuthUser,
@@ -35,6 +37,15 @@ export class RoutinesController {
   @Get(':id')
   async findOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.routinesService.findOne(id, user.id);
+  }
+
+  @Get(':id/sheet')
+  async getSheet(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Query() { tz, sessionId }: TrainingSheetDto,
+  ) {
+    return this.routinesService.getSheet(id, user.id, tz, sessionId);
   }
 
   @Patch(':id')

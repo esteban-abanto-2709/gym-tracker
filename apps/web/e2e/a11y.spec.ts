@@ -33,6 +33,17 @@ async function signUp(page: Page) {
       },
     })
   ).json();
+  for (let set = 0; set < 2; set++) {
+    const logged = await page.request.post("/api/workouts", {
+      data: {
+        exerciseId: catalog[0].id,
+        routineId: routine.id,
+        weight: 40,
+        reps: 8,
+      },
+    });
+    expect(logged.ok()).toBeTruthy();
+  }
   const program: { id: string } = await (
     await page.request.post("/api/programs", {
       data: { name: `E2E ${id}`, routineIds: [routine.id] },
@@ -126,20 +137,56 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("training is accessible", async ({ page }) => {
       await signIn(page);
       await page.goto("/routines");
-      await page.getByRole("button", { name: "Empezar Rutina" }).click();
-      await expect(page).toHaveURL(/\/train/);
+      await page.getByRole("link", { name: "Empezar rutina" }).click();
+      await expect(page).toHaveURL(`/workout/${account.routine.id}`);
+      await expect(
+        page.getByRole("button", { name: /^Marcar / }).first(),
+      ).toBeVisible();
       await expectAccessible(page);
+
+      await openSheet(page, page.getByRole("button", { name: /^Racha 1/ }));
+
+      const rows = page.getByRole("button", { name: /^Marcar / });
+      await rows.nth(0).click();
+      await expect(rows.nth(0)).toHaveAttribute("aria-pressed", "true");
+      await page
+        .getByRole("button", { name: /^Saltar, .*Serie 2$/ })
+        .first()
+        .press("Enter");
+      await expect(page.getByText("saltada")).toBeVisible();
+
+      const options = page.getByRole("button", { name: /^Opciones, / });
+      await options.nth(0).click();
       await openSheet(
         page,
-        page.getByRole("button", { name: "Mapa de la sesión" }),
+        page.getByRole("menuitem", { name: "Cambiar equipo" }),
       );
+      const add = page.getByRole("button", { name: "Agregar ejercicio" });
+      await openSheet(page, add);
+      await add.click();
+      await page.getByRole("listitem").getByRole("button").first().click();
+      await expect(page.getByText("Agregado hoy")).toBeVisible();
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await options.nth(3).click();
+      await page.getByRole("menuitem", { name: "Quitar" }).focus();
+      await expectAccessible(page, "[role=menu]");
+      await page.getByRole("menuitem", { name: "Quitar" }).click();
+      await expect(page.getByText("Agregado hoy")).toBeHidden();
 
-      await page.locator('input[inputmode="decimal"]').fill("40");
-      await page.getByRole("button", { name: "Registrar serie" }).click();
-      await expect(
-        page.getByRole("status").filter({ hasText: "Serie" }),
-      ).toBeHidden();
+      await options.nth(1).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await page.screenshot({
+        path: `e2e-screenshots/workout/menu-${colorScheme}.png`,
+      });
+      await expectAccessible(page, "[role=menu]");
+      await page.getByRole("menuitem", { name: "Saltar hoy" }).click();
+      await expect(page.getByText("Saltado hoy")).toBeVisible();
       await expectAccessible(page);
+
+      await openSheet(
+        page,
+        page.getByRole("button", { name: "Terminar", exact: true }),
+      );
 
       await visit(page, "/history");
       await openSheet(

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, SetType } from '@prisma/client';
 import { PrismaService } from '@/providers/prisma/prisma.service';
 import { CreateWorkoutDto } from './dto/create-workout.dto';
@@ -7,25 +11,16 @@ import { FALLBACK_TIMEZONE, isValidTimeZone } from '@/common/timezone.util';
 import { continuesSession, setTime } from './session-rules';
 import { normalizeBlock, type BlockInput } from '../routines/blocks';
 import { computeStreak, groupSessions, type StreakTarget } from './streak';
+import { sheetByEquipment, type TrainingSheet } from './training-sheet';
 
 const PROGRESS_HISTORY_SETS = 300;
+const SHEET_HISTORY_SETS = 300;
 
 export const WORKOUT_INCLUDE = {
   exercise: { include: { names: true } },
   equipment: true,
   routine: { select: { name: true } },
 } as const;
-
-type SetMeasure = 'weight_reps' | 'reps' | 'time';
-
-function measureOf(set: {
-  weight: number | null;
-  durationSec: number | null;
-}): SetMeasure {
-  if (set.durationSec != null) return 'time';
-  if (set.weight == null) return 'reps';
-  return 'weight_reps';
-}
 
 function targetOf(blocks: unknown): StreakTarget | null {
   if (!Array.isArray(blocks)) return null;
@@ -34,6 +29,17 @@ function targetOf(blocks: unknown): StreakTarget | null {
     .find((b) => b.kind === 'weight_reps');
   if (!block || block.kind !== 'weight_reps' || block.reps == null) return null;
   return { sets: block.sets ?? 1, reps: block.reps, repsMax: block.repsMax };
+}
+
+function setValues(dto: CreateWorkoutDto) {
+  return {
+    weight: dto.weight ?? null,
+    reps: dto.durationSec != null ? null : (dto.reps ?? null),
+    durationSec: dto.durationSec ?? null,
+    equipmentId: dto.equipmentId ?? null,
+    setType: dto.setType ?? SetType.WORKING,
+    step: dto.step ?? null,
+  };
 }
 
 @Injectable()
@@ -54,6 +60,7 @@ export class WorkoutsService {
         });
         if (existing) return existing;
       }
+      await this.assertExerciseExists(dto.exerciseId);
       try {
         return await this.prisma.$transaction(async (tx) => {
           const createdAt = setTime(createWorkoutDto.performedAt, new Date());
@@ -81,6 +88,32 @@ export class WorkoutsService {
     }
   }
 
+  async saveByClientId(
+    userId: string,
+    clientId: string,
+    dto: CreateWorkoutDto,
+  ) {
+    const { id } = await this.create(userId, { ...dto, clientId });
+    const equipmentId = await this.liveEquipmentId(dto.equipmentId);
+    return this.prisma.workout.update({
+      where: { id },
+      data: setValues({ ...dto, equipmentId }),
+    });
+  }
+
+  async removeByClientId(userId: string, clientId: string) {
+    await this.prisma.$transaction(async (tx) => {
+      const set = await tx.workout.findUnique({
+        where: { userId_clientId: { userId, clientId } },
+        select: { id: true, sessionId: true },
+      });
+      if (!set) return;
+      const { count } = await tx.workout.deleteMany({ where: { id: set.id } });
+      if (count && set.sessionId) await this.refreshSession(tx, set.sessionId);
+    });
+    return { ok: true };
+  }
+
   private async liveRoutineId(userId: string, routineId?: string) {
     if (!routineId) return undefined;
     const routine = await this.prisma.routine.findUnique({
@@ -92,6 +125,13 @@ export class WorkoutsService {
       throw new NotFoundException('Routine not found');
     }
     return routineId;
+  }
+
+  private async assertExerciseExists(exerciseId: string) {
+    const found = await this.prisma.exercise.count({
+      where: { id: exerciseId },
+    });
+    if (!found) throw new BadRequestException('Exercise not found');
   }
 
   private async liveEquipmentId(equipmentId?: string) {
@@ -184,69 +224,11 @@ export class WorkoutsService {
         createdAt,
         userId,
         exerciseId: createWorkoutDto.exerciseId,
-        reps:
-          createWorkoutDto.durationSec != null
-            ? null
-            : (createWorkoutDto.reps ?? null),
-        weight: createWorkoutDto.weight ?? null,
-        durationSec: createWorkoutDto.durationSec ?? null,
         opinion: createWorkoutDto.opinion || '',
-        equipmentId: createWorkoutDto.equipmentId ?? null,
         routineId: createWorkoutDto.routineId ?? null,
-        setType: createWorkoutDto.setType ?? SetType.WORKING,
-        step: createWorkoutDto.step ?? null,
+        ...setValues(createWorkoutDto),
       },
     });
-  }
-
-  async getRecommendation(
-    userId: string,
-    exerciseId: string,
-    equipmentId?: string,
-    setType: SetType = SetType.WORKING,
-    step?: number,
-  ) {
-    const [last, latestAny, working] = await Promise.all([
-      this.prisma.workout.findFirst({
-        where: {
-          userId,
-          exerciseId,
-          equipmentId: equipmentId || null,
-          setType,
-          ...(step != null ? { step } : {}),
-        },
-        orderBy: { createdAt: 'desc' },
-        select: { weight: true, reps: true, durationSec: true },
-      }),
-      this.prisma.workout.findFirst({
-        where: { userId, exerciseId },
-        orderBy: { createdAt: 'desc' },
-        select: { weight: true, durationSec: true },
-      }),
-      setType === SetType.RAMP
-        ? this.prisma.workout.findFirst({
-            where: {
-              userId,
-              exerciseId,
-              equipmentId: equipmentId || null,
-              setType: SetType.WORKING,
-              weight: { not: null },
-            },
-            orderBy: { createdAt: 'desc' },
-            select: { weight: true },
-          })
-        : null,
-    ]);
-    const lastMeasure = latestAny ? measureOf(latestAny) : null;
-    const workingWeight = working?.weight ?? null;
-
-    return {
-      lastWeight: last?.weight ?? null,
-      lastReps: last?.reps ?? null,
-      lastDurationSec: last?.durationSec ?? null,
-      lastMeasure,
-      workingWeight,
-    };
   }
 
   async getProgress(
@@ -292,6 +274,92 @@ export class WorkoutsService {
     };
   }
 
+  async getExerciseSheet(
+    userId: string,
+    exerciseId: string,
+    tz?: string,
+    sessionId?: string,
+  ) {
+    const [sheet] = await this.getSheets(userId, [{ exerciseId }], {
+      tz,
+      sessionId,
+    });
+    return sheet;
+  }
+
+  async getSheets(
+    userId: string,
+    items: {
+      exerciseId: string;
+      equipmentId?: string | null;
+      blocks?: unknown;
+    }[],
+    options: { routineId?: string; tz?: string; sessionId?: string },
+  ): Promise<TrainingSheet[]> {
+    const { routineId, sessionId } = options;
+    const tz =
+      options.tz && isValidTimeZone(options.tz) ? options.tz : undefined;
+    const ongoing = sessionId
+      ? await this.prisma.session.findUnique({
+          where: { userId_clientId: { userId, clientId: sessionId } },
+          select: { id: true },
+        })
+      : null;
+    const exerciseIds = [...new Set(items.map((item) => item.exerciseId))];
+    const [equipment, ...history] = await Promise.all([
+      this.prisma.equipment.findMany({ select: { id: true, name: true } }),
+      ...exerciseIds.map((exerciseId) =>
+        this.prisma.workout.findMany({
+          where: {
+            userId,
+            exerciseId,
+            ...(ongoing
+              ? {
+                  OR: [{ sessionId: null }, { sessionId: { not: ongoing.id } }],
+                }
+              : {}),
+          },
+          orderBy: { createdAt: 'desc' },
+          take: SHEET_HISTORY_SETS,
+          select: {
+            weight: true,
+            reps: true,
+            durationSec: true,
+            setType: true,
+            step: true,
+            routineId: true,
+            sessionId: true,
+            equipmentId: true,
+            createdAt: true,
+          },
+        }),
+      ),
+    ]);
+    const equipmentById = new Map(equipment.map((e) => [e.id, e]));
+    const setsByExercise = new Map(
+      exerciseIds.map((exerciseId, i) => [
+        exerciseId,
+        history[i].map((set) => ({
+          ...set,
+          equipment: equipmentById.get(set.equipmentId ?? '') ?? null,
+        })),
+      ]),
+    );
+    const now = new Date();
+
+    return items.map(({ exerciseId, equipmentId, blocks }) => {
+      const byEquipment = sheetByEquipment(
+        setsByExercise.get(exerciseId) ?? [],
+        { routineId, target: targetOf(blocks), tz, now },
+      );
+      return {
+        exerciseId,
+        equipmentId: equipmentId ?? byEquipment[0]?.equipmentId ?? null,
+        byEquipment,
+      };
+    });
+  }
+
   async findAll(userId: string, from: string, to: string) {
     return this.prisma.workout.findMany({
       where: {
@@ -307,6 +375,14 @@ export class WorkoutsService {
 
   async update(id: string, userId: string, updateWorkoutDto: UpdateWorkoutDto) {
     await this.ensureOwned(id, userId);
+    const { exerciseId, equipmentId } = updateWorkoutDto;
+    if (exerciseId != null) await this.assertExerciseExists(exerciseId);
+    if (
+      equipmentId != null &&
+      (await this.liveEquipmentId(equipmentId)) === undefined
+    ) {
+      throw new BadRequestException('Equipment not found');
+    }
     return this.prisma.workout.update({
       where: { id },
       data:

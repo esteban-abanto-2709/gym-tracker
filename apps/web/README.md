@@ -70,9 +70,13 @@ UX; if a test fails, the trace lands in `e2e-results/` and the report in
 page and its bottom sheets, in the light and dark themes. Call
 `expectAccessible(page)` on any new page or sheet. Every rule is on: fix a
 violation in the component, or in the theme token for contrast, never by
-disabling the rule. The suite runs on your machine; to run it on GitHub, start
-the manual **Web e2e** workflow (`.github/workflows/e2e.yml`) from the Actions
-tab. It never runs on its own and doesn't block deploys.
+disabling the rule. An open menu hides the rest of the page from screen readers,
+so it is checked alone: `expectAccessible(page, "[role=menu]")`.
+
+On GitHub the **Full e2e** workflow (`.github/workflows/e2e.yml`) runs the suite
+on every push to `dev` and every pull request to `main`; pull requests to `dev`
+don't run it, so start it by hand from the Actions tab to check a branch. If it
+fails, the report and traces are in the run's `playwright` artifact for 7 days.
 
 ## How it talks to the API
 
@@ -84,11 +88,16 @@ tab. It never runs on its own and doesn't block deploys.
 - A `401` on a data call sends you to `/login`. `AuthProvider`
   (`lib/auth-context.tsx`) queries `/auth/me` on mount and protects every route
   except `/login` and `/register`.
-- **Sets don't wait for the network.** In guided training, each set is marked
-  instantly and queued in `localStorage` (`lib/pendingSets.ts`) with its own
-  `clientId`; it's sent in the background and, if it fails, retried without
-  duplicating because the API recognizes the `clientId`. When finishing with
-  pending sets, the app offers to retry or discard.
+- **Sets don't wait for the network.** Each set is marked instantly and queued in
+  `localStorage` (`lib/pendingSets.ts`) with its own `clientId`; it's sent in the
+  background and, if it fails, retried without duplicating because the API
+  recognizes the `clientId`.
+- **The training screen** (`/workout/[routineId]`) queues marking, fixing
+  and undoing each set the same way. When finishing without signal it only
+  offers to retry or to leave and send later, never to discard: `AuthProvider`
+  sends the queue when the account loads and when the connection returns. The
+  exercise and equipment lists load when the screen opens, so the changes of the
+  day also work without signal; without its sheet, a new exercise starts empty.
 - Other failed writes show a toast with "Reintentar" (`lib/notify.ts`).
 
 ## Data fetching
@@ -112,8 +121,9 @@ Reads go through TanStack Query; lint enforces rules 1 and 2.
    nothing on screen; a `401` shows none, since `api` already redirects to
    `/login`.
 5. **Not in the cache**: the offline set queue (`lib/pendingSets.ts`) and the
-   guided session (`lib/activeSession.ts`) stay in `localStorage`; the queue
-   only invalidates the active program and history after sending.
+   sessions in progress (`lib/daySession.ts`, `lib/freeSession.ts`) stay in
+   `localStorage`; after sending, the queue only invalidates the active program, the
+   history and the exercise sheets.
 
 ## Translations
 
@@ -144,7 +154,7 @@ the URL; lint (`react/jsx-no-literals`) rejects loose text in JSX.
 | Route                                                  | Screen                                                                                                                                    |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                                                    | **Hoy** (today): hub to start or continue the routine, free day, active program and news                                                  |
-| `/train`                                               | Guided training: set by set, session map, skip, replace, add; streak, exercise history and rest time                                      |
+| `/workout/[routineId]`                                 | The whole routine in one screen, a row per set, with changes just for today (replace, add, equipment)                                     |
 | `/log`                                                 | Free day: log a standalone set                                                                                                            |
 | `/success`                                             | Confirmation after logging on a free day                                                                                                  |
 | `/routines`, `/routines/new`, `/routines/[id]`         | List, create and edit routines                                                                                                            |
@@ -168,7 +178,8 @@ src/
 │   ├── ui/         # shadcn/ui primitives
 │   ├── base/       # own design system: Button, heading(), Spinner, BottomSheet
 │   ├── layout/     # PageShell, AppHeader, BottomNav
-│   ├── train/      # training flow: SetForm, SaveOverlay, SessionMap, ExerciseProgress…
+│   ├── train/      # start and resume from Hoy, exercise history, rejected sets
+│   ├── workout/    # training screen: WorkoutScreen, ExerciseSection, SetRow
 │   ├── routines/   # routine editor with drag & drop
 │   ├── programs/   # program editor and explore detail
 │   ├── history/    # history cards and dialogs, export for AI
@@ -177,7 +188,7 @@ src/
 │   ├── exercises/  # exercise search and creation
 │   ├── equipment/  # equipment picker
 │   └── auth/       # Google button, password input
-├── hooks/          # state and data per domain (useGuidedSession, useWorkoutForm…)
+├── hooks/          # state and data per domain (useDaySession, useWorkoutForm…)
 └── lib/            # HTTP client, auth, routes, types and pure logic
 ```
 
@@ -188,14 +199,23 @@ src/
 - **News** in `lib/news.ts`: each entry has its id, and the API stores which
   ones each user opened or saw. How to add one: `docs/news.md`.
 - **Pure logic in `lib/`**: `blocks.ts` flattens a routine's blocks into
-  planned sets, `units.ts` converts kg/lb (everything is stored in kg),
+  planned sets, `daySets.ts` fills them with what was done last time,
+  `units.ts` converts kg/lb (everything is stored in kg),
   `setDisplay.ts` formats sets.
 - **Local browser state** (`localStorage`):
-  - `lib/activeSession.ts`: the ongoing guided session and the free session;
-    they expire after 3 hours without sets.
-  - `lib/pendingSets.ts`: logged sets that haven't reached the API yet, with
-    their session, the time they were done and the time zone.
-  - `lib/equipmentMemory.ts`: the last equipment used per exercise.
+  - `lib/freeSession.ts`: the session free sets join: the workout in progress or,
+    without one, a free session that expires after 3 hours without sets.
+  - `lib/pendingSets.ts`: sets whose latest change hasn't reached the API yet,
+    with their session, the time they were done and the time zone. Saving or
+    undoing a set (`savePendingSet`, `removePendingSet`) keeps one entry per
+    `clientId` with its latest state.
+  - `lib/daySession.ts`: the workout in progress, one per
+    account: every exercise with its sheet, the state of each set and the
+    equipment it was done with. Replacing or adding an exercise and changing its
+    equipment stay here and never reach the routine. It expires after 3 hours
+    without sets.
+  - `lib/unitMemory.ts`: the weight unit used per exercise. The equipment comes
+    from the last set in the history, never from the phone.
 - **`components/ui/` isn't edited by hand**: it's adjusted with Tailwind from
   the parent component or by wrapping the primitive.
 - **Design system in `components/base/` and `globals.css`**: brand colors

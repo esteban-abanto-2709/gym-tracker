@@ -13,7 +13,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { isPrivatePath, isPublicPath, routes } from "@/lib/routes";
 import { api, ApiError } from "@/lib/api";
-import { discardPendingSets, setPendingOwner } from "@/lib/pendingSets";
+import {
+  discardPendingSets,
+  flushPendingSets,
+  setPendingOwner,
+} from "@/lib/pendingSets";
 import { getQueryClient } from "@/lib/query";
 import { readLocaleCookie, writeLocaleCookie } from "@/i18n/locale";
 import type { AuthUser } from "@/lib/types";
@@ -257,6 +261,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!loading) applyAccountTheme();
   }, [loading, accountTheme]);
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const send = () => void flushPendingSets();
+    send();
+    window.addEventListener("online", send);
+    return () => window.removeEventListener("online", send);
+  }, [userId]);
 
   const isPublic = isPublicPath(pathname);
   const isPrivate = isPrivatePath(pathname);

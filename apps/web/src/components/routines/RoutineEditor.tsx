@@ -27,6 +27,7 @@ import { api } from "@/lib/api";
 import { routes } from "@/lib/routes";
 import { notifyError } from "@/lib/notify";
 import {
+  exerciseSheetQuery,
   programsQuery,
   refetchAll,
   routineQuery,
@@ -174,17 +175,34 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
         key: newKey(),
         exerciseId: item.exerciseId,
         exerciseName: item.exercise.name,
+        equipmentId: item.equipmentId ?? null,
         blocks: item.blocks.map(toDraftBlock),
       })),
     );
     setSeeded(true);
   }
 
+  const suggestEquipment = async (itemKey: string, exerciseId: string) => {
+    const sheet = await queryClient
+      .query(exerciseSheetQuery(exerciseId, null))
+      .catch(() => null);
+    if (!sheet) return;
+    setItems((prev) =>
+      prev.map((item) =>
+        item.key === itemKey && item.equipmentId === undefined
+          ? { ...item, equipmentId: sheet.equipmentId }
+          : item,
+      ),
+    );
+  };
+
   const addItem = (exercise: Exercise) => {
+    const key = newKey();
+    void suggestEquipment(key, exercise.id);
     setItems((prev) => [
       ...prev,
       {
-        key: newKey(),
+        key,
         exerciseId: exercise.id,
         exerciseName: exercise.name,
         blocks: [emptyBlock()],
@@ -192,6 +210,17 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
     ]);
     // Clear the search after the combobox sets it to the picked name
     setTimeout(() => setSearch(""), 0);
+  };
+
+  const handleChangeEquipment = (
+    itemKey: string,
+    equipmentId: string | null,
+  ) => {
+    setItems((prev) =>
+      prev.map((item) =>
+        item.key === itemKey ? { ...item, equipmentId } : item,
+      ),
+    );
   };
 
   const updateBlocks = (
@@ -266,6 +295,7 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
       name: name.trim(),
       items: items.map((item, index) => ({
         exerciseId: item.exerciseId,
+        equipmentId: item.equipmentId,
         position: index,
         blocks: item.blocks.map(toBlock),
       })),
@@ -394,6 +424,7 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
                       key={item.key}
                       index={index}
                       item={item}
+                      onChangeEquipment={handleChangeEquipment}
                       onChangeBlock={handleChangeBlock}
                       onAddBlock={handleAddBlock}
                       onRemoveBlock={handleRemoveBlock}

@@ -47,9 +47,9 @@ way**.
   confirm and you're done. The set is saved instantly, even with bad gym
   signal: if it doesn't get through, it retries in the background without
   duplicating.
-- **Guided routines.** The app takes you exercise by exercise, with each set's
-  target and a session map. You can skip, replace or jump ahead: the structure
-  helps, it doesn't force.
+- **Your whole routine on one screen.** One row per set: swipe right to mark it
+  done, left to skip it. You can jump ahead, or replace and add exercises just
+  for today: the structure helps, it doesn't force.
 - **Streak and load suggestion.** A flame counts the sessions in a row where you
   hit the top of the range with the same weight. With a streak it suggests going
   up; if you fall short, going down. It never tells you how much: you decide. It
