@@ -141,13 +141,21 @@ const isSame = (a: PendingSet) => {
 
 async function drain(): Promise<number> {
   let sent = 0;
+  const failed = new Set<string>();
+  const next = () =>
+    readPendingSets().find((s) => !failed.has(JSON.stringify(s)));
   try {
-    for (let set = readPendingSets()[0]; set; set = readPendingSets()[0]) {
+    for (let set = next(); set; set = next()) {
       const isSent = isSame(set);
       try {
         await send(set);
         sent++;
       } catch (e) {
+        if (e instanceof ApiError && e.status === 500) {
+          console.error("Error sending a pending set:", e);
+          failed.add(JSON.stringify(set));
+          continue;
+        }
         if (!isRejection(e)) throw e;
         if (readPendingSets().some(isSent))
           writeRejectedSets([

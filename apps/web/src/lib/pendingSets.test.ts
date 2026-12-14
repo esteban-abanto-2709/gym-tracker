@@ -181,18 +181,49 @@ describe("pendingSets", () => {
     expect(readRejectedSets()).toHaveLength(1);
   });
 
-  it("stops at a set the server could not process", async () => {
+  it("keeps a set the server could not process and sends the rest", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(api.post)
-      .mockResolvedValueOnce(undefined)
+      .mockResolvedValue(undefined)
       .mockRejectedValueOnce(new ApiError("boom", 500));
     addPendingSets([pending("a"), pending("b"), pending("c")]);
 
-    expect(await flushPendingSets()).toBe(2);
+    expect(await flushPendingSets()).toBe(1);
 
-    expect(queued()).toEqual(["b", "c"]);
+    expect(sent()).toEqual(["a", "b", "c"]);
+    expect(queued()).toEqual(["a"]);
     expect(readRejectedSets()).toEqual([]);
+
+    expect(await flushPendingSets()).toBe(0);
+    expect(sent()).toEqual(["a", "b", "c", "a"]);
+    expect(queued()).toEqual([]);
   });
+
+  it("tries each set once and keeps the order when all of them fail", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (let i = 0; i < 3; i++)
+      vi.mocked(api.post).mockRejectedValueOnce(new ApiError("boom", 500));
+    addPendingSets([pending("a"), pending("b"), pending("c")]);
+
+    expect(await flushPendingSets()).toBe(3);
+
+    expect(sent()).toEqual(["a", "b", "c"]);
+    expect(queued()).toEqual(["a", "b", "c"]);
+  });
+
+  it.each([502, 503, 504])(
+    "stops when the server is not available (%i)",
+    async (status) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(api.post).mockRejectedValueOnce(new ApiError("down", status));
+      addPendingSets([pending("a"), pending("b")]);
+
+      expect(await flushPendingSets()).toBe(2);
+
+      expect(sent()).toEqual(["a"]);
+      expect(queued()).toEqual(["a", "b"]);
+    },
+  );
 
   it.each([401, 408, 429])(
     "retries later on status %i instead of setting the set aside",
@@ -297,6 +328,22 @@ describe("pendingSets edits and undos", () => {
     expect(await flush).toBe(0);
     expect(weightSent()).toEqual([[url("a"), 65]]);
     expect(readRejectedSets()).toEqual([]);
+  });
+
+  it("sends the fix of a set whose request in flight ends in a server error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const answer = deferred();
+    vi.mocked(api.post).mockReturnValueOnce(answer.promise);
+    addPendingSets([pending("a"), pending("b")]);
+
+    const flush = flushPendingSets();
+    savePendingSet(withWeight("a", 65));
+    answer.reject(new ApiError("boom", 500));
+
+    expect(await flush).toBe(0);
+    expect(weightSent()).toEqual([[url("a"), 65]]);
+    expect(sent()).toEqual(["a", "b"]);
+    expect(queued()).toEqual([]);
   });
 
   it("sends a rejected set again once it is fixed", async () => {
