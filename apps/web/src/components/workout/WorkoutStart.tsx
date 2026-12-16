@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardList, RotateCcw, WifiOff } from "lucide-react";
@@ -13,12 +13,14 @@ import { AppHeader, BackAction } from "@/components/layout/AppHeader";
 import { PageShell } from "@/components/layout/PageShell";
 import { OtherRoutineDialog } from "@/components/workout/OtherRoutineDialog";
 import { WorkoutScreen } from "@/components/workout/WorkoutScreen";
+import { WorkoutSummary } from "@/components/workout/WorkoutSummary";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
   clearDaySession,
   createDaySession,
   readDaySession,
+  readFinishedSession,
   saveDaySession,
   type DaySession,
 } from "@/lib/daySession";
@@ -125,9 +127,26 @@ function NewSession({
 
 export function WorkoutStart({ routineId }: { routineId: string }) {
   const { user } = useAuth();
-  return user ? (
-    <OwnWorkout key={user.id} userId={user.id} routineId={routineId} />
-  ) : null;
+  const finishedId = useSearchParams().get("done");
+  if (!user) return null;
+  if (finishedId)
+    return <FinishedWorkout userId={user.id} sessionId={finishedId} />;
+  return <OwnWorkout key={user.id} userId={user.id} routineId={routineId} />;
+}
+
+function FinishedWorkout({
+  userId,
+  sessionId,
+}: {
+  userId: string;
+  sessionId: string;
+}) {
+  const router = useRouter();
+  const [session] = useState(() => readFinishedSession(userId, sessionId));
+  useEffect(() => {
+    if (!session) router.replace(routes.home());
+  }, [session, router]);
+  return session && <WorkoutSummary session={session} />;
 }
 
 function OwnWorkout({

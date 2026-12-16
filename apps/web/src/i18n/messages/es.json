@@ -183,6 +183,14 @@
       "pending": "{count, plural, one {Te falta # serie} other {Te faltan # series}}",
       "later": "Salir y enviar después"
     },
+    "summary": {
+      "duration": "Duración",
+      "sets": "Series",
+      "exercises": "Ejercicios",
+      "setCount": "{count, plural, one {# serie} other {# series}}",
+      "minutes": "{minutes} min",
+      "hours": "{hours} h {minutes} min"
+    },
     "other": {
       "title": "Tienes otra rutina en curso",
       "continue": "Seguir con {name}",

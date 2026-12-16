@@ -183,6 +183,14 @@
       "pending": "{count, plural, one {# set left} other {# sets left}}",
       "later": "Leave and send later"
     },
+    "summary": {
+      "duration": "Duration",
+      "sets": "Sets",
+      "exercises": "Exercises",
+      "setCount": "{count, plural, one {# set} other {# sets}}",
+      "minutes": "{minutes} min",
+      "hours": "{hours} h {minutes} min"
+    },
     "other": {
       "title": "Another routine is in progress",
       "continue": "Continue {name}",
