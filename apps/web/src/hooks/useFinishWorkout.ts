@@ -8,7 +8,7 @@ import {
   type RejectedSet,
 } from "@/lib/pendingSets";
 
-export function useFinishWorkout(onLeave: () => void) {
+export function useFinishWorkout(onLeave: (discarded: string[]) => void) {
   const [unsent, setUnsent] = useState<PendingSet[] | null>(null);
   const [sending, setSending] = useState(false);
   const [rejected, setRejected] = useState<RejectedSet[] | null>(null);
@@ -22,7 +22,7 @@ export function useFinishWorkout(onLeave: () => void) {
 
   const leaveOrShowRejected = () => {
     const sets = readRejectedSets();
-    if (sets.length === 0) onLeave();
+    if (sets.length === 0) onLeave([]);
     else setRejected(sets);
   };
 
@@ -50,12 +50,13 @@ export function useFinishWorkout(onLeave: () => void) {
     closeUnsent,
     leaveUnsent: () => {
       closeUnsent();
-      onLeave();
+      onLeave([]);
     },
     closeRejected: () => setRejected(null),
     discardRejected: () => {
+      const discarded = readRejectedSets().map((set) => set.clientId);
       discardRejectedSets();
-      onLeave();
+      onLeave(discarded);
     },
   };
 }

@@ -8,6 +8,7 @@ import { routes } from "@/lib/routes";
 import type { Exercise } from "@/lib/types";
 import { convertWeight, toKg, type Unit } from "@/lib/units";
 import { describeSet, setMeasure, type SetMeasure } from "@/lib/setDisplay";
+import { recordFreeSet } from "@/lib/daySession";
 import { freeSessionId } from "@/lib/freeSession";
 import { setInputComplete } from "@/lib/setInput";
 import {
@@ -171,6 +172,14 @@ export function useWorkoutForm(
         },
       };
       addPendingSets([set]);
+      if (user)
+        recordFreeSet(user.id, {
+          ...metrics,
+          clientId: set.clientId,
+          exerciseId: selectedExercise.id,
+          name: selectedExercise.name,
+          performedAt: set.body.performedAt,
+        });
       void flushPendingSets();
 
       // Save for "Repeat" flow from Success page (always in kg)

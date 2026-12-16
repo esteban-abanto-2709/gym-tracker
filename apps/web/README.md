@@ -214,6 +214,9 @@ src/
     equipment it was done with. Replacing or adding an exercise and changing its
     equipment stay here and never reach the routine. It expires after 3 hours
     without sets.
+    Finishing moves it to a second key with only what was done, which
+    `WorkoutSummary` shows from `?done=<session id>`, so the summary works without
+    signal and survives a reload.
   - `lib/unitMemory.ts`: the weight unit used per exercise. The equipment comes
     from the last set in the history, never from the phone.
 - **`components/ui/` isn't edited by hand**: it's adjusted with Tailwind from
