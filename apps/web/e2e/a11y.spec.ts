@@ -187,6 +187,18 @@ for (const colorScheme of ["light", "dark"] as const) {
         page,
         page.getByRole("button", { name: "Terminar", exact: true }),
       );
+      await page.getByRole("button", { name: "Terminar", exact: true }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Terminar", exact: true })
+        .click();
+      await expect(
+        page.getByRole("link", { name: "Listo", exact: true }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: `e2e-screenshots/workout/summary-${colorScheme}.png`,
+      });
+      await expectAccessible(page);
 
       await visit(page, "/history");
       await openSheet(
