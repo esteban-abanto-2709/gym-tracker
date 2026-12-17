@@ -95,6 +95,7 @@ const eslintConfig = defineConfig([
     ignores: [
       "src/lib/api.ts",
       "src/lib/server-api.ts",
+      "src/lib/server-usage.ts",
       "src/**/*.test.{ts,tsx}",
     ],
     rules: {

@@ -26,6 +26,7 @@ import {
 } from "@/lib/daySession";
 import { routineQuery, routineSheetQuery } from "@/lib/queries";
 import { routes } from "@/lib/routes";
+import { trackAction } from "@/lib/usage";
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
@@ -85,6 +86,7 @@ function NewSession({
     if (!routine.data || !sheet.data) return;
     const session = createDaySession(userId, routine.data, sheet.data);
     saveDaySession(session);
+    trackAction("workout_started");
     onReady(session);
   });
   useEffect(() => {

@@ -484,6 +484,53 @@ describe("AuthProvider interface language", () => {
   });
 });
 
+function GoogleSignIn() {
+  const { loginWithGoogle } = useAuth();
+  return <button onClick={() => loginWithGoogle("credential")}>google</button>;
+}
+
+describe("AuthProvider usage", () => {
+  const sendBeacon = vi.fn();
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it.each([
+    ["signing up", <SignUp key="a" />, "crear", {}, 1],
+    [
+      "a new Google account",
+      <GoogleSignIn key="b" />,
+      "google",
+      { isNew: true },
+      1,
+    ],
+    ["a known Google account", <GoogleSignIn key="c" />, "google", {}, 0],
+  ])("counts accounts created: %s", async (_, form, button, extra, times) => {
+    meResponds(false);
+    vi.stubGlobal("navigator", { sendBeacon });
+    pathname = "/register";
+    window.history.replaceState(null, "", "/register?next=%2Fexplore");
+    renderWithIntl(<AuthProvider>{form}</AuthProvider>);
+    const start = await screen.findByText(button);
+    await waitFor(() => expect(setTheme).toHaveBeenCalled());
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ id: "u1", ...extra }),
+    } as Response);
+    replace.mockReset();
+    fireEvent.click(start);
+
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(sendBeacon.mock.calls).toEqual(
+      Array(times).fill([
+        "/usage",
+        JSON.stringify({ screen: "/register", action: "account_created" }),
+      ]),
+    );
+  });
+});
+
 describe("AuthProvider pending sets", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

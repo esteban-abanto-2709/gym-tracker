@@ -13,6 +13,7 @@ import { formatClock, setMeasure } from "@/lib/setDisplay";
 import { showWeight } from "@/lib/setRow";
 import { getLastUnit } from "@/lib/unitMemory";
 import type { Unit } from "@/lib/units";
+import { trackAction } from "@/lib/usage";
 import { cn } from "@/lib/utils";
 import { summarizeSession, type SummaryExercise } from "@/lib/workoutSummary";
 
@@ -50,6 +51,7 @@ export function WorkoutSummary({ session }: { session: DaySession }) {
   useEffect(() => {
     window.scrollTo(0, 0);
     title.current?.focus({ preventScroll: true });
+    trackAction("summary_viewed");
   }, []);
 
   const stats = [
