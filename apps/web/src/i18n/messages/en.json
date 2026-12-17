@@ -23,6 +23,7 @@
   },
   "errors": {
     "retry": "Retry",
+    "sessionCheck": "We couldn't check your session. Check your connection and try again.",
     "page": {
       "title": "Something failed",
       "message": "Something broke on this screen. Try again."
@@ -107,7 +108,7 @@
     "startStrong": "Start strong",
     "startTop": "Start",
     "startBottom": "routine",
-    "startHint": "Pick your routine and go step by step ·",
+    "startHint": "Pick your routine and start ·",
     "inProgress": "In progress · {routine}",
     "resume": "Pick up where you left off"
   },
@@ -181,6 +182,14 @@
       "title": "Finish like this?",
       "pending": "{count, plural, one {# set left} other {# sets left}}",
       "later": "Leave and send later"
+    },
+    "summary": {
+      "duration": "Duration",
+      "sets": "Sets",
+      "exercises": "Exercises",
+      "setCount": "{count, plural, one {# set} other {# sets}}",
+      "minutes": "{minutes} min",
+      "hours": "{hours} h {minutes} min"
     },
     "other": {
       "title": "Another routine is in progress",
@@ -716,7 +725,7 @@
     "title": "Privacy",
     "description": "What data Gym Tracker keeps, what it uses it for, who sees it and how to delete your account.",
     "kicker": "// your data",
-    "updated": "Updated on December 13, 2026.",
+    "updated": "Updated on December 16, 2026.",
     "sections": [
       {
         "title": "What we keep",
@@ -724,13 +733,15 @@
           "Your account: email, username and your encrypted password (it is never stored as is). If you log in with Google, we get your name, your email and an identifier of your account from Google.",
           "Your training: sets, routines, programs and the exercises you create.",
           "If you add them: date of birth and measurements (height, weight and body fat %). They are health data, which is why they are optional.",
-          "On your phone: a cookie to keep you logged in, another with the interface language and, in the browser storage, the workout in progress, the weight unit of each exercise and the sets not sent yet. We don't use advertising or analytics cookies."
+          "On your phone: a cookie to keep you logged in, another with the interface language and, in the browser storage, the workout in progress, the weight unit of each exercise and the sets not sent yet. We don't use advertising or analytics cookies.",
+          "Anonymous usage statistics: which screens are opened and when someone creates an account, starts or finishes a workout or looks at its summary, along with the browser, the system, the type of device and the country. They don't carry your name, your email, your account or anything from your training. Your IP address isn't stored: it's only used on the spot to work out a code that doesn't reveal who you are."
         ]
       },
       {
         "title": "What for",
         "items": [
-          "Only so the app works: showing your history, working out your streak and preparing the file for your AI when you ask for it. We don't sell your data or use it for advertising."
+          "Only so the app works: showing your history, working out your streak and preparing the file for your AI when you ask for it. We don't sell your data or use it for advertising.",
+          "The anonymous statistics tell us how many people use the app and which screens to improve. We keep them on our own server and share them with nobody."
         ]
       },
       {
@@ -744,7 +755,8 @@
       {
         "title": "How long",
         "items": [
-          "As long as you have your account. On top of that, a daily encrypted backup of the database is made, and each backup deletes itself after 90 days."
+          "As long as you have your account. On top of that, a daily encrypted backup of the database is made, and each backup deletes itself after 90 days.",
+          "The anonymous statistics are kept with no end date: since they don't say whose they are, there is no way to look up yours."
         ]
       },
       {

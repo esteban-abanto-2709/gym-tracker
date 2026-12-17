@@ -20,6 +20,7 @@ import type {
 export const SESSION_GAP_MS = 3 * 60 * 60 * 1000;
 
 const KEY = "gymtrack-day-session";
+const FINISHED_KEY = "gymtrack-finished-session";
 const HINT_KEY = "gymtrack-swipe-learned";
 
 export type SetStatus = "pending" | "done" | "skipped";
@@ -49,6 +50,13 @@ export interface SessionExercise {
   sets: SessionSet[];
 }
 
+export interface FreeSet extends SetValues {
+  clientId: string;
+  exerciseId: string;
+  name: string;
+  performedAt: string;
+}
+
 export interface DaySession {
   sessionId: string;
   userId: string;
@@ -56,6 +64,7 @@ export interface DaySession {
   routineName: string;
   startedAt: string;
   exercises: SessionExercise[];
+  freeSets?: FreeSet[];
 }
 
 type Saved<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
@@ -482,6 +491,7 @@ export function sessionProgress(session: DaySession) {
 }
 
 const storageKey = (userId: string) => `${KEY}:${userId}`;
+const finishedKey = (userId: string) => `${FINISHED_KEY}:${userId}`;
 
 const completeSession = (saved: SavedSession): DaySession => ({
   ...saved,
@@ -516,6 +526,54 @@ export function readDaySession(userId: string): DaySession | null {
 
 export function clearDaySession(userId: string): void {
   window.localStorage.removeItem(storageKey(userId));
+}
+
+export function finishDaySession(
+  session: DaySession,
+  discarded: string[],
+): boolean {
+  const kept = (set: { clientId: string }) => !discarded.includes(set.clientId);
+  const finished: DaySession = {
+    ...session,
+    exercises: session.exercises.map((exercise) => ({
+      ...exercise,
+      sets: exercise.sets.filter((set) => set.status === "done" && kept(set)),
+    })),
+    freeSets: session.freeSets?.filter(kept),
+  };
+  clearDaySession(session.userId);
+  if (
+    !finished.freeSets?.length &&
+    finished.exercises.every((exercise) => exercise.sets.length === 0)
+  )
+    return false;
+  window.localStorage.setItem(
+    finishedKey(session.userId),
+    JSON.stringify(finished),
+  );
+  return true;
+}
+
+export function readFinishedSession(
+  userId: string,
+  sessionId: string,
+): DaySession | null {
+  try {
+    const raw = window.localStorage.getItem(finishedKey(userId));
+    const session = raw ? (JSON.parse(raw) as DaySession) : null;
+    return session?.sessionId === sessionId ? session : null;
+  } catch {
+    return null;
+  }
+}
+
+export function recordFreeSet(userId: string, set: FreeSet): void {
+  const session = readDaySession(userId);
+  if (!session) return;
+  saveDaySession(
+    { ...session, freeSets: [...(session.freeSets ?? []), set] },
+    session,
+  );
 }
 
 function pendingSet(

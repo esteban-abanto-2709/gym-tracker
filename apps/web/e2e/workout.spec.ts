@@ -161,6 +161,20 @@ const expectDone = (page: Page, exercise: Exercise, set: string, done = true) =>
 const finish = (page: Page) =>
   page.getByRole("button", { name: "Terminar", exact: true }).click();
 
+const summaryRow = (page: Page, { name }: Exercise) =>
+  page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name, exact: true, level: 2 }),
+  });
+
+async function leaveSummary(page: Page, sets: number) {
+  await expect(page).toHaveURL(/\/workout\/.+\?done=/);
+  await expect(
+    page.getByRole("definition").filter({ hasText: /^\d+$/ }).first(),
+  ).toHaveText(String(sets));
+  await page.getByRole("link", { name: "Listo", exact: true }).click();
+  await expect(page).toHaveURL("/");
+}
+
 test("trains a routine from one screen and logs exactly what was done", async ({
   page,
 }) => {
@@ -234,7 +248,14 @@ test("trains a routine from one screen and logs exactly what was done", async ({
   ).toBeInViewport();
   await shot(page, "04-done");
   await finish(page);
-  await expect(page).toHaveURL("/");
+  await expect(summaryRow(page, press)).toContainText(
+    /5 series.*R1 20 kg × 5.*R2 40 kg × 3.*60 kg × 10.*60 kg × 8.*60 kg × 7/,
+  );
+  await expect(summaryRow(page, dips)).toContainText(/1 serie.*12 reps/);
+  await shot(page, "15-summary");
+  await page.reload();
+  await expect(summaryRow(page, dips)).toBeVisible();
+  await leaveSummary(page, 6);
 
   expect(await logged(page, press, dips)).toEqual([
     ["RAMP", 1, 20, 5],
@@ -290,6 +311,43 @@ test("loses and repeats nothing when the signal goes away", async ({
   await expectDone(page, exercise, "3");
 });
 
+test("shows the summary without signal, with sets left, and sends them later", async ({
+  page,
+  context,
+}) => {
+  const exercise = catalog[22];
+  const id = await openRoutine(page, "Cierre sin señal", [
+    { exercise, blocks: [weightReps(3)] },
+  ]);
+  await field(page, "Peso", exercise, "1").fill("50");
+  await context.setOffline(true);
+  for (const set of ["1", "2"]) {
+    await tag(page, exercise, set).click();
+    await expectDone(page, exercise, set);
+  }
+  await finish(page);
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Terminar", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Salir y enviar después" }).click();
+  await expect(summaryRow(page, exercise)).toContainText(
+    /2 series.*50 kg × 8.*50 kg × 8/,
+  );
+
+  await context.setOffline(false);
+  await expect
+    .poll(() => logged(page, exercise))
+    .toEqual([
+      ["WORKING", null, 50, 8],
+      ["WORKING", null, 50, 8],
+    ]);
+  await leaveSummary(page, 2);
+  await expect(resume(page, "Cierre sin señal")).toBeHidden();
+  await page.goto(`/workout/${id}`);
+  await expectDone(page, exercise, "1", false);
+});
+
 test("one set the server cannot process does not hold back the rest", async ({
   page,
 }) => {
@@ -331,7 +389,7 @@ test("one set the server cannot process does not hold back the rest", async ({
 
   await page.unroute(failing);
   await retry.click();
-  await expect(page).toHaveURL("/");
+  await leaveSummary(page, 3);
   expect(await logged(page, exercise)).toEqual([
     ["WORKING", null, 51, 8],
     ["WORKING", null, 52, 8],
@@ -357,6 +415,33 @@ test("keeps the session after reloading the page", async ({ page }) => {
     .toEqual([["WORKING", null, 30, 8]]);
 });
 
+test("keeps the workout when the session check fails", async ({ page }) => {
+  const exercise = catalog[21];
+  const id = await openRoutine(page, "Sesión sin comprobar", [
+    { exercise, blocks: [weightReps(2)] },
+  ]);
+  await field(page, "Peso", exercise, "1").fill("30");
+  await swipe(page, exercise, "1", "right");
+  await expectDone(page, exercise, "1");
+
+  const sessionCheck = "**/api/auth/me";
+  await page.route(sessionCheck, (route) => route.abort());
+  await page.reload();
+  await expect(
+    page.getByText(
+      "No pudimos comprobar tu sesión. Revisa tu conexión y vuelve a intentarlo.",
+    ),
+  ).toBeVisible();
+  await expect(page).toHaveURL(`/workout/${id}`);
+  await shot(page, "14-session-unchecked");
+
+  await page.unroute(sessionCheck);
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await expectTraining(page, id, "Sesión sin comprobar");
+  await expectDone(page, exercise, "1");
+  await expectDone(page, exercise, "2", false);
+});
+
 test("after 10, 9 and 8 the next session proposes 10, 9 and 8", async ({
   page,
 }) => {
@@ -375,7 +460,7 @@ test("after 10, 9 and 8 the next session proposes 10, 9 and 8", async ({
     await expectDone(page, exercise, set);
   }
   await finish(page);
-  await expect(page).toHaveURL("/");
+  await leaveSummary(page, 3);
 
   await page.goto(`/workout/${routineId}`);
   for (const [set, reps] of [
@@ -676,7 +761,7 @@ test("starts in Rutinas, leaves, logs a free set and ends as one workout", async
   await tag(page, first, "2").click();
   await expectDone(page, first, "2");
   await finish(page);
-  await expect(page).toHaveURL("/");
+  await leaveSummary(page, 4);
   await expect(page.getByRole("link", { name: /Iniciar/ })).toBeVisible();
   await expect(resume(page, "Ida y vuelta")).toBeHidden();
 
@@ -731,7 +816,7 @@ test("starts today's routine from Home and can drop it for another one", async (
   await tag(page, second, "1").click();
   await expectDone(page, second, "1");
   await finish(page);
-  await expect(page).toHaveURL("/");
+  await leaveSummary(page, 1);
 
   expect(await lastSessions(page, 2)).toEqual([
     ["Cambio de planes", 1],

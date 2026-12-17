@@ -98,6 +98,7 @@
   --color-warning: var(--warning);
   --color-brand-start: hsl(var(--brand-gradient-start));
   --color-brand-end: hsl(var(--brand-gradient-end));
+  --text-compact: 0.8125rem;
   --text-2xs: 0.7rem;
   --text-3xs: 0.65rem;
   --text-4xs: 0.6rem;

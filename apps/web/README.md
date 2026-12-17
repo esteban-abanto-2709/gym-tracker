@@ -34,9 +34,11 @@ It needs the API running (by default on `http://localhost:4000`).
 | ------------------------------ | --------------------------- | -------------------------------------------------------------------------------------------- |
 | `API_INTERNAL_URL`             | At build (`next.config.ts`) | Target of the `/api/*` proxy. Defaults to `http://localhost:4000`. Never reaches the browser |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | At build                    | Embedded in the bundle for the Google button. Empty = no Google login                        |
+| `UMAMI_URL`                    | On each visit               | Where usage analytics are sent. Empty = nothing is sent                                      |
+| `UMAMI_WEBSITE_ID`             | On each visit               | The website created in Umami by `apps/docker/scripts/umami-setup.sh`                         |
 
-Both are fixed at compile time: changing them requires a new build. In Docker
-they arrive as build args.
+The first two are fixed at compile time: changing them requires a new build. In
+Docker they arrive as build args.
 
 ## Commands
 
@@ -124,6 +126,29 @@ Reads go through TanStack Query; lint enforces rules 1 and 2.
    sessions in progress (`lib/daySession.ts`, `lib/freeSession.ts`) stay in
    `localStorage`; after sending, the queue only invalidates the active program, the
    history and the exercise sheets.
+
+## Usage analytics
+
+Anonymous visits per screen and four actions, kept in our own Umami
+([`apps/docker`](../docker/README.md#usage-analytics-optional)).
+
+1. **The browser only talks to its own origin:** `lib/usage.ts` sends
+   `{ screen, action? }` to `POST /usage` with `sendBeacon`, which waits for
+   nothing and never fails. Without signal, the visit is lost.
+2. **Only known names get through:** `SCREENS` and `ACTIONS` in `lib/usage.ts`.
+   A screen is its route without values (`/routines/:id`) or query; the server
+   rejects anything else. Every new page needs its entry (`usage.test.ts`
+   fails without it). `/landing` is `/` without an account.
+3. **The server passes it on** (`lib/server-usage.ts`) after answering, with the
+   browser, the IP (Umami hashes it and doesn't store it) and the country. Never
+   the session cookie, the referrer, the city or any user id.
+
+| Action             | When                                                                      |
+| ------------------ | ------------------------------------------------------------------------- |
+| `account_created`  | An account is created, with email or Google                               |
+| `workout_started`  | A routine is opened for a new workout, before any set                     |
+| `workout_finished` | A workout with at least one set is finished; free sets on their own don't |
+| `summary_viewed`   | The summary is shown, also on reload                                      |
 
 ## Translations
 
@@ -214,6 +239,9 @@ src/
     equipment it was done with. Replacing or adding an exercise and changing its
     equipment stay here and never reach the routine. It expires after 3 hours
     without sets.
+    Finishing moves it to a second key with only what was done, which
+    `WorkoutSummary` shows from `?done=<session id>`, so the summary works without
+    signal and survives a reload.
   - `lib/unitMemory.ts`: the weight unit used per exercise. The equipment comes
     from the last set in the history, never from the phone.
 - **`components/ui/` isn't edited by hand**: it's adjusted with Tailwind from

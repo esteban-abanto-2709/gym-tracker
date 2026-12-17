@@ -8,6 +8,7 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { QueryProvider } from "@/lib/query";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { UsageTracker } from "@/components/layout/UsageTracker";
 
 const oswald = localFont({
   src: "./fonts/oswald.woff2",
@@ -71,7 +72,10 @@ export default async function RootLayout({
               locale={locale}
             >
               <QueryProvider>
-                <AuthProvider>{children}</AuthProvider>
+                <AuthProvider>
+                  <UsageTracker />
+                  {children}
+                </AuthProvider>
               </QueryProvider>
             </GoogleOAuthProvider>
           </ThemeProvider>

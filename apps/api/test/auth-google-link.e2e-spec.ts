@@ -65,6 +65,7 @@ describe('AuthController google linking (e2e)', () => {
       .expect(201);
     expect(res.body.id).toBe(userId);
     expect(res.body.hasPassword).toBe(false);
+    expect(res.body.isNew).toBeUndefined();
     const ownerCookie = res.get('Set-Cookie')![0].split(';')[0];
 
     await request(app.getHttpServer())
@@ -99,6 +100,7 @@ describe('AuthController google linking (e2e)', () => {
     try {
       expect(res.body.interfaceLocale).toBe('es');
       expect(res.body.exerciseLocale).toBe('es');
+      expect(res.body.isNew).toBe(true);
     } finally {
       await prisma.user.delete({ where: { id: res.body.id } });
     }

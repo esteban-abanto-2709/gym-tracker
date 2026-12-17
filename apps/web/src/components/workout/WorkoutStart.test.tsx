@@ -24,14 +24,37 @@ import {
 } from "@/lib/pendingSets";
 import { queryWrapper } from "@/lib/queryTesting";
 import type { Routine, RoutineSheet } from "@/lib/types";
+import { trackAction } from "@/lib/usage";
 import { WorkoutStart } from "./WorkoutStart";
 
 const replace = vi.fn();
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  const listeners = new Set<() => void>();
+  const native = window.history.replaceState.bind(window.history);
+  window.history.replaceState = (...args) => {
+    native(...args);
+    listeners.forEach((listener) => listener());
+  };
+  return {
+    useRouter: () => ({ replace }),
+    useSearchParams: () =>
+      new URLSearchParams(
+        useSyncExternalStore(
+          (listener) => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+          },
+          () => window.location.search,
+        ),
+      ),
+  };
+});
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: { id: "u-1" } }),
 }));
+vi.mock("@/lib/usage", () => ({ trackAction: vi.fn() }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   api: { get: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -140,6 +163,7 @@ beforeEach(() => {
 afterEach(() => {
   discardPendingSets();
   discardRejectedSets();
+  window.history.replaceState(null, "", "/");
 });
 
 describe("opening a routine", () => {
@@ -158,6 +182,7 @@ describe("opening a routine", () => {
     ]);
     expect(screen.getByText("0/4")).toBeTruthy();
     expect(readDaySession("u-1")?.routineId).toBe("r-1");
+    expect(vi.mocked(trackAction).mock.calls).toEqual([["workout_started"]]);
   });
 
   it("resumes the session without asking the API", () => {
@@ -373,19 +398,40 @@ describe("the exercise menu and its streak", () => {
 });
 
 describe("finishing", () => {
-  it("leaves and forgets the session when everything is sent", async () => {
-    resume(everyDone);
+  const summary = () => screen.findByText("Duración");
+  const summaryRows = () =>
+    screen
+      .getAllByRole("heading", { level: 2 })
+      .map((name) => name.closest("li")?.textContent);
+
+  it("shows what was done and forgets the session when everything is sent", async () => {
+    const { sessionId } = resume(everyDone);
     fireEvent.click(button("Terminar"));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    await summary();
+    expect(summaryRows()).toEqual([
+      "Press3 series60 kg × 1060 kg × 960 kg × 8",
+      "Fondos1 serie8 reps",
+    ]);
+    expect(
+      screen.getByRole("link", { name: "Listo" }).getAttribute("href"),
+    ).toBe("/");
+    expect(window.location.search).toBe(`?done=${sessionId}`);
+    expect(replace).not.toHaveBeenCalled();
     expect(readDaySession("u-1")).toBeNull();
     expect(api.put).toHaveBeenCalledTimes(4);
+    expect(vi.mocked(trackAction).mock.calls).toEqual([
+      ["workout_finished"],
+      ["summary_viewed"],
+    ]);
   });
 
   it("asks first when there are sets left", async () => {
-    resume((session) => addSet(session, 0));
+    resume((session) =>
+      advanceSet(addSet(session, 0), session.exercises[0].sets[0].clientId),
+    );
     fireEvent.click(button("Terminar"));
     const dialog = screen.getByRole("alertdialog", { name: "¿Terminar así?" });
-    expect(within(dialog).getByText("Te faltan 5 series")).toBeTruthy();
+    expect(within(dialog).getByText("Te faltan 4 series")).toBeTruthy();
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Seguir entrenando" }),
     );
@@ -397,7 +443,29 @@ describe("finishing", () => {
         name: "Terminar",
       }),
     );
+    await summary();
+    expect(summaryRows()).toEqual(["Press1 serie60 kg × 10"]);
+  });
+
+  it("goes straight to Home when nothing was done", async () => {
+    resume();
+    fireEvent.click(button("Terminar"));
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Terminar",
+      }),
+    );
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(readDaySession("u-1")).toBeNull();
+    expect(window.location.search).toBe("");
+    expect(trackAction).not.toHaveBeenCalled();
+  });
+
+  it("goes Home when the summary in the address is no longer kept", async () => {
+    window.history.replaceState(null, "", "/workout/r-1?done=old");
+    open();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expectNoRoutineRequest();
   });
 
   it("without signal it can leave and keeps every set in the queue", async () => {
@@ -407,7 +475,8 @@ describe("finishing", () => {
     expect(await screen.findByText("4 series sin guardar")).toBeTruthy();
 
     fireEvent.click(button("Salir y enviar después"));
-    expect(replace).toHaveBeenCalledWith("/");
+    await summary();
+    expect(summaryRows()).toHaveLength(2);
     expect(readPendingSets()).toHaveLength(4);
     expect(readDaySession("u-1")).toBeNull();
   });
@@ -417,7 +486,7 @@ describe("finishing", () => {
     resume(everyDone);
     fireEvent.click(button("Terminar"));
     fireEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
-    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    await summary();
     expect(readPendingSets()).toEqual([]);
   });
 
@@ -436,7 +505,8 @@ describe("finishing", () => {
     fireEvent.click(button("Seguir entrenando"));
     await act(async () => answer());
     expect(readPendingSets()).toEqual([]);
-    expect(replace).not.toHaveBeenCalled();
+    expect(readDaySession("u-1")).not.toBeNull();
+    expect(window.location.search).toBe("");
   });
 
   it("shows the sets the server rejected", async () => {
@@ -444,9 +514,10 @@ describe("finishing", () => {
     resume(everyDone);
     fireEvent.click(button("Terminar"));
     expect(await screen.findByText("1 serie no se guardó")).toBeTruthy();
-    expect(replace).not.toHaveBeenCalled();
+    expect(window.location.search).toBe("");
     fireEvent.click(button("Borrar y salir"));
-    expect(replace).toHaveBeenCalledWith("/");
+    await summary();
+    expect(summaryRows()[0]).toBe("Press2 series60 kg × 960 kg × 8");
     expect(readRejectedSets()).toEqual([]);
   });
 });

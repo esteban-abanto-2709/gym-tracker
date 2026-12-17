@@ -31,6 +31,8 @@ export const routes = {
   explorePublication: (kind: PublicationKind, slug: string) =>
     `/explore/${kindPath[kind]}/${slug}`,
   workout: (routineId: string) => `/workout/${routineId}`,
+  workoutSummary: (routineId: string, sessionId: string) =>
+    `/workout/${routineId}?done=${sessionId}`,
   log: () => "/log",
   login: (next?: string) =>
     next ? `/login?next=${encodeURIComponent(next)}` : "/login",

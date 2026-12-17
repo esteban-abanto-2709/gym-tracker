@@ -90,6 +90,7 @@ and the test suites.
 
 ```
 browser ──/api/*──▶ web (Next server, rewrite proxy) ──▶ api (Nest) ──▶ postgres
+        ──/usage──▶ web ──▶ umami (optional) ──▶ postgres (its own database)
 ```
 
 - The browser only calls its own origin; `next.config.ts` rewrites `/api/*` to
@@ -99,6 +100,10 @@ browser ──/api/*──▶ web (Next server, rewrite proxy) ──▶ api (Ne
   user data by `userId` from `@CurrentUser()`.
 - Exercises and equipment are a **shared global catalog**; workouts, routines
   and programs are private per user.
+
+- Usage analytics are anonymous: the browser sends the screen's generic name to
+  the web's own `/usage`, which passes it to Umami. Never send ids, names or
+  training data (see **Usage analytics** in `apps/web/README.md`).
 
 ## Domain essentials
 

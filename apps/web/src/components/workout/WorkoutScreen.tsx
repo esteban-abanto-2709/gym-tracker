@@ -17,8 +17,8 @@ import { useDaySession } from "@/hooks/useDaySession";
 import { useFinishWorkout } from "@/hooks/useFinishWorkout";
 import { blurField, reducedMotion } from "@/hooks/useSwipe";
 import {
-  clearDaySession,
   currentSetId,
+  finishDaySession,
   restingSince,
   sessionProgress,
   takenExerciseIds,
@@ -26,6 +26,7 @@ import {
 } from "@/lib/daySession";
 import { equipmentQuery, exercisesQuery } from "@/lib/queries";
 import { routes } from "@/lib/routes";
+import { trackAction } from "@/lib/usage";
 
 export function WorkoutScreen({ initial }: { initial: DaySession }) {
   const t = useTranslations("workout");
@@ -36,9 +37,15 @@ export function WorkoutScreen({ initial }: { initial: DaySession }) {
   const [confirming, setConfirming] = useState(false);
   const [picking, setPicking] = useState<{ replacing?: number } | null>(null);
   const [arrived, setArrived] = useState<string | null>(null);
-  const closing = useFinishWorkout(() => {
-    clearDaySession(session.userId);
-    router.replace(routes.home());
+  const closing = useFinishWorkout((discarded) => {
+    if (finishDaySession(session, discarded)) {
+      trackAction("workout_finished");
+      window.history.replaceState(
+        null,
+        "",
+        routes.workoutSummary(session.routineId, session.sessionId),
+      );
+    } else router.replace(routes.home());
   });
 
   useQuery(equipmentQuery);
