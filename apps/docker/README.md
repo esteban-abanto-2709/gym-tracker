@@ -1,6 +1,7 @@
 # Docker
 
-The whole stack (`postgres` + `api` + `web` + an optional Cloudflare tunnel)
+The whole stack (`postgres` + `api` + `web` + an optional Cloudflare tunnel and
+usage analytics)
 runs with Docker Compose, from the same code in `apps/api` and `apps/web`.
 
 ## Quick start
@@ -30,6 +31,7 @@ apps/docker/
 └── scripts/
     ├── backup.sh
     ├── restore.sh
+    ├── umami-setup.sh     # creates the analytics database, password and website
     └── update.sh          # what the CD runs on the server
 ```
 
@@ -41,7 +43,7 @@ apps/docker/
   same files itself, so deploys don't depend on that line.
 
 Names are the same on every machine (project `gym-tracker`, containers
-`gym-tracker-{sql,api,web,tunnel}`, volume `gym-tracker_postgres_data`): the
+`gym-tracker-{sql,api,web,tunnel,umami}`, volume `gym-tracker_postgres_data`): the
 machine decides the environment, so the scripts never ask which one.
 
 | | Development | Server |
@@ -50,6 +52,7 @@ machine decides the environment, so the scripts never ask which one.
 | Ports on the host | `3000` web · `4000` api · `5432` postgres | none (only out through the tunnel) |
 | Sign-up and login attempts per minute | `100` (`RATE_LIMIT_PER_MINUTE`), so the web e2e suite can run several times in a row | `5`, the API's default |
 | Tunnel | only with `COMPOSE_PROFILES=tunnel` | always |
+| Usage analytics | only with `COMPOSE_PROFILES=analytics` | only with `COMPOSE_PROFILES=analytics` |
 
 ## Variables
 
@@ -60,8 +63,9 @@ machine decides the environment, so the scripts never ask which one.
 | `FRONTEND_URL` | origin allowed by CORS in the API |
 | `JWT_SECRET` | secret the sessions are signed with |
 | `GOOGLE_CLIENT_ID` | Google OAuth Client ID (API and the web's button); optional |
-| `COMPOSE_PROFILES` | `tunnel` to start `cloudflared` in development |
+| `COMPOSE_PROFILES` | `tunnel` to start `cloudflared` in development, `analytics` to start Umami; comma separated |
 | `TUNNEL_TOKEN` | Cloudflare Tunnel token |
+| `UMAMI_DB_PASSWORD` / `UMAMI_APP_SECRET` / `UMAMI_ADMIN_PASSWORD` | usage analytics: its Postgres user, its session secret and the panel's `admin` password (letters and digits) |
 | `COMPOSE_FILE` | server only: `compose.yaml:compose.prod.yaml` |
 
 - **`POSTGRES_*`: don't change them after the first start.** Postgres only
@@ -131,6 +135,36 @@ prints a random `trycloudflare.com` URL that changes on every restart.
 - **Google login:** add each origin (`https://yourdomain`, `https://dev.yourdomain`,
   `http://localhost:3000`) to the authorized JavaScript origins of your Client
   ID; the same Client ID works for all of them.
+
+## Usage analytics (optional)
+
+[Umami](https://umami.is) counts visits per screen and four actions (what is
+sent is in [`apps/web/README.md`](../web/README.md#usage-analytics)). It runs in
+its own container, with its own database and user inside the same Postgres: that
+user can't read the app's tables. Each machine has its own, so development
+visits never mix with the server's.
+
+```bash
+# in apps/docker/.env: add analytics to COMPOSE_PROFILES and fill in the UMAMI_* values
+sh scripts/umami-setup.sh
+```
+
+The script works on a Postgres that already has data and can be run again: it
+creates the user and the database if they're missing, starts Umami, replaces its
+default password with `UMAMI_ADMIN_PASSWORD` and creates the website.
+
+- **The panel is private:** it listens only on the machine's own
+  `http://localhost:3001` (user `admin`). To open a server's panel from your
+  computer: `ssh -L 3001:localhost:3001 <user>@<server>`. The browser never
+  talks to Umami: the web passes the visits on.
+- **The app doesn't depend on it:** stopped, slow or failing, visits are lost and
+  nothing else changes. `update.sh` deploys the app first and only warns if
+  Umami doesn't start.
+- **Memory:** about 110 MB idle, 190 MB in use and 250 MB at peak, with a limit
+  of 320 MB. Loading its own location database goes over that limit, so the web
+  always sends a country and Umami never loads it.
+- **Updating it:** the version is pinned in `compose.yaml`; back it up before
+  changing it.
 
 ## Server
 
@@ -219,6 +253,10 @@ to chain it with whatever copies it off the machine:
 f=$(sh scripts/backup.sh) && echo "backup at $f"
 ```
 
+**Usage analytics has its own backup:** `DB=umami sh scripts/backup.sh` writes
+`umami_YYYY-MM-DD_HHmmss.sql` with the same rules. The plain command never
+includes it.
+
 - **On Windows** it needs an `sh`: Git Bash's works. The repo forces LF line
   endings on `.sh` files (`.gitattributes`); with CRLF, `sh` can't read them.
 - **To run it daily** on a server, one line in the `crontab` of the user that
@@ -244,6 +282,9 @@ sh scripts/restore.sh /another/folder/gym-prod_2026-06-14_120000.sql   # a speci
   container itself, without reading any `.env`.
 - If you don't pass a file, it takes the latest `gym-prod_*.sql` from
   `apps/docker/backups/`.
+- `DB=umami sh scripts/restore.sh` does the same with the usage analytics
+  database, stopping Umami instead of the API. Each one rejects the other's
+  files. On a new server, run `umami-setup.sh` first.
 - **Asks for confirmation** (you have to type `yes`) because it deletes the
   current database.
 - **Stops the API** while restoring and starts it again when done (also if it
