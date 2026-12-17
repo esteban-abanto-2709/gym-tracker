@@ -140,7 +140,7 @@ Controllers hold no logic: they validate with DTOs and delegate to the service.
 | GET         | `/healthz`                                 | Service health (public)                                                                                                                       |
 | POST        | `/auth/register`                           | Creates the account and opens a session (public)                                                                                              |
 | POST        | `/auth/login`                              | Opens a session (public)                                                                                                                      |
-| POST        | `/auth/google`                             | Login or register with a Google ID token (public)                                                                                             |
+| POST        | `/auth/google`                             | Login or register with a Google ID token (public); `isNew` when it creates the account                                                        |
 | POST        | `/auth/logout`                             | Closes the session                                                                                                                            |
 | GET         | `/auth/me`                                 | Current user                                                                                                                                  |
 | PATCH       | `/auth/me`                                 | Changes the birth date (or clears it with `null`), the exercise language, the theme (`system`, `light` or `dark`) and the opened or seen news |
