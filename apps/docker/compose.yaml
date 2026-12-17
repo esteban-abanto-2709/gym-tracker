@@ -51,6 +51,8 @@ services:
     restart: unless-stopped
     environment:
       - API_INTERNAL_URL=http://api:4000
+      - UMAMI_URL=http://umami:3000
+      - UMAMI_WEBSITE_ID=5b1f3f0e-7c54-4c0e-9a39-2f6d7a1c8e10
     depends_on:
       api:
         condition: service_healthy
@@ -62,6 +64,37 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+      start_interval: 2s
+
+  # Usage analytics (Umami)
+  umami:
+    image: ghcr.io/umami-software/umami:3.5.1
+    container_name: gym-tracker-umami
+    profiles: [ analytics ]
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql://umami:${UMAMI_DB_PASSWORD:-}@postgres:5432/umami
+      - APP_SECRET=${UMAMI_APP_SECRET:-}
+      - WEBSITE_ID=5b1f3f0e-7c54-4c0e-9a39-2f6d7a1c8e10
+      - DISABLE_TELEMETRY=1
+      - DISABLE_UPDATES=1
+      - PRIVATE_MODE=1
+      - NODE_OPTIONS=--max-old-space-size=160
+    mem_limit: 320m
+    memswap_limit: 320m
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gym-tracker-network
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:3000/api/heartbeat || exit 1" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
       start_interval: 2s
 
   # Cloudflare Tunnel
