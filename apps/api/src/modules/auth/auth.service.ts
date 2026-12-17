@@ -111,7 +111,7 @@ export class AuthService {
         ...languages(locale),
       },
     });
-    return this.publicUser(user);
+    return { ...this.publicUser(user), isNew: true };
   }
 
   async findById(id: string) {

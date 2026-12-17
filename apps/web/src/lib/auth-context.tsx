@@ -28,6 +28,7 @@ import {
 import { getQueryClient } from "@/lib/query";
 import { readLocaleCookie, writeLocaleCookie } from "@/i18n/locale";
 import type { AuthUser } from "@/lib/types";
+import { trackAction } from "@/lib/usage";
 
 function nextPath() {
   const next = new URLSearchParams(window.location.search).get("next");
@@ -228,25 +229,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           },
         ),
       );
+      trackAction("account_created");
     },
     [t, locale, settle],
   );
 
   const loginWithGoogle = useCallback(
     async (credential: string) => {
-      settle(
-        await authCall(
-          api.post<AuthUser>(
-            routes.api.auth.google(),
-            { credential, locale },
-            noRedirect,
-          ),
-          {
-            401: t("googleUnverified"),
-            fallback: t("googleFailed"),
-          },
+      const { isNew, ...account } = await authCall(
+        api.post<AuthUser & { isNew?: boolean }>(
+          routes.api.auth.google(),
+          { credential, locale },
+          noRedirect,
         ),
+        {
+          401: t("googleUnverified"),
+          fallback: t("googleFailed"),
+        },
       );
+      settle(account);
+      if (isNew) trackAction("account_created");
     },
     [t, locale, settle],
   );

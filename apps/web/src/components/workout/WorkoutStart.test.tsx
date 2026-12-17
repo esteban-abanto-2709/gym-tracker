@@ -24,6 +24,7 @@ import {
 } from "@/lib/pendingSets";
 import { queryWrapper } from "@/lib/queryTesting";
 import type { Routine, RoutineSheet } from "@/lib/types";
+import { trackAction } from "@/lib/usage";
 import { WorkoutStart } from "./WorkoutStart";
 
 const replace = vi.fn();
@@ -53,6 +54,7 @@ vi.mock("next/navigation", async () => {
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: { id: "u-1" } }),
 }));
+vi.mock("@/lib/usage", () => ({ trackAction: vi.fn() }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   api: { get: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -180,6 +182,7 @@ describe("opening a routine", () => {
     ]);
     expect(screen.getByText("0/4")).toBeTruthy();
     expect(readDaySession("u-1")?.routineId).toBe("r-1");
+    expect(vi.mocked(trackAction).mock.calls).toEqual([["workout_started"]]);
   });
 
   it("resumes the session without asking the API", () => {
@@ -416,6 +419,10 @@ describe("finishing", () => {
     expect(replace).not.toHaveBeenCalled();
     expect(readDaySession("u-1")).toBeNull();
     expect(api.put).toHaveBeenCalledTimes(4);
+    expect(vi.mocked(trackAction).mock.calls).toEqual([
+      ["workout_finished"],
+      ["summary_viewed"],
+    ]);
   });
 
   it("asks first when there are sets left", async () => {
@@ -451,6 +458,7 @@ describe("finishing", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
     expect(readDaySession("u-1")).toBeNull();
     expect(window.location.search).toBe("");
+    expect(trackAction).not.toHaveBeenCalled();
   });
 
   it("goes Home when the summary in the address is no longer kept", async () => {
