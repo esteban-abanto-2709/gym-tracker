@@ -2,12 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendUsage } from "./server-usage";
 
 const fetchMock = vi.fn<typeof fetch>();
+const { resolve4 } = vi.hoisted(() => ({
+  resolve4: vi.fn<(name: string) => Promise<string[]>>(),
+}));
+vi.mock("node:dns/promises", () => {
+  class Resolver {
+    resolve4 = resolve4;
+  }
+  return { Resolver, default: { Resolver } };
+});
 
 beforeEach(() => {
   vi.stubEnv("UMAMI_URL", "http://umami:3000");
   vi.stubEnv("UMAMI_WEBSITE_ID", "site-1");
   vi.stubGlobal("fetch", fetchMock);
-  fetchMock.mockResolvedValue(new Response());
+  fetchMock.mockReset().mockResolvedValue(new Response());
+  resolve4.mockReset().mockResolvedValue(["172.18.0.9"]);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -29,7 +39,8 @@ describe("sendUsage", () => {
     );
 
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("http://umami:3000/api/send");
+    expect(resolve4).toHaveBeenCalledWith("umami");
+    expect(String(url)).toBe("http://172.18.0.9:3000/api/send");
     expect(init?.headers).toEqual({
       "Content-Type": "application/json",
       "User-Agent": "iPhone",
@@ -58,6 +69,14 @@ describe("sendUsage", () => {
     await expect(
       sendUsage({ screen: "/" }, new Headers()),
     ).resolves.toBeUndefined();
+  });
+
+  it("never lets fetch look Umami up, so a missing one cannot hold back the API", async () => {
+    resolve4.mockRejectedValue(new Error("queryA ENOTFOUND umami"));
+    await expect(
+      sendUsage({ screen: "/" }, new Headers()),
+    ).resolves.toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("sends nothing without an Umami address", async () => {
