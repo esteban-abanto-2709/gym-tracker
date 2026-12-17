@@ -14,6 +14,10 @@ export async function expectAccessible(page: Page, within?: string) {
   await page.waitForLoadState("networkidle");
   await expect(page).toHaveTitle(/Gym Tracker/);
   await page.locator("main").waitFor({ state: "attached" });
+  await page.addStyleTag({
+    content:
+      "*, ::before, ::after { transition-duration: 0s !important; transition-delay: 0s !important; }",
+  });
   await page.evaluate(() =>
     Promise.allSettled(
       document
