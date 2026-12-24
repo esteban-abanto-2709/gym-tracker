@@ -10,11 +10,18 @@ import {
 
 export function OptionsMenu({
   label,
+  trigger = <EllipsisVertical className="size-6" strokeWidth={2.5} />,
+  align = "end",
+  className = "grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors hover:text-foreground data-[state=open]:text-foreground",
   children,
 }: {
-  label: string;
+  align?: "start" | "end";
+  className?: string;
   children: React.ReactNode;
-}) {
+} & (
+  | { label: string; trigger?: never }
+  | { label?: never; trigger: React.ReactNode }
+)) {
   const [open, setOpen] = React.useState(false);
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -22,12 +29,12 @@ export function OptionsMenu({
         aria-label={label}
         onPointerDown={(event) => event.preventDefault()}
         onClick={() => setOpen(true)}
-        className="grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors hover:text-foreground data-[state=open]:text-foreground"
+        className={className}
       >
-        <EllipsisVertical className="size-6" strokeWidth={2.5} />
+        {trigger}
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="end"
+        align={align}
         sideOffset={0}
         collisionPadding={16}
         className="max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-input bg-card p-1.5 text-foreground shadow-xl"
