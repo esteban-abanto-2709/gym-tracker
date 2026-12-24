@@ -23,7 +23,9 @@ type Progress = {
 
 describe('GET /progress (e2e)', () => {
   let app: INestApplication<App>;
+  let prisma: PrismaService;
   let exerciseId: string;
+  const userIds: string[] = [];
   const agents: Agent[] = [];
   const now = Date.now();
 
@@ -62,14 +64,13 @@ describe('GET /progress (e2e)', () => {
       }),
     );
     await app.init();
+    prisma = app.get(PrismaService);
     exerciseId = (
-      await app
-        .get(PrismaService)
-        .exercise.findFirstOrThrow({ where: { createdById: null } })
+      await prisma.exercise.findFirstOrThrow({ where: { createdById: null } })
     ).id;
     for (const n of [1, 2]) {
       const agent = request.agent(app.getHttpServer());
-      await agent
+      const res = await agent
         .post('/auth/register')
         .send({
           email: `e2e-progress-${n}-${stamp}@test.local`,
@@ -78,6 +79,7 @@ describe('GET /progress (e2e)', () => {
         })
         .expect(201);
       agents.push(agent);
+      userIds.push((res.body as { id: string }).id);
     }
     await log(5, { weight: 60, reps: 10 });
     await log(3, { weight: 100, reps: 5, setType: 'WARMUP' });
@@ -85,6 +87,8 @@ describe('GET /progress (e2e)', () => {
   });
 
   afterAll(async () => {
+    await prisma.workout.deleteMany({ where: { userId: { in: userIds } } });
+    await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     await app.close();
   });
 
