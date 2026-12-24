@@ -13,6 +13,8 @@ const SCREENS = [
   "/log",
   "/success",
   "/history",
+  "/progress",
+  "/progress/:exerciseId",
   "/perfil",
   "/perfil/ajustes",
   "/routines",

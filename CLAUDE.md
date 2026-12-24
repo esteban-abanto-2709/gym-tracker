@@ -140,11 +140,15 @@ Source of truth: `apps/api/prisma/schema.prisma`. What the schema doesn't say:
   changes what was published. The slug is unique per kind.
 - **Programs** order routines; the user's active program decides "today's
   routine" by rotating from the last logged set.
-- **Streak** (`GET /workouts/progress`): sessions (by `sessionId`) in a row
+- **Streak** (part of the training sheet): sessions (by `sessionId`) in a row
   with every planned set at the top of the routine's rep range, same weight and
   equipment. Counts
   routine sets from any routine; free-day sets never add or break it. Logic in
   `apps/api/src/modules/workouts/streak.ts`.
+- **Progress** (`GET /progress`): one point per session, its best working set by
+  estimated strength, per exercise and equipment. It answers "am I stronger?";
+  the streak answers "what do I do today?". Logic in
+  `apps/api/src/modules/progress/progress.ts`.
 - **Training sheet** (`GET /routines/:id/sheet`, `GET /workouts/sheet`): last
   time set by set, streak and history per equipment, in one request. It prefills
   the sets and proposes the equipment; it never suggests a weight. Logic in

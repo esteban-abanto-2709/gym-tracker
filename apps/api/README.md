@@ -97,6 +97,7 @@ src/
 │   ├── equipment/        # global equipment catalog
 │   ├── workouts/         # logged sets, last set and streak
 │   ├── sessions/         # training sessions, cursor-paginated
+│   ├── progress/         # progress per exercise, for the charts
 │   ├── routines/         # routines and their typed blocks
 │   ├── programs/         # programs and the active program
 │   ├── measurements/     # optional dated body measurements
@@ -151,11 +152,11 @@ Controllers hold no logic: they validate with DTOs and delegate to the service.
 | POST        | `/workouts`                                | Logs a set in its session (`sessionId`, `performedAt` and `timeZone` from the client). With `clientId`, resending doesn't duplicate it        |
 | GET         | `/sessions?before=&limit=`                 | The user's sessions, newest first (20 per page, 50 max), with their set count, the `next` cursor and `first`                                  |
 | GET         | `/sessions/:id`                            | A session with its sets                                                                                                                       |
+| GET         | `/progress?from=&to=`                      | Progress of every exercise in a date range (see below)                                                                                        |
 | PATCH       | `/workouts/:id`                            | Edits a set                                                                                                                                   |
 | DELETE      | `/workouts/:id`                            | Deletes a set                                                                                                                                 |
 | PUT         | `/workouts/client/:clientId`               | Saves a set by its `clientId`, same body as `POST`: creates it, or replaces its values if it exists                                           |
 | DELETE      | `/workouts/client/:clientId`               | Deletes a set by its `clientId`; also answers `{ ok: true }` if it no longer exists                                                           |
-| GET         | `/workouts/progress`                       | Streak and history of an exercise (see below)                                                                                                 |
 | GET         | `/workouts/sheet`                          | Training sheet of an exercise (see below)                                                                                                     |
 | GET         | `/routines`                                | The user's routines                                                                                                                           |
 | POST        | `/routines`                                | Creates a routine                                                                                                                             |
@@ -231,14 +232,15 @@ isn't obvious at a glance:
 - **`User.newsOpened` / `newsSeen`** store which in-app news each user opened
   or saw.
 
-## Exercise streak and history
+## Exercise streak
 
-`GET /workouts/progress?exerciseId=&routineId=&tz=`
+Part of the training sheet (see below); the logic lives in
+`modules/workouts/streak.ts`.
 
 - **Session:** the working sets (`WORKING`) of one session (`sessionId`) with
   the same equipment, keeping routine sets apart from free-day ones. Its date is
   that of its first set in the `tz` zone.
-- **Target:** the exercise's first `weight_reps` block in `routineId`. Without a
+- **Target:** the exercise's first `weight_reps` block in the routine. Without a
   routine or without that block, `streak` is `null` (no streak).
 - **Streak:** consecutive routine sessions, from the most recent backwards, with
   every set the target asks for, all at the top (`repsMax`, or `reps` if
@@ -249,9 +251,20 @@ isn't obvious at a glance:
 - **Suggestion:** `down` if any set of the last session fell below the floor
   (range minimum minus 2); otherwise `up` with a streak. The client decides how
   to show it; it never proposes a weight.
-- `sessions` returns the sessions of the last 300 working sets, including
-  free-day ones, with their equipment. The client paginates them. The logic
-  lives in `modules/workouts/streak.ts`.
+
+## Progress
+
+`GET /progress?from=&to=`
+
+- One entry per exercise and equipment, the most recently done first, with one
+  point per session. `first` is the user's first working set ever, outside the
+  range too.
+- **Point:** the best working set of the session, the one with the highest
+  `value`: estimated strength (`weight × (1 + reps / 30)`, or the weight itself
+  for a single rep), reps without weight, or seconds when timed.
+- **Averages** use every working set of the range.
+- An exercise done in two ways (with and without weight) follows the latest one
+  and leaves out the other: their values don't compare.
 
 ## Training sheet
 

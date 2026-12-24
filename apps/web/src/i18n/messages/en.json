@@ -18,6 +18,7 @@
   "nav": {
     "today": "Today",
     "routines": "Routines",
+    "progress": "Progress",
     "history": "History",
     "profile": "Profile"
   },
@@ -46,7 +47,8 @@
       "myPublications": "Couldn't load your publications",
       "history": "Couldn't load the history",
       "session": "Couldn't load the session",
-      "lastTime": "Couldn't load your last time"
+      "lastTime": "Couldn't load your last time",
+      "progress": "Couldn't load your progress"
     }
   },
   "auth": {
@@ -491,14 +493,33 @@
       "reps": "Reps"
     }
   },
+  "progress": {
+    "title": "Progress",
+    "empty": "No sets in these dates.",
+    "sessions": "{count, plural, one {# session} other {# sessions}}",
+    "up": "Up {amount}",
+    "down": "Down {amount}",
+    "same": "Same",
+    "strength": "Estimated strength",
+    "strengthHint": "What you could lift once, from your best set of each session.",
+    "weight": "Weight",
+    "reps": "Reps",
+    "time": "Time",
+    "sessionsLabel": "sessions",
+    "avgWeight": "average weight",
+    "avgReps": "average reps",
+    "avgTime": "average time"
+  },
+  "dateRange": {
+    "days": "{count} days",
+    "all": "All",
+    "from": "From",
+    "to": "To"
+  },
   "export": {
     "sheet": {
       "title": "Export history",
       "kicker": "// for your AI",
-      "days": "{count} days",
-      "all": "All",
-      "from": "From",
-      "to": "To",
       "sets": "{count, plural, one {# set} other {# sets}}",
       "dayCount": "{count, plural, one {# day} other {# days}}",
       "exercises": "{count, plural, one {# exercise} other {# exercises}}",

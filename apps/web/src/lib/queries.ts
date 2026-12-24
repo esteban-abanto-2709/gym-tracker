@@ -1,10 +1,12 @@
 import {
   infiniteQueryOptions,
+  keepPreviousData,
   queryOptions,
   type QueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import type { DateRange } from "@/lib/dateRange";
 import { routes } from "@/lib/routes";
 import type {
   ActiveProgram,
@@ -14,6 +16,7 @@ import type {
   ExploreListItem,
   ExploreSort,
   Program,
+  ProgressReport,
   PublicationKind,
   Routine,
   RoutineSheet,
@@ -134,6 +137,16 @@ export const sessionQuery = (id: string) =>
     queryFn: () => api.get<{ sets: Workout[] }>(routes.api.sessions.one(id)),
     enabled: id !== "",
     meta: { errorMessage: "load.session" },
+  });
+
+export const progressKey = ["progress"] as const;
+
+export const progressQuery = (range: DateRange) =>
+  queryOptions({
+    queryKey: [...progressKey, range.from, range.to],
+    queryFn: () => api.get<ProgressReport>(routes.api.progress(range)),
+    placeholderData: keepPreviousData,
+    meta: { errorMessage: "load.progress" },
   });
 
 export const refetchAll = (

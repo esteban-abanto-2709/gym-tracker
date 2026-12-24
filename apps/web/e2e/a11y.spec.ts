@@ -55,7 +55,13 @@ async function signUp(page: Page) {
     { data: { slug } },
   );
   expect(publish.ok()).toBeTruthy();
-  return { routine, program, slug, cookies: await page.context().cookies() };
+  return {
+    routine,
+    program,
+    slug,
+    exerciseId: catalog[0].id,
+    cookies: await page.context().cookies(),
+  };
 }
 
 let account: Awaited<ReturnType<typeof signUp>>;
@@ -101,7 +107,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     test("signed-in pages are accessible", async ({ page }) => {
       await signIn(page);
-      const { routine, program, slug } = account;
+      const { routine, program, slug, exerciseId } = account;
 
       await visit(page, "/");
       await openSheet(
@@ -118,6 +124,8 @@ for (const colorScheme of ["light", "dark"] as const) {
         `/programs/${program.id}`,
         "/log",
         "/history",
+        "/progress",
+        `/progress/${exerciseId}`,
         "/explore",
         `/explore/routines/${slug}`,
         "/perfil",

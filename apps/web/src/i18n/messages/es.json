@@ -18,6 +18,7 @@
   "nav": {
     "today": "Hoy",
     "routines": "Rutinas",
+    "progress": "Progreso",
     "history": "Historial",
     "profile": "Perfil"
   },
@@ -46,7 +47,8 @@
       "myPublications": "No se pudieron cargar tus publicaciones",
       "history": "No se pudo cargar el historial",
       "session": "No se pudo cargar la sesión",
-      "lastTime": "No se pudo cargar tu última vez"
+      "lastTime": "No se pudo cargar tu última vez",
+      "progress": "No se pudo cargar tu progreso"
     }
   },
   "auth": {
@@ -491,14 +493,33 @@
       "reps": "Repeticiones"
     }
   },
+  "progress": {
+    "title": "Progreso",
+    "empty": "Sin series en estas fechas.",
+    "sessions": "{count, plural, one {# sesión} other {# sesiones}}",
+    "up": "Subiste {amount}",
+    "down": "Bajaste {amount}",
+    "same": "Igual",
+    "strength": "Fuerza estimada",
+    "strengthHint": "Lo que podrías levantar una vez, según tu mejor serie de cada sesión.",
+    "weight": "Peso",
+    "reps": "Repeticiones",
+    "time": "Tiempo",
+    "sessionsLabel": "sesiones",
+    "avgWeight": "peso promedio",
+    "avgReps": "reps promedio",
+    "avgTime": "tiempo promedio"
+  },
+  "dateRange": {
+    "days": "{count} días",
+    "all": "Todo",
+    "from": "Desde",
+    "to": "Hasta"
+  },
   "export": {
     "sheet": {
       "title": "Exportar historial",
       "kicker": "// para tu IA",
-      "days": "{count} días",
-      "all": "Todo",
-      "from": "Desde",
-      "to": "Hasta",
       "sets": "{count, plural, one {# serie} other {# series}}",
       "dayCount": "{count, plural, one {# día} other {# días}}",
       "exercises": "{count, plural, one {# ejercicio} other {# ejercicios}}",

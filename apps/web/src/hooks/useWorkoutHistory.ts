@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { routes } from "@/lib/routes";
 import type { SessionSummary, Workout } from "@/lib/types";
 import { notifyError } from "@/lib/notify";
-import { sessionQuery, sessionsQuery } from "@/lib/queries";
+import { progressKey, sessionQuery, sessionsQuery } from "@/lib/queries";
 import { setMeasure } from "@/lib/setDisplay";
 
 const localDay = (iso: string, timeZone?: string) =>
@@ -161,6 +161,7 @@ export function useWorkoutHistory() {
               }
             : prev,
         );
+        void queryClient.invalidateQueries({ queryKey: progressKey });
         setEditingWorkout(null);
       } catch {
         notifyError(t("saveError"), run);
@@ -206,6 +207,7 @@ export function useWorkoutHistory() {
               }
             : prev,
         );
+        void queryClient.invalidateQueries({ queryKey: progressKey });
         setDeletingWorkout(null);
       } catch {
         notifyError(t("deleteError"), run);

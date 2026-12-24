@@ -189,11 +189,12 @@ the URL; lint (`react/jsx-no-literals`) rejects loose text in JSX.
 | `/explore/programs/[slug]`, `/explore/routines/[slug]` | A publication: copy it whole or, in a program, a single routine                                                                           |
 | `/routines/[id]/publish`, `/programs/[id]/publish`     | Publish a routine or a program with its slug                                                                                              |
 | `/history`                                             | History by session, one row per set: swipe to edit or delete, tap to repeat too; export a range for your AI (`.md`)                       |
+| `/progress`, `/progress/[exerciseId]`                  | Every exercise with its trend in a date range, and the charts of one: estimated strength, weight and reps                                 |
 | `/perfil`                                              | Account, interface and exercise languages, birth date, body measurements and logout                                                       |
 | `/login`, `/register`                                  | Sign in with email or Google                                                                                                              |
 
-The main navigation is the four-tab bottom bar
-(`components/layout/BottomNav.tsx`): Hoy · Rutinas · Historial · Perfil.
+The main navigation is the five-tab bottom bar
+(`components/layout/BottomNav.tsx`): Hoy · Rutinas · Progreso · Historial · Perfil.
 
 ## Architecture
 
@@ -208,6 +209,7 @@ src/
 │   ├── workout/    # training screen: WorkoutScreen, ExerciseSection, SetRow
 │   ├── routines/   # routine editor with drag & drop
 │   ├── programs/   # program editor and explore detail
+│   ├── progress/   # exercise trends and charts (Recharts)
 │   ├── history/    # history cards and dialogs, export for AI
 │   ├── profile/    # language, birth date and measurements
 │   ├── news/       # news button and panel

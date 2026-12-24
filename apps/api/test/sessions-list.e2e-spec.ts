@@ -187,12 +187,13 @@ describe('GET /sessions (e2e)', () => {
     );
 
     const res = await users[2].agent
-      .get(
-        `/workouts/progress?exerciseId=${exerciseId}&routineId=${routineId}&tz=America/Lima`,
-      )
+      .get(`/routines/${routineId}/sheet?tz=America/Lima`)
       .expect(200);
-    const body = res.body as { streak: number; sessions: unknown[] };
-    expect(body.sessions).toHaveLength(2);
-    expect(body.streak).toBe(2);
+    const { items } = res.body as {
+      items: { byEquipment: { streak: number; sessions: unknown[] }[] }[];
+    };
+    const [sheet] = items[0].byEquipment;
+    expect(sheet.sessions).toHaveLength(2);
+    expect(sheet.streak).toBe(2);
   });
 });

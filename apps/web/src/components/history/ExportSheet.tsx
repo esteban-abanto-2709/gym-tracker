@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { useMeasurements } from "@/hooks/useMeasurements";
 import { useEquipmentName } from "@/hooks/useEquipment";
-import { todayLocal } from "@/lib/measurements";
+import { lastDays } from "@/lib/dateRange";
 import { buildExport } from "@/lib/exportForAi";
 import { notifyError } from "@/lib/notify";
 import { api } from "@/lib/api";
@@ -14,17 +14,9 @@ import { routes } from "@/lib/routes";
 import type { Workout } from "@/lib/types";
 import { Copy, Download, Share } from "lucide-react";
 import { Button } from "@/components/base/button";
+import { DateRangePicker } from "@/components/base/date-range-picker";
 import { heading } from "@/components/base/heading";
 import { BottomSheet, SheetHeader } from "@/components/base/sheet";
-import { cn } from "@/lib/utils";
-
-const shiftDays = (date: string, days: number) => {
-  const [y, m, d] = date.split("-").map(Number);
-  return new Date(y, m - 1, d + days).toLocaleDateString("en-CA");
-};
-
-const dateInput =
-  "mt-1.5 block w-full min-w-0 appearance-none px-3 py-2.5 bg-muted border-2 border-transparent rounded-xl font-bold text-sm text-foreground text-left focus:outline-none focus:border-primary transition-all [&::-webkit-date-and-time-value]:text-left";
 
 interface ExportSheetProps {
   firstDay: string;
@@ -39,15 +31,8 @@ export function ExportSheet({ firstDay, onClose }: ExportSheetProps) {
   const equipmentName = useEquipmentName();
   const { user } = useAuth();
   const { measurements, loading } = useMeasurements();
-  const today = todayLocal();
-  const presets = [
-    { label: t("days", { count: 7 }), from: shiftDays(today, -6) },
-    { label: t("days", { count: 30 }), from: shiftDays(today, -29) },
-    { label: t("days", { count: 90 }), from: shiftDays(today, -89) },
-    { label: t("all"), from: firstDay },
-  ];
-  const [from, setFrom] = useState(presets[1].from);
-  const [to, setTo] = useState(today);
+  const [range, setRange] = useState(() => lastDays(30));
+  const { from, to } = range;
   const [fetched, setFetched] = useState<{
     key: string;
     workouts: Workout[];
@@ -125,58 +110,12 @@ export function ExportSheet({ firstDay, onClose }: ExportSheetProps) {
           onClose={onClose}
         />
 
-        <div className="mt-4 grid grid-cols-4 gap-2">
-          {presets.map((p) => {
-            const active = from === p.from && to === today;
-            return (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => {
-                  setFrom(p.from);
-                  setTo(today);
-                }}
-                aria-pressed={active}
-                className={cn(
-                  "py-2 rounded-xl kicker text-4xs border-2 transition-all active:scale-95",
-                  active
-                    ? "bg-primary border-primary text-primary-foreground shadow-lg shadow-primary/25"
-                    : "bg-card border-input text-muted-foreground",
-                )}
-              >
-                {p.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <label className="min-w-0 block">
-            <span className="kicker text-4xs text-muted-foreground">
-              {t("from")}
-            </span>
-            <input
-              type="date"
-              value={from}
-              max={to}
-              onChange={(e) => e.target.value && setFrom(e.target.value)}
-              className={dateInput}
-            />
-          </label>
-          <label className="min-w-0 block">
-            <span className="kicker text-4xs text-muted-foreground">
-              {t("to")}
-            </span>
-            <input
-              type="date"
-              value={to}
-              min={from}
-              max={today}
-              onChange={(e) => e.target.value && setTo(e.target.value)}
-              className={dateInput}
-            />
-          </label>
-        </div>
+        <DateRangePicker
+          range={range}
+          firstDay={firstDay}
+          onChange={setRange}
+          className="mt-4"
+        />
 
         <div className="mt-4 rounded-2xl bg-muted/60 px-4 py-3">
           {workouts === null ? (
