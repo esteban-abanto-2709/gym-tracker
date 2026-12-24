@@ -4,6 +4,7 @@ import { getQueryClient } from "@/lib/query";
 import {
   activeProgramQuery,
   exerciseSheetQuery,
+  progressQuery,
   sessionsQuery,
 } from "@/lib/queries";
 import {
@@ -453,7 +454,7 @@ describe("pendingSets per account", () => {
     expect(queued()).toEqual(["a"]);
   });
 
-  it("marks today's routine, the history and the sheets stale once a set reaches the API", async () => {
+  it("marks today's routine, the history, the sheets and the progress stale once a set reaches the API", async () => {
     const client = getQueryClient();
     client.setQueryData(activeProgramQuery.queryKey, {
       program: null,
@@ -470,10 +471,13 @@ describe("pendingSets per account", () => {
       equipmentId: null,
       byEquipment: [],
     });
+    const progress = progressQuery({ from: "2026-10-01", to: "2026-10-31" });
+    client.setQueryData(progress.queryKey, { first: null, exercises: [] });
     addPendingSets([pending("c-today")]);
 
     await flushPendingSets();
 
+    expect(client.getQueryState(progress.queryKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(sheetKey)?.isInvalidated).toBe(true);
 
     expect(

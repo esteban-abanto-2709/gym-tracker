@@ -208,6 +208,7 @@ src/
 │   ├── workout/    # training screen: WorkoutScreen, ExerciseSection, SetRow
 │   ├── routines/   # routine editor with drag & drop
 │   ├── programs/   # program editor and explore detail
+│   ├── progress/   # exercise trends and charts (Recharts)
 │   ├── history/    # history cards and dialogs, export for AI
 │   ├── profile/    # language, birth date and measurements
 │   ├── news/       # news button and panel

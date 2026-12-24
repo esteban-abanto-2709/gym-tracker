@@ -13,6 +13,7 @@ const SCREENS = [
   "/log",
   "/success",
   "/history",
+  "/progress",
   "/perfil",
   "/perfil/ajustes",
   "/routines",

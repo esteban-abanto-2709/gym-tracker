@@ -1,3 +1,4 @@
+import type { DateRange } from "@/lib/dateRange";
 import type { ExploreSort, ExploreTab, PublicationKind } from "@/lib/types";
 
 const kindPath: Record<PublicationKind, Exclude<ExploreTab, "mine">> = {
@@ -17,6 +18,8 @@ export const routes = {
   home: () => "/",
   success: () => "/success",
   history: () => "/history",
+  progress: (range?: DateRange) =>
+    range ? `/progress?${new URLSearchParams({ ...range })}` : "/progress",
   profile: () => "/perfil",
   settings: () => "/perfil/ajustes",
   routines: () => "/routines",
@@ -66,6 +69,8 @@ export const routes = {
         before ? `/sessions?before=${encodeURIComponent(before)}` : "/sessions",
       one: (id: string) => `/sessions/${id}`,
     },
+    progress: ({ from, to }: DateRange) =>
+      `/progress?from=${encodeURIComponent(dayStart(from))}&to=${encodeURIComponent(dayStart(to, 1))}`,
     exercises: {
       create: () => "/exercises",
       list: () => "/exercises",
@@ -123,6 +128,7 @@ const PRIVATE_SECTIONS = [
   routes.log(),
   routes.success(),
   routes.history(),
+  routes.progress(),
   routes.profile(),
   routes.routines(),
   routes.programs(),

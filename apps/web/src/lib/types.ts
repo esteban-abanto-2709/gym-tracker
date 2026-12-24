@@ -221,6 +221,29 @@ export interface EquipmentSheet {
   sessions: ExerciseSession[];
 }
 
+export interface ProgressPoint {
+  at: string;
+  value: number;
+  weight: number | null;
+  reps: number | null;
+}
+
+export interface ExerciseProgress {
+  exercise: { id: string; name: string };
+  equipment: Equipment | null;
+  measure: "weight_reps" | "reps" | "time";
+  sessions: number;
+  avgWeight: number | null;
+  avgReps: number | null;
+  avgDurationSec: number | null;
+  points: ProgressPoint[];
+}
+
+export interface ProgressReport {
+  first: string | null;
+  exercises: ExerciseProgress[];
+}
+
 export interface TrainingSheet {
   exerciseId: string;
   equipmentId: string | null;

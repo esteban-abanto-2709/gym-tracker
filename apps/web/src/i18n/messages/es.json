@@ -46,7 +46,8 @@
       "myPublications": "No se pudieron cargar tus publicaciones",
       "history": "No se pudo cargar el historial",
       "session": "No se pudo cargar la sesión",
-      "lastTime": "No se pudo cargar tu última vez"
+      "lastTime": "No se pudo cargar tu última vez",
+      "progress": "No se pudo cargar tu progreso"
     }
   },
   "auth": {
@@ -490,6 +491,14 @@
       "weight": "Peso (kg)",
       "reps": "Repeticiones"
     }
+  },
+  "progress": {
+    "title": "Progreso",
+    "empty": "Sin series en estas fechas.",
+    "sessions": "{count, plural, one {# sesión} other {# sesiones}}",
+    "up": "Subiste {amount}",
+    "down": "Bajaste {amount}",
+    "same": "Igual"
   },
   "dateRange": {
     "days": "{count} días",

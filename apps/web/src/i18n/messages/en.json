@@ -46,7 +46,8 @@
       "myPublications": "Couldn't load your publications",
       "history": "Couldn't load the history",
       "session": "Couldn't load the session",
-      "lastTime": "Couldn't load your last time"
+      "lastTime": "Couldn't load your last time",
+      "progress": "Couldn't load your progress"
     }
   },
   "auth": {
@@ -490,6 +491,14 @@
       "weight": "Weight (kg)",
       "reps": "Reps"
     }
+  },
+  "progress": {
+    "title": "Progress",
+    "empty": "No sets in these dates.",
+    "sessions": "{count, plural, one {# session} other {# sessions}}",
+    "up": "Up {amount}",
+    "down": "Down {amount}",
+    "same": "Same"
   },
   "dateRange": {
     "days": "{count} days",
