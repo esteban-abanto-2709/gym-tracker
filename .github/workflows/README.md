@@ -44,7 +44,7 @@ anything.
   leaves the pull request blocked.
 - **Two runners, each with its own stack:** `a11y` runs `a11y.spec.ts` and
   `journeys` runs everything else, so a new spec file joins `journeys` on its
-  own. Each group takes about half of the total time.
+  own.
 - **`Full e2e` is the required check:** a last job with that name passes only if
   both runners pass.
 - **Tests can't depend on each other:** `--fully-parallel` spreads the tests of a
