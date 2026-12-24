@@ -13,7 +13,7 @@ export function DateRangePicker({
   className,
 }: {
   range: DateRange;
-  firstDay: string;
+  firstDay: string | null;
   onChange: (range: DateRange) => void;
   className?: string;
 }) {
@@ -24,18 +24,19 @@ export function DateRangePicker({
       label: t("days", { count }),
       range: lastDays(count, today),
     })),
-    { label: t("all"), range: { from: firstDay, to: today } },
+    { label: t("all"), range: firstDay ? { from: firstDay, to: today } : null },
   ];
   return (
     <div className={className}>
       <div className="grid grid-cols-4 gap-2">
         {presets.map((preset) => {
-          const active = from === preset.range.from && to === preset.range.to;
+          const active = from === preset.range?.from && to === preset.range.to;
           return (
             <button
               key={preset.label}
               type="button"
-              onClick={() => onChange(preset.range)}
+              onClick={() => preset.range && onChange(preset.range)}
+              disabled={!preset.range}
               aria-pressed={active}
               className={cn(
                 "py-2 rounded-xl kicker text-4xs border-2 transition-all active:scale-95",

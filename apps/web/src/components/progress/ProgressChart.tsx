@@ -27,6 +27,7 @@ export function ProgressChart({
   const locale = useLocale();
   const dateOf = (at: number) => formatShortDate(localDay(at), locale);
   const edges = rangeEdges(range);
+  const tick = { fill: themeColors.mutedForeground };
   const color = main ? themeColors.primary : themeColors.mutedForeground;
   return (
     <ChartContainer
@@ -47,6 +48,8 @@ export function ProgressChart({
           ticks={[edges[0], (edges[0] + edges[1]) / 2, edges[1] - 1]}
           interval="preserveStartEnd"
           tickFormatter={dateOf}
+          tick={tick}
+          tickMargin={6}
           tickLine={false}
           axisLine={{ stroke: themeColors.border }}
         />
@@ -54,6 +57,8 @@ export function ProgressChart({
           width={36}
           domain={["auto", "auto"]}
           tickCount={3}
+          allowDecimals={field !== "reps"}
+          tick={tick}
           tickLine={false}
           axisLine={false}
         />

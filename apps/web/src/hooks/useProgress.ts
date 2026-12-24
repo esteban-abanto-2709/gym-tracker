@@ -29,7 +29,7 @@ export function useProgress() {
     exercises: data?.exercises ?? null,
     firstDay: data?.first
       ? new Date(data.first).toLocaleDateString("en-CA")
-      : range.from,
+      : null,
     loading: isFetching,
     retry: () => void refetch(),
   };

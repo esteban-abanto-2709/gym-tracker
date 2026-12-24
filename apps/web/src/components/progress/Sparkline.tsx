@@ -14,7 +14,7 @@ export function Sparkline({
   return (
     <div aria-hidden="true" className="pointer-events-none shrink-0">
       <LineChart
-        width={88}
+        width={72}
         height={36}
         data={chartPoints(points)}
         margin={{ top: 4, right: 4, bottom: 4, left: 4 }}
