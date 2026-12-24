@@ -233,8 +233,10 @@ isn't obvious at a glance:
 
 ## Exercise streak and history
 
-`GET /workouts/progress?exerciseId=&routineId=&tz=`
+`GET /workouts/progress?exerciseId=&equipmentId=&routineId=&tz=`
 
+- **Equipment:** only the sets done with `equipmentId`; without it, only the sets
+  logged without equipment.
 - **Session:** the working sets (`WORKING`) of one session (`sessionId`) with
   the same equipment, keeping routine sets apart from free-day ones. Its date is
   that of its first set in the `tz` zone.
@@ -249,8 +251,8 @@ isn't obvious at a glance:
 - **Suggestion:** `down` if any set of the last session fell below the floor
   (range minimum minus 2); otherwise `up` with a streak. The client decides how
   to show it; it never proposes a weight.
-- `sessions` returns the sessions of the last 300 working sets, including
-  free-day ones, with their equipment. The client paginates them. The logic
+- `sessions` returns the sessions of the last 300 working sets with that
+  equipment, including free-day ones. The client paginates them. The logic
   lives in `modules/workouts/streak.ts`.
 
 ## Training sheet

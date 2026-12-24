@@ -14,6 +14,7 @@ import { WorkoutsService } from './workouts.service';
 import { CreateWorkoutDto } from './dto/create-workout.dto';
 import { UpdateWorkoutDto } from './dto/update-workout.dto';
 import { WorkoutRangeDto } from './dto/workout-range.dto';
+import { ExerciseProgressDto } from './dto/exercise-progress.dto';
 import { ExerciseSheetDto } from './dto/training-sheet.dto';
 import {
   CurrentUser,
@@ -35,11 +36,9 @@ export class WorkoutsController {
   @Get('progress')
   async getProgress(
     @CurrentUser() user: AuthUser,
-    @Query('exerciseId') exerciseId: string,
-    @Query('routineId') routineId?: string,
-    @Query('tz') tz?: string,
+    @Query() query: ExerciseProgressDto,
   ) {
-    return this.workoutsService.getProgress(user.id, exerciseId, routineId, tz);
+    return this.workoutsService.getProgress(user.id, query);
   }
 
   @Get('sheet')

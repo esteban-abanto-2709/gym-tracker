@@ -7,6 +7,7 @@ import { Prisma, SetType } from '@prisma/client';
 import { PrismaService } from '@/providers/prisma/prisma.service';
 import { CreateWorkoutDto } from './dto/create-workout.dto';
 import { UpdateWorkoutDto } from './dto/update-workout.dto';
+import { ExerciseProgressDto } from './dto/exercise-progress.dto';
 import { FALLBACK_TIMEZONE, isValidTimeZone } from '@/common/timezone.util';
 import { continuesSession, setTime } from './session-rules';
 import { normalizeBlock, type BlockInput } from '../routines/blocks';
@@ -233,13 +234,17 @@ export class WorkoutsService {
 
   async getProgress(
     userId: string,
-    exerciseId: string,
-    routineId?: string,
-    tz?: string,
+    { exerciseId, equipmentId, routineId, tz: zone }: ExerciseProgressDto,
   ) {
+    const tz = zone && isValidTimeZone(zone) ? zone : undefined;
     const [sets, item] = await Promise.all([
       this.prisma.workout.findMany({
-        where: { userId, exerciseId, setType: SetType.WORKING },
+        where: {
+          userId,
+          exerciseId,
+          equipmentId: equipmentId ?? null,
+          setType: SetType.WORKING,
+        },
         orderBy: { createdAt: 'desc' },
         take: PROGRESS_HISTORY_SETS,
         select: {

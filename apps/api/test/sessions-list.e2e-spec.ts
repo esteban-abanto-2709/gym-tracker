@@ -195,4 +195,46 @@ describe('GET /sessions (e2e)', () => {
     expect(body.sessions).toHaveLength(2);
     expect(body.streak).toBe(2);
   });
+
+  it('the progress of an exercise keeps each equipment apart', async () => {
+    const start = Date.now() - 10 * DAY;
+    await logSession(
+      users[2].agent,
+      [0, 5, 10].map((m) => new Date(start + m * MIN)),
+      { routineId, equipmentId: 'barra' },
+    );
+    const progress = async (query: string) =>
+      (
+        await users[2].agent
+          .get(`/workouts/progress?exerciseId=${exerciseId}${query}`)
+          .expect(200)
+      ).body as {
+        streak: number | null;
+        sessions: { equipmentId: string | null }[];
+      };
+
+    const barbell = await progress(`&equipmentId=barra&routineId=${routineId}`);
+    expect(barbell.streak).toBe(1);
+    expect(barbell.sessions.map((s) => s.equipmentId)).toEqual(['barra']);
+
+    const none = await progress('');
+    expect(none.streak).toBeNull();
+    expect(none.sessions.map((s) => s.equipmentId)).toEqual([null, null]);
+  });
+
+  it('the progress of an exercise belongs to its user', async () => {
+    const res = await users[1].agent
+      .get(`/workouts/progress?exerciseId=${exerciseId}&routineId=${routineId}`)
+      .expect(200);
+    expect(res.body).toMatchObject({
+      target: null,
+      streak: null,
+      sessions: [],
+    });
+  });
+
+  it('rejects a progress query without a valid exercise', async () => {
+    await users[2].agent.get('/workouts/progress').expect(400);
+    await users[2].agent.get('/workouts/progress?exerciseId=nope').expect(400);
+  });
 });
