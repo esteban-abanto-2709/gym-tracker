@@ -771,10 +771,9 @@ test("starts in Rutinas, leaves, logs a free set and ends as one workout", async
     page.getByRole("heading", { name: /Ida y vuelta$/, level: 2 }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+    second.name,
     first.name,
     loose.name,
-    first.name,
-    second.name,
   ]);
   await shot(page, "13-history");
 });

@@ -8,10 +8,10 @@ import { PageShell } from "@/components/layout/PageShell";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { useWorkoutHistory } from "@/hooks/useWorkoutHistory";
-import { WorkoutCard } from "@/components/history/WorkoutCard";
 import { EditWorkoutDialog } from "@/components/history/EditWorkoutDialog";
 import { DeleteWorkoutDialog } from "@/components/history/DeleteWorkoutDialog";
 import { ExportSheet } from "@/components/history/ExportSheet";
+import { SessionExercises } from "@/components/history/SessionExercises";
 import { routes } from "@/lib/routes";
 import { setMeasure } from "@/lib/setDisplay";
 import { todayLocal } from "@/lib/measurements";
@@ -140,24 +140,18 @@ export default function HistoryPage() {
                 {sessionTitle(currentSession)}
               </h2>
 
-              <div className="space-y-3">
-                {currentWorkouts.length === 0 ? (
-                  <p className="text-sm text-muted-foreground opacity-70">
-                    {t("noSets")}
-                  </p>
-                ) : (
-                  currentWorkouts.map((workout, idx) => (
-                    <WorkoutCard
-                      key={workout.id}
-                      workout={workout}
-                      index={idx}
-                      onRepeat={handleRepeat}
-                      onEdit={handleEditClick}
-                      onDelete={setDeletingWorkout}
-                    />
-                  ))
-                )}
-              </div>
+              {currentWorkouts.length === 0 ? (
+                <p className="text-sm text-muted-foreground opacity-70">
+                  {t("noSets")}
+                </p>
+              ) : (
+                <SessionExercises
+                  sets={currentWorkouts}
+                  onRepeat={handleRepeat}
+                  onEdit={handleEditClick}
+                  onDelete={setDeletingWorkout}
+                />
+              )}
             </section>
           </div>
         )}
