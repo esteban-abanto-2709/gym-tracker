@@ -18,6 +18,7 @@
   "nav": {
     "today": "Today",
     "routines": "Routines",
+    "progress": "Progress",
     "history": "History",
     "profile": "Profile"
   },

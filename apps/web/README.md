@@ -193,8 +193,8 @@ the URL; lint (`react/jsx-no-literals`) rejects loose text in JSX.
 | `/perfil`                                              | Account, interface and exercise languages, birth date, body measurements and logout                                                       |
 | `/login`, `/register`                                  | Sign in with email or Google                                                                                                              |
 
-The main navigation is the four-tab bottom bar
-(`components/layout/BottomNav.tsx`): Hoy · Rutinas · Historial · Perfil.
+The main navigation is the five-tab bottom bar
+(`components/layout/BottomNav.tsx`): Hoy · Rutinas · Progreso · Historial · Perfil.
 
 ## Architecture
 
