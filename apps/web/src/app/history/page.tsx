@@ -8,7 +8,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { useWorkoutHistory } from "@/hooks/useWorkoutHistory";
-import { WorkoutCard } from "@/components/history/WorkoutCard";
+import { HistoryRow } from "@/components/history/HistoryRow";
 import { EditWorkoutDialog } from "@/components/history/EditWorkoutDialog";
 import { DeleteWorkoutDialog } from "@/components/history/DeleteWorkoutDialog";
 import { ExportSheet } from "@/components/history/ExportSheet";
@@ -17,6 +17,7 @@ import { setMeasure } from "@/lib/setDisplay";
 import { todayLocal } from "@/lib/measurements";
 import { Calendar, ChevronRight, Share } from "lucide-react";
 import { heading } from "@/components/base/heading";
+import { surfaceClass } from "@/components/base/surface";
 import { cn } from "@/lib/utils";
 
 export default function HistoryPage() {
@@ -140,24 +141,29 @@ export default function HistoryPage() {
                 {sessionTitle(currentSession)}
               </h2>
 
-              <div className="space-y-3">
-                {currentWorkouts.length === 0 ? (
-                  <p className="text-sm text-muted-foreground opacity-70">
-                    {t("noSets")}
-                  </p>
-                ) : (
-                  currentWorkouts.map((workout, idx) => (
-                    <WorkoutCard
-                      key={workout.id}
-                      workout={workout}
-                      index={idx}
+              {currentWorkouts.length === 0 ? (
+                <p className="text-sm text-muted-foreground opacity-70">
+                  {t("noSets")}
+                </p>
+              ) : (
+                <ul
+                  className={cn(
+                    surfaceClass,
+                    "divide-y divide-input overflow-hidden",
+                  )}
+                >
+                  {currentWorkouts.map((set) => (
+                    <HistoryRow
+                      key={set.id}
+                      set={set}
+                      timeZone={currentSession.timeZone}
                       onRepeat={handleRepeat}
                       onEdit={handleEditClick}
                       onDelete={setDeletingWorkout}
                     />
-                  ))
-                )}
-              </div>
+                  ))}
+                </ul>
+              )}
             </section>
           </div>
         )}

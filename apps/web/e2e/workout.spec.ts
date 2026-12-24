@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const SHOTS = "e2e-screenshots/workout";
 
@@ -138,6 +138,15 @@ async function swipe(
   const row = page
     .getByRole("listitem")
     .filter({ has: tag(page, exercise, set) });
+  await swipeRow(page, row, direction, set === "R1" ? "02-swiping" : undefined);
+}
+
+async function swipeRow(
+  page: Page,
+  row: Locator,
+  direction: "right" | "left",
+  picture?: string,
+) {
   await row.evaluate((element) => element.scrollIntoView({ block: "center" }));
   const box = await row.boundingBox();
   if (!box) throw new Error("The row is not on screen");
@@ -148,7 +157,7 @@ async function swipe(
   await page.mouse.move(x + (direction === "right" ? 100 : -100), y, {
     steps: 8,
   });
-  if (set === "R1") await shot(page, "02-swiping");
+  if (picture) await shot(page, picture);
   await page.mouse.up();
 }
 
@@ -770,13 +779,26 @@ test("starts in Rutinas, leaves, logs a free set and ends as one workout", async
   await expect(
     page.getByRole("heading", { name: /Ida y vuelta$/, level: 2 }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+  const rows = page.getByRole("main").getByRole("listitem");
+  await expect(rows).toContainText([
     first.name,
     loose.name,
     first.name,
     second.name,
   ]);
   await shot(page, "13-history");
+
+  await swipeRow(page, rows.first(), "right");
+  await page.getByRole("spinbutton", { name: "Repeticiones" }).fill("3");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(rows.first()).toContainText("× 3");
+  await swipeRow(page, rows.nth(1), "left");
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Eliminar set" })
+    .click();
+  await expect(rows).toHaveCount(3);
+  await expect(rows.filter({ hasText: loose.name })).toHaveCount(0);
 });
 
 test("starts today's routine from Home and can drop it for another one", async ({

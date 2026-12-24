@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, SkipForward, Trash2, Undo2 } from "lucide-react";
+import { SwipeAction } from "@/components/base/swipe-action";
 import { DurationField } from "@/components/DurationPicker";
 import { blurField, useSwipe } from "@/hooks/useSwipe";
 import { isComplete, type SessionSet, type SetValues } from "@/lib/daySession";
@@ -187,19 +188,7 @@ export function SetRow({
 
   return (
     <li data-status={status} className="relative overflow-hidden">
-      {direction && (
-        <div
-          aria-hidden="true"
-          className={cn(
-            "absolute inset-0 flex items-center gap-2 px-5 font-bold",
-            direction === "back" && "flex-row-reverse",
-            action.tone,
-          )}
-        >
-          <action.icon className="size-5" strokeWidth={2.75} />
-          {action.label}
-        </div>
-      )}
+      {direction && <SwipeAction direction={direction} {...action} />}
       <div
         {...handlers}
         className={cn(

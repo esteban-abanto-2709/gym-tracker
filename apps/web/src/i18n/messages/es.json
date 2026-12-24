@@ -474,6 +474,8 @@
     "repeatSet": "Repetir set",
     "editSet": "Editar set",
     "deleteSet": "Eliminar set",
+    "edit": "Editar",
+    "delete": "Eliminar",
     "loadMoreError": "No se pudieron cargar más sesiones",
     "saveError": "No se pudieron guardar los cambios",
     "deleteError": "No se pudo borrar el set",
