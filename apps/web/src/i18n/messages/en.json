@@ -474,6 +474,8 @@
     "repeatSet": "Repeat set",
     "editSet": "Edit set",
     "deleteSet": "Delete set",
+    "edit": "Edit",
+    "delete": "Delete",
     "loadMoreError": "Couldn't load more sessions",
     "saveError": "Couldn't save the changes",
     "deleteError": "Couldn't delete the set",

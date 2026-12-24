@@ -51,4 +51,30 @@ describe("HistoryRow", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name }));
     expect(actions[action]).toHaveBeenCalledWith(set);
   });
+
+  it.each([
+    [100, "onEdit"],
+    [-100, "onDelete"],
+  ] as const)(
+    "swiping %i px calls %s once and opens no menu",
+    async (dx, action) => {
+      const button = renderRow();
+      const row = button.parentElement!;
+      Object.defineProperty(row, "offsetWidth", { value: 340 });
+      const at = (clientX: number) => ({
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        clientX,
+        clientY: 10,
+      });
+      fireEvent.pointerDown(button, at(150));
+      fireEvent.pointerMove(button, at(150 + dx));
+      fireEvent.pointerUp(button, at(150 + dx));
+      fireEvent.click(button, { detail: 1 });
+
+      await vi.waitFor(() => expect(actions[action]).toHaveBeenCalledOnce());
+      expect(screen.queryByRole("menu")).toBeNull();
+    },
+  );
 });
