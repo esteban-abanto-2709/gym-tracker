@@ -491,14 +491,16 @@
       "reps": "Reps"
     }
   },
+  "dateRange": {
+    "days": "{count} days",
+    "all": "All",
+    "from": "From",
+    "to": "To"
+  },
   "export": {
     "sheet": {
       "title": "Export history",
       "kicker": "// for your AI",
-      "days": "{count} days",
-      "all": "All",
-      "from": "From",
-      "to": "To",
       "sets": "{count, plural, one {# set} other {# sets}}",
       "dayCount": "{count, plural, one {# day} other {# days}}",
       "exercises": "{count, plural, one {# exercise} other {# exercises}}",
