@@ -29,12 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Start the stack
-        working-directory: apps/docker
-        run: |
-          cp .env.example .env
-          docker compose up -d --build --wait
-
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/web/package.json
@@ -47,7 +41,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm exec playwright install --with-deps webkit
+      - name: Start the stack and install the browser
+        run: |
+          (cd ../docker && cp .env.example .env && docker compose up -d --build --wait) &
+          stack=$!
+          pnpm exec playwright install --with-deps webkit
+          wait "$stack"
 
       - run: pnpm test:e2e --fully-parallel ${{ matrix.filter }}
 
