@@ -162,7 +162,7 @@ export function ExerciseHistory({
             key={index}
             className={cn(
               "rounded-xl border-2 border-input bg-card/60 px-4 py-3",
-              session.free && "opacity-60",
+              session.free && progress.streak != null && "opacity-60",
             )}
           >
             <div className="flex items-center justify-between gap-2">

@@ -205,6 +205,10 @@ for (const colorScheme of ["light", "dark"] as const) {
         page,
         page.getByRole("button", { name: "Exportar para tu IA" }),
       );
+      await openSheet(
+        page,
+        page.getByRole("heading", { level: 3 }).getByRole("button").first(),
+      );
     });
   });
 }

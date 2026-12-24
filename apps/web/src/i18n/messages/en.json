@@ -46,7 +46,8 @@
       "myPublications": "Couldn't load your publications",
       "history": "Couldn't load the history",
       "session": "Couldn't load the session",
-      "lastTime": "Couldn't load your last time"
+      "lastTime": "Couldn't load your last time",
+      "progress": "Couldn't load your progress"
     }
   },
   "auth": {
@@ -146,6 +147,8 @@
       "weight": "Weight ({unit})"
     },
     "progress": {
+      "title": "History",
+      "empty": "No working sets with this exercise yet.",
       "streak": "Streak {streak}, see the exercise history",
       "history": "History · {streak}",
       "goal": "Goal {sets} × {reps}",

@@ -221,6 +221,13 @@ export interface EquipmentSheet {
   sessions: ExerciseSession[];
 }
 
+export interface ExerciseProgress {
+  target: { sets: number; reps: number; repsMax: number | null } | null;
+  streak: number | null;
+  suggestion: "up" | "down" | null;
+  sessions: ExerciseSession[];
+}
+
 export interface TrainingSheet {
   exerciseId: string;
   equipmentId: string | null;

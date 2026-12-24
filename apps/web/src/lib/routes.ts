@@ -57,6 +57,18 @@ export const routes = {
         `/workouts?from=${encodeURIComponent(dayStart(fromDay))}&to=${encodeURIComponent(dayStart(toDay, 1))}`,
       sheet: (exerciseId: string, tz: string, sessionId: string | null) =>
         `/workouts/sheet?exerciseId=${exerciseId}&${sheetParams(tz, sessionId)}`,
+      progress: (
+        exerciseId: string,
+        equipmentId: string | null,
+        routineId: string | null,
+        tz: string,
+      ) =>
+        `/workouts/progress?${new URLSearchParams({
+          exerciseId,
+          tz,
+          ...(equipmentId && { equipmentId }),
+          ...(routineId && { routineId }),
+        })}`,
       update: (id: string) => `/workouts/${id}`,
       delete: (id: string) => `/workouts/${id}`,
       byClientId: (clientId: string) => `/workouts/client/${clientId}`,

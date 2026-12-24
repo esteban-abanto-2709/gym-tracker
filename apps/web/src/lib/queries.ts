@@ -11,6 +11,7 @@ import type {
   BodyMeasurement,
   Equipment,
   Exercise,
+  ExerciseProgress,
   ExploreListItem,
   ExploreSort,
   Program,
@@ -75,6 +76,31 @@ export const exerciseSheetQuery = (
       ),
     enabled: exerciseId !== "",
     meta: { errorMessage: "load.lastTime" },
+  });
+
+export const exerciseProgressQuery = (
+  exerciseId: string,
+  equipmentId: string | null,
+  routineId: string | null,
+) =>
+  queryOptions({
+    queryKey: [
+      ...exerciseSheetsKey,
+      "progress",
+      exerciseId,
+      equipmentId,
+      routineId,
+    ],
+    queryFn: () =>
+      api.get<ExerciseProgress>(
+        routes.api.workouts.progress(
+          exerciseId,
+          equipmentId,
+          routineId,
+          localTimeZone(),
+        ),
+      ),
+    meta: { errorMessage: "load.progress" },
   });
 
 export const programsQuery = queryOptions({

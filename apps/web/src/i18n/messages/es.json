@@ -46,7 +46,8 @@
       "myPublications": "No se pudieron cargar tus publicaciones",
       "history": "No se pudo cargar el historial",
       "session": "No se pudo cargar la sesión",
-      "lastTime": "No se pudo cargar tu última vez"
+      "lastTime": "No se pudo cargar tu última vez",
+      "progress": "No se pudo cargar tu progreso"
     }
   },
   "auth": {
@@ -146,6 +147,8 @@
       "weight": "Peso ({unit})"
     },
     "progress": {
+      "title": "Historial",
+      "empty": "Todavía no hay series de trabajo con este ejercicio.",
       "streak": "Racha {streak}, ver historial del ejercicio",
       "history": "Historial · {streak}",
       "goal": "Meta {sets} × {reps}",

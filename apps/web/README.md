@@ -188,7 +188,7 @@ the URL; lint (`react/jsx-no-literals`) rejects loose text in JSX.
 | `/explore`                                             | Publications by tab (`?tab=programs\|routines\|mine`) and sort (popular, most copied, recent); "Mías" lets you rename and delete your own |
 | `/explore/programs/[slug]`, `/explore/routines/[slug]` | A publication: copy it whole or, in a program, a single routine                                                                           |
 | `/routines/[id]/publish`, `/programs/[id]/publish`     | Publish a routine or a program with its slug                                                                                              |
-| `/history`                                             | History by session, loaded in pages: repeat, edit and delete sets; export a range for your AI (`.md`)                                     |
+| `/history`                                             | History by session, grouped by exercise: open its progress; repeat, edit and delete sets; export for your AI (`.md`)                      |
 | `/perfil`                                              | Account, interface and exercise languages, birth date, body measurements and logout                                                       |
 | `/login`, `/register`                                  | Sign in with email or Google                                                                                                              |
 
