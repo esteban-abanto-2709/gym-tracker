@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ChartLine } from "lucide-react";
 import { Button } from "@/components/base/button";
@@ -13,6 +14,7 @@ import { Sparkline } from "@/components/progress/Sparkline";
 import { Trend } from "@/components/progress/Trend";
 import { useEquipmentName } from "@/hooks/useEquipment";
 import { useProgress } from "@/hooks/useProgress";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 export function ProgressList() {
@@ -32,30 +34,43 @@ export function ProgressList() {
           onChange={setRange}
         />
         {exercises && exercises.length > 0 ? (
-          <ul className={cn(surfaceClass, "mt-5 divide-y divide-input")}>
+          <ul
+            className={cn(
+              surfaceClass,
+              "mt-5 divide-y divide-input overflow-hidden",
+            )}
+          >
             {exercises.map((progress) => (
               <li
                 key={`${progress.exercise.id}|${progress.equipment?.id ?? ""}`}
-                className="flex min-h-16 items-center gap-3 px-4 py-2"
               >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold leading-tight">
-                    {progress.exercise.name}
-                  </span>
-                  {progress.equipment && (
-                    <span className="block text-xs text-muted-foreground">
-                      {equipmentName(
-                        progress.equipment.id,
-                        progress.equipment.name,
-                      )}
-                    </span>
+                <Link
+                  href={routes.progressExercise(
+                    progress.exercise.id,
+                    progress.equipment?.id ?? null,
+                    range,
                   )}
-                </span>
-                <Sparkline points={progress.points} range={range} />
-                <Trend
-                  progress={progress}
-                  className="w-18 shrink-0 justify-end text-right text-sm"
-                />
+                  className="flex min-h-16 items-center gap-3 px-4 py-2 -outline-offset-2 transition-colors hover:bg-muted"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold leading-tight">
+                      {progress.exercise.name}
+                    </span>
+                    {progress.equipment && (
+                      <span className="block text-xs text-muted-foreground">
+                        {equipmentName(
+                          progress.equipment.id,
+                          progress.equipment.name,
+                        )}
+                      </span>
+                    )}
+                  </span>
+                  <Sparkline points={progress.points} range={range} />
+                  <Trend
+                    progress={progress}
+                    className="w-18 shrink-0 justify-end text-right text-sm"
+                  />
+                </Link>
               </li>
             ))}
           </ul>

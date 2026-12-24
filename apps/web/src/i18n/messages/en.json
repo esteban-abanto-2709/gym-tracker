@@ -498,7 +498,16 @@
     "sessions": "{count, plural, one {# session} other {# sessions}}",
     "up": "Up {amount}",
     "down": "Down {amount}",
-    "same": "Same"
+    "same": "Same",
+    "strength": "Estimated strength",
+    "strengthHint": "What you could lift once, from your best set of each session.",
+    "weight": "Weight",
+    "reps": "Reps",
+    "time": "Time",
+    "sessionsLabel": "sessions",
+    "avgWeight": "average weight",
+    "avgReps": "average reps",
+    "avgTime": "average time"
   },
   "dateRange": {
     "days": "{count} days",

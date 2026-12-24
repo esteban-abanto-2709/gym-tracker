@@ -189,6 +189,7 @@ the URL; lint (`react/jsx-no-literals`) rejects loose text in JSX.
 | `/explore/programs/[slug]`, `/explore/routines/[slug]` | A publication: copy it whole or, in a program, a single routine                                                                           |
 | `/routines/[id]/publish`, `/programs/[id]/publish`     | Publish a routine or a program with its slug                                                                                              |
 | `/history`                                             | History by session, one row per set: swipe to edit or delete, tap to repeat too; export a range for your AI (`.md`)                       |
+| `/progress`, `/progress/[exerciseId]`                  | Every exercise with its trend in a date range, and the charts of one: estimated strength, weight and reps                                 |
 | `/perfil`                                              | Account, interface and exercise languages, birth date, body measurements and logout                                                       |
 | `/login`, `/register`                                  | Sign in with email or Google                                                                                                              |
 

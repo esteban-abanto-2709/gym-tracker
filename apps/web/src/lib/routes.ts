@@ -20,6 +20,15 @@ export const routes = {
   history: () => "/history",
   progress: (range?: DateRange) =>
     range ? `/progress?${new URLSearchParams({ ...range })}` : "/progress",
+  progressExercise: (
+    exerciseId: string,
+    equipmentId: string | null,
+    range: DateRange,
+  ) =>
+    `/progress/${exerciseId}?${new URLSearchParams({
+      ...range,
+      ...(equipmentId && { equipment: equipmentId }),
+    })}`,
   profile: () => "/perfil",
   settings: () => "/perfil/ajustes",
   routines: () => "/routines",

@@ -498,7 +498,16 @@
     "sessions": "{count, plural, one {# sesión} other {# sesiones}}",
     "up": "Subiste {amount}",
     "down": "Bajaste {amount}",
-    "same": "Igual"
+    "same": "Igual",
+    "strength": "Fuerza estimada",
+    "strengthHint": "Lo que podrías levantar una vez, según tu mejor serie de cada sesión.",
+    "weight": "Peso",
+    "reps": "Repeticiones",
+    "time": "Tiempo",
+    "sessionsLabel": "sesiones",
+    "avgWeight": "peso promedio",
+    "avgReps": "reps promedio",
+    "avgTime": "tiempo promedio"
   },
   "dateRange": {
     "days": "{count} días",
