@@ -6,7 +6,7 @@ journeys in a browser, **CD publishes**.
 | File | Triggered by | What it does |
 |---|---|---|
 | `ci.yml` | every pull request to `dev` or `main`, every push to `dev`, or when another workflow calls it | lint, unit tests and build of `api` and `web` |
-| `e2e.yml` | every push to `dev`, every pull request to `main`, or by hand from the Actions tab | starts web, API and database with Docker and runs the Playwright suite of `apps/web/e2e` on two runners (about 7 minutes) |
+| `e2e.yml` | every push to `dev`, every pull request to `main`, or by hand from the Actions tab | starts web, API and database with Docker and runs the Playwright suite of `apps/web/e2e` on two runners (about 8 minutes) |
 | `cd.yml` | every push to `main` | calls `ci.yml` and, if it passes, publishes the images and deploys |
 
 ```
