@@ -7,44 +7,17 @@ import { buttonVariants } from "@/components/base/button";
 import { heading } from "@/components/base/heading";
 import { surfaceClass } from "@/components/base/surface";
 import { PageShell } from "@/components/layout/PageShell";
+import { SetValue } from "@/components/workout/SetValue";
 import type { DaySession } from "@/lib/daySession";
 import { routes } from "@/lib/routes";
-import { formatClock, setMeasure } from "@/lib/setDisplay";
-import { showWeight } from "@/lib/setRow";
 import { getLastUnit } from "@/lib/unitMemory";
-import type { Unit } from "@/lib/units";
 import { trackAction } from "@/lib/usage";
 import { cn } from "@/lib/utils";
-import { summarizeSession, type SummaryExercise } from "@/lib/workoutSummary";
-
-function SetValue({
-  set,
-  unit,
-}: {
-  set: SummaryExercise["sets"][number];
-  unit: Unit;
-}) {
-  const measure = setMeasure(set);
-  if (measure === "time") return formatClock(set.durationSec ?? 0);
-  const small = "text-xs text-muted-foreground";
-  if (measure === "reps")
-    return (
-      <>
-        {set.reps} <span className={small}>reps</span>
-      </>
-    );
-  return (
-    <>
-      {showWeight(set.weight, unit)} <span className={small}>{unit} ×</span>{" "}
-      {set.reps}
-    </>
-  );
-}
+import { summarizeSession } from "@/lib/workoutSummary";
 
 export function WorkoutSummary({ session }: { session: DaySession }) {
   const t = useTranslations("workout.summary");
   const tCommon = useTranslations("common");
-  const tTag = useTranslations("workout.set.tag");
   const title = useRef<HTMLHeadingElement>(null);
   const { minutes, sets, exercises } = summarizeSession(session);
 
@@ -107,13 +80,6 @@ export function WorkoutSummary({ session }: { session: DaySession }) {
                 <ul className="mt-0.5 flex flex-wrap gap-x-3.5 text-compact tabular-nums">
                   {exercise.sets.map((set) => (
                     <li key={set.clientId} className="whitespace-nowrap">
-                      {set.setType !== "WORKING" && (
-                        <span className="text-xs text-muted-foreground">
-                          {tTag(set.setType === "RAMP" ? "ramp" : "warmup", {
-                            position: set.position,
-                          })}{" "}
-                        </span>
-                      )}
                       <SetValue
                         set={set}
                         unit={getLastUnit(exercise.exerciseId)}

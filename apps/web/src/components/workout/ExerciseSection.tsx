@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowLeftRight,
   Dumbbell,
-  Flame,
   Plus,
   SkipForward,
   SquarePlay,
@@ -15,13 +14,9 @@ import {
 import { Button } from "@/components/base/button";
 import { heading } from "@/components/base/heading";
 import { OptionsMenu, OptionsMenuItem } from "@/components/base/menu";
-import { BottomSheet, SheetHeader } from "@/components/base/sheet";
 import { surfaceClass } from "@/components/base/surface";
-import {
-  ExerciseHistory,
-  HistoryGoal,
-  StreakBadge,
-} from "@/components/train/ExerciseHistory";
+import { StreakBadge } from "@/components/train/ExerciseHistory";
+import { HistorySheet } from "@/components/train/HistorySheet";
 import { ChangeEquipmentSheet } from "@/components/workout/ChangeEquipmentSheet";
 import { SetRow } from "@/components/workout/SetRow";
 import { useEquipmentName } from "@/hooks/useEquipment";
@@ -41,49 +36,8 @@ import {
 import { getLastUnit, rememberUnit } from "@/lib/unitMemory";
 import { setPosition } from "@/lib/setRow";
 import { openTikTok } from "@/lib/tiktok";
-import type { EquipmentSheet, RoutineBlock } from "@/lib/types";
 import type { Unit } from "@/lib/units";
 import { cn } from "@/lib/utils";
-
-function HistorySheet({
-  sheet,
-  blocks,
-  onClose,
-}: {
-  sheet: EquipmentSheet;
-  blocks: RoutineBlock[];
-  onClose: () => void;
-}) {
-  const t = useTranslations("train.progress");
-  const title = t("history", { streak: sheet.streak ?? 0 });
-  const target = streakTarget(blocks);
-  return (
-    <BottomSheet label={title} onClose={onClose}>
-      <div className="mx-auto max-w-md">
-        <SheetHeader
-          title={
-            <span className="flex items-center gap-2">
-              <Flame
-                className={cn(
-                  "size-6",
-                  sheet.streak
-                    ? "fill-current text-primary"
-                    : "text-muted-foreground",
-                )}
-              />
-              {title}
-            </span>
-          }
-          onClose={onClose}
-        />
-        <div className="mt-2 space-y-4">
-          {target && <HistoryGoal target={target} />}
-          <ExerciseHistory progress={sheet} />
-        </div>
-      </div>
-    </BottomSheet>
-  );
-}
 
 interface ExerciseSectionProps {
   exercise: SessionExercise;
@@ -311,8 +265,8 @@ export function ExerciseSection({
       )}
       {historyOpen && streak && (
         <HistorySheet
-          sheet={streak}
-          blocks={exercise.blocks}
+          progress={streak}
+          target={streakTarget(exercise.blocks)}
           onClose={() => setHistoryOpen(false)}
         />
       )}
