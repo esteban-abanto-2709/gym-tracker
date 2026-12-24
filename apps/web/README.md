@@ -78,7 +78,8 @@ so it is checked alone: `expectAccessible(page, "[role=menu]")`.
 On GitHub the **Full e2e** workflow (`.github/workflows/e2e.yml`) runs the suite
 on every push to `dev` and every pull request to `main`; pull requests to `dev`
 don't run it, so start it by hand from the Actions tab to check a branch. If it
-fails, the report and traces are in the run's `playwright` artifact for 7 days.
+fails, the report and traces are in the run's `playwright-a11y` or
+`playwright-journeys` artifact for 7 days.
 
 ## How it talks to the API
 

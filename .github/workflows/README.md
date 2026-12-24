@@ -6,7 +6,7 @@ journeys in a browser, **CD publishes**.
 | File | Triggered by | What it does |
 |---|---|---|
 | `ci.yml` | every pull request to `dev` or `main`, every push to `dev`, or when another workflow calls it | lint, unit tests and build of `api` and `web` |
-| `e2e.yml` | every push to `dev`, every pull request to `main`, or by hand from the Actions tab | starts web, API and database with Docker and runs the Playwright suite of `apps/web/e2e` (about 9 minutes) |
+| `e2e.yml` | every push to `dev`, every pull request to `main`, or by hand from the Actions tab | starts web, API and database with Docker and runs the Playwright suite of `apps/web/e2e` on two runners (about 7 minutes) |
 | `cd.yml` | every push to `main` | calls `ci.yml` and, if it passes, publishes the images and deploys |
 
 ```
@@ -42,8 +42,16 @@ anything.
   day, and again on the pull request that publishes to `main`.
 - **It has no path filters on purpose:** a required check that never starts
   leaves the pull request blocked.
+- **Two runners, each with its own stack:** `a11y` runs `a11y.spec.ts` and
+  `journeys` runs everything else, so a new spec file joins `journeys` on its
+  own. Each group takes about half of the total time.
+- **`Full e2e` is the required check:** a last job with that name passes only if
+  both runners pass.
+- **Tests can't depend on each other:** `--fully-parallel` spreads the tests of a
+  file over several workers, and each worker signs up its own account.
 - **When it fails**, the run keeps the Playwright report and traces for 7 days in
-  the `playwright` artifact, and prints the `api` and `web` logs.
+  the `playwright-a11y` or `playwright-journeys` artifact, and prints the `api`
+  and `web` logs.
 - **Sign-ups:** the development compose raises the API's limit per minute, so
   the suite never runs into it.
 

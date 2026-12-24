@@ -12,9 +12,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  full-e2e:
-    name: Full e2e
+  suite:
+    name: Suite (${{ matrix.name }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: a11y
+            filter: --grep a11y
+          - name: journeys
+            filter: --grep-invert a11y
     defaults:
       run:
         working-directory: apps/web
@@ -41,7 +49,7 @@ jobs:
 
       - run: pnpm exec playwright install --with-deps webkit
 
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --fully-parallel ${{ matrix.filter }}
 
       - name: Stack logs
         if: failure()
@@ -52,9 +60,17 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright
+          name: playwright-${{ matrix.name }}
           path: |
             apps/web/e2e-report
             apps/web/e2e-results
           if-no-files-found: ignore
           retention-days: 7
+
+  full-e2e:
+    name: Full e2e
+    needs: suite
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.suite.result }}" = success

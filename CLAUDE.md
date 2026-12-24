@@ -43,8 +43,8 @@ The full reasoning, including the progression rules, is in
   `dev` or `main`, on pushes to `dev` and inside `cd.yml`. Lint is at zero
   problems; keep it there.
 - **Full e2e:** `.github/workflows/e2e.yml` runs the Playwright suite against the
-  Docker stack (about 9 minutes) on every push to `dev`, on every PR to `main`
-  and by hand. PRs to `dev` don't wait for it.
+  Docker stack, split across two runners (about 7 minutes), on every push to
+  `dev`, on every PR to `main` and by hand. PRs to `dev` don't wait for it.
 
 ## Repository layout
 
