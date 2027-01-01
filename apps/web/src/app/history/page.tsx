@@ -8,6 +8,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { useWorkoutHistory } from "@/hooks/useWorkoutHistory";
+import { useSetActions } from "@/hooks/useSetActions";
 import { HistoryRow } from "@/components/history/HistoryRow";
 import { EditWorkoutDialog } from "@/components/history/EditWorkoutDialog";
 import { DeleteWorkoutDialog } from "@/components/history/DeleteWorkoutDialog";
@@ -35,6 +36,8 @@ export default function HistoryPage() {
     firstDay,
     sessionLabel,
     sessionTitle,
+  } = useWorkoutHistory();
+  const {
     handleRepeat,
     editingWorkout,
     setEditingWorkout,
@@ -50,7 +53,7 @@ export default function HistoryPage() {
     setDeletingWorkout,
     confirmDelete,
     actionLoading,
-  } = useWorkoutHistory();
+  } = useSetActions();
 
   return (
     <PageShell variant="history">

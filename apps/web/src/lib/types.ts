@@ -40,6 +40,7 @@ export interface Exercise {
 
 export interface Workout {
   id: string;
+  sessionId?: string | null;
   exerciseId: string;
   exercise: {
     id: string;
