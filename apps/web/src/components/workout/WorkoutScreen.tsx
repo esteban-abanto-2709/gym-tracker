@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowRight, Plus } from "lucide-react";
 import { Button } from "@/components/base/button";
 import { PageShell } from "@/components/layout/PageShell";
@@ -24,7 +24,7 @@ import {
   takenExerciseIds,
   type DaySession,
 } from "@/lib/daySession";
-import { equipmentQuery, exercisesQuery } from "@/lib/queries";
+import { equipmentQuery, exercisesQuery, sessionsQuery } from "@/lib/queries";
 import { routes } from "@/lib/routes";
 import { trackAction } from "@/lib/usage";
 
@@ -34,6 +34,7 @@ export function WorkoutScreen({ initial }: { initial: DaySession }) {
   const router = useRouter();
   const day = useDaySession(initial);
   const { session, learned } = day;
+  const [openedAt] = useState(() => Date.now());
   const [confirming, setConfirming] = useState(false);
   const [picking, setPicking] = useState<{ replacing?: number } | null>(null);
   const [arrived, setArrived] = useState<string | null>(null);
@@ -50,6 +51,10 @@ export function WorkoutScreen({ initial }: { initial: DaySession }) {
 
   useQuery(equipmentQuery);
   useQuery(exercisesQuery);
+  useInfiniteQuery({
+    ...sessionsQuery,
+    enabled: ({ state }) => state.dataUpdatedAt < openedAt,
+  });
 
   useEffect(() => {
     if (!arrived) return;

@@ -115,6 +115,8 @@ const sheet: RoutineSheet = {
 
 const respond = () =>
   vi.mocked(api.get).mockImplementation(async (url) => {
+    if (url.startsWith("/sessions"))
+      return { sessions: [], next: null, first: null, total: 47 };
     if (!url.startsWith("/routines")) return [];
     return url.includes("/sheet") ? sheet : routine;
   });
@@ -398,7 +400,11 @@ describe("the exercise menu and its streak", () => {
 });
 
 describe("finishing", () => {
-  const summary = () => screen.findByText("Duración");
+  const summary = async () => {
+    await screen.findByRole("link", { name: "Listo" });
+    const next = screen.queryByRole("button", { name: "Siguiente" });
+    if (next) fireEvent.click(next);
+  };
   const summaryRows = () =>
     screen
       .getAllByRole("heading", { level: 2 })
@@ -408,10 +414,7 @@ describe("finishing", () => {
     const { sessionId } = resume(everyDone);
     fireEvent.click(button("Terminar"));
     await summary();
-    expect(summaryRows()).toEqual([
-      "Press3 series60 kg × 1060 kg × 960 kg × 8",
-      "Fondos1 serie8 reps",
-    ]);
+    expect(summaryRows()).toEqual(["Press1 min", "Fondos<1 min"]);
     expect(
       screen.getByRole("link", { name: "Listo" }).getAttribute("href"),
     ).toBe("/");
@@ -423,6 +426,96 @@ describe("finishing", () => {
       ["workout_finished"],
       ["summary_viewed"],
     ]);
+  });
+
+  it("opens with the training week and goes back and forth by hand", async () => {
+    respond();
+    resume(everyDone);
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        expect.stringContaining("/sessions"),
+      ),
+    );
+    await act(async () => {});
+    fireEvent.click(button("Terminar"));
+    expect(await screen.findByText("48")).toBeTruthy();
+    expect(screen.getByText("Entrenos")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Listo" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Anterior" })).toBeNull();
+
+    fireEvent.click(button("Siguiente"));
+    expect(summaryRows()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Siguiente" })).toBeNull();
+
+    fireEvent.click(button("Anterior"));
+    expect(screen.getByText("48")).toBeTruthy();
+  });
+
+  it("celebrates the weight and the reps that went up, each in its scene", async () => {
+    const last = (reps: number, weight: number | null) => ({
+      equipmentId: null,
+      streak: null,
+      suggestion: null,
+      last: {
+        date: "2026-12-06",
+        sets: [
+          {
+            setType: "WORKING" as const,
+            step: null,
+            weight,
+            reps,
+            durationSec: null,
+          },
+        ],
+      },
+      sessions: [],
+    });
+    const fresh = createDaySession("u-1", routine, sheet);
+    const [press, dips] = fresh.exercises;
+    const improve = (
+      exercise: typeof press,
+      set: Partial<(typeof press.sets)[number]>,
+      before: ReturnType<typeof last>,
+    ) => ({
+      ...exercise,
+      equipmentId: null,
+      sheet: {
+        exerciseId: exercise.exerciseId,
+        equipmentId: null,
+        byEquipment: [before],
+      },
+      sets: [{ ...exercise.sets[0], ...set }],
+    });
+    saveDaySession(
+      everyDone({
+        ...fresh,
+        exercises: [
+          improve(press, { weight: 62.5, reps: 8 }, last(8, 60)),
+          improve(dips, { weight: null, reps: 10 }, last(8, null)),
+        ],
+      }),
+    );
+    open();
+    fireEvent.click(button("Terminar"));
+    expect(await screen.findByText("+2.5")).toBeTruthy();
+    expect(screen.queryByText("Fondos")).toBeNull();
+
+    fireEvent.click(button("Siguiente"));
+    expect(screen.queryByText("Press")).toBeNull();
+    expect(await screen.findByText("9")).toBeTruthy();
+    expect(await screen.findByText("+2")).toBeTruthy();
+
+    fireEvent.click(button("Siguiente"));
+    expect(summaryRows()).toEqual(["Press+2.5 kg1 min", "Fondos+2 reps<1 min"]);
+  });
+
+  it("skips the week when the history never loaded", async () => {
+    vi.mocked(api.get).mockRejectedValue(new TypeError("Failed to fetch"));
+    resume(everyDone);
+    fireEvent.click(button("Terminar"));
+    await screen.findByRole("link", { name: "Listo" });
+    expect(summaryRows()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Siguiente" })).toBeNull();
   });
 
   it("asks first when there are sets left", async () => {
@@ -444,7 +537,7 @@ describe("finishing", () => {
       }),
     );
     await summary();
-    expect(summaryRows()).toEqual(["Press1 serie60 kg × 10"]);
+    expect(summaryRows()).toEqual(["Press1 min"]);
   });
 
   it("goes straight to Home when nothing was done", async () => {
@@ -517,7 +610,7 @@ describe("finishing", () => {
     expect(window.location.search).toBe("");
     fireEvent.click(button("Borrar y salir"));
     await summary();
-    expect(summaryRows()[0]).toBe("Press2 series60 kg × 960 kg × 8");
+    expect(screen.getByText("3 series")).toBeTruthy();
     expect(readRejectedSets()).toEqual([]);
   });
 });

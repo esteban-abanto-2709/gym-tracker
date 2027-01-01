@@ -32,14 +32,14 @@ it in both places.
 | `primary`                              | The action color (red): CTAs, selection, focus                     |
 | `destructive`                          | Delete and danger (same red, different meaning)                    |
 | `success`                              | Achievement only: PR, completed                                    |
+| `gain-weight`, `gain-reps`             | What went up in a workout: weight (lime) or reps and time (blue)   |
 | `warning`                              | Partial or pending states                                          |
 | `border`, `input`, `ring`              | Lines, field borders, focus ring                                   |
 | `brand-start`, `brand-end`             | The brand gradient: `bg-linear-to-r from-brand-start to-brand-end` |
 
 **Text sizes:** Tailwind's scale (`text-xs`…`text-7xl`) plus four small ones
 for labels and kickers: `text-2xs` (0.7rem), `text-3xs` (0.65rem), `text-4xs`
-(0.6rem), `text-5xs` (0.55rem). `text-compact` (0.8125rem) is the body of dense,
-read-only screens such as the workout summary.
+(0.6rem), `text-5xs` (0.55rem).
 
 **Fonts:** `font-display` (Oswald) for titles and big numbers, `font-sans`
 (Space Grotesk) for body, `font-mono` (Space Mono) through `kicker`.

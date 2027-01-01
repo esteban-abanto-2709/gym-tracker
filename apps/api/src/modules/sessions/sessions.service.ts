@@ -31,15 +31,16 @@ export class SessionsService {
       _count: true,
     });
     const setsOf = new Map(counts.map((c) => [c.sessionId, c._count]));
-    const first = before
+    const all = before
       ? null
-      : await this.prisma.session.findFirst({
+      : await this.prisma.session.aggregate({
           where: { userId },
-          orderBy: { startedAt: 'asc' },
-          select: { startedAt: true },
+          _count: true,
+          _min: { startedAt: true },
         });
     return {
-      first: first?.startedAt ?? null,
+      first: all?._min.startedAt ?? null,
+      total: all?._count ?? null,
       sessions: page.map((session) => ({
         ...session,
         sets: setsOf.get(session.id) ?? 0,

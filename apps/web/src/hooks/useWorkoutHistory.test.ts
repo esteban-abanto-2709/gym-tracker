@@ -65,8 +65,8 @@ const mockApi = (pages: Record<string, SessionPage>) =>
   });
 
 const twoPages = {
-  "": { sessions: [s1, s2], next: s2.startedAt, first: s3.startedAt },
-  [s2.startedAt]: { sessions: [s3], next: null, first: null },
+  "": { sessions: [s1, s2], next: s2.startedAt, first: s3.startedAt, total: 3 },
+  [s2.startedAt]: { sessions: [s3], next: null, first: null, total: null },
 };
 
 const loadHistory = async (pages: Record<string, SessionPage> = twoPages) => {
@@ -161,7 +161,12 @@ describe("useWorkoutHistory", () => {
     const morning = session("s-am", "2026-10-05T13:00:00Z");
     const evening = session("s-pm", "2026-10-05T23:30:00Z");
     const { result } = await loadHistory({
-      "": { sessions: [evening, morning, s2], next: null, first: null },
+      "": {
+        sessions: [evening, morning, s2],
+        next: null,
+        first: null,
+        total: null,
+      },
     });
 
     expect(result.current.sessionLabel(evening)).toMatch(/· 18:30$/);
@@ -183,7 +188,7 @@ describe("useWorkoutHistory", () => {
 
   it("without history there is no session nor first day", async () => {
     const { result } = await loadHistory({
-      "": { sessions: [], next: null, first: null },
+      "": { sessions: [], next: null, first: null, total: null },
     });
 
     expect(result.current.currentSession).toBeNull();

@@ -191,6 +191,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByText("Saltado hoy")).toBeVisible();
       await expectAccessible(page);
 
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await openSheet(
         page,
         page.getByRole("button", { name: "Terminar", exact: true }),
@@ -203,10 +204,18 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(
         page.getByRole("link", { name: "Listo", exact: true }),
       ).toBeVisible();
+      await expect(page.getByText(/^\d+ series?$/)).toBeVisible();
       await page.screenshot({
         path: `e2e-screenshots/workout/summary-${colorScheme}.png`,
       });
       await expectAccessible(page);
+      const previous = page.getByRole("button", { name: "Anterior" });
+      while (await previous.isVisible()) await previous.click();
+      await expect(page.getByText(/^Entrenos?$/)).toBeVisible();
+      await expectAccessible(page);
+      await page.screenshot({
+        path: `e2e-screenshots/workout/week-${colorScheme}.png`,
+      });
 
       await visit(page, "/history");
       await openSheet(

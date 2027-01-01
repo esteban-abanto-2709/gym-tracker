@@ -245,6 +245,11 @@ src/
     Finishing moves it to a second key with only what was done, which
     `WorkoutSummary` shows from `?done=<session id>`, so the summary works without
     signal and survives a reload.
+    It plays like stories: the training week, the weight that went up, the reps
+    that went up, and a short summary; a scene with nothing to show is skipped.
+    Gains compare with the last time in the session's own sheet
+    (`lib/workoutSummary.ts`). The week needs the history loaded when the workout
+    opened, and with reduced motion it opens straight on the summary.
   - `lib/unitMemory.ts`: the weight unit used per exercise. The equipment comes
     from the last set in the history, never from the phone.
 - **`components/ui/` isn't edited by hand**: it's adjusted with Tailwind from

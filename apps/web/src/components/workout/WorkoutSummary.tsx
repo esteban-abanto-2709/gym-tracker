@@ -1,52 +1,77 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
 import { buttonVariants } from "@/components/base/button";
-import { heading } from "@/components/base/heading";
-import { surfaceClass } from "@/components/base/surface";
 import { PageShell } from "@/components/layout/PageShell";
+import { ShortSummary } from "@/components/workout/ShortSummary";
+import { RepsScene } from "@/components/workout/RepsScene";
+import { WeekScene } from "@/components/workout/WeekScene";
+import { WeightScene } from "@/components/workout/WeightScene";
+import { reducedMotion } from "@/hooks/useSwipe";
 import type { DaySession } from "@/lib/daySession";
+import { sessionsQuery } from "@/lib/queries";
 import { routes } from "@/lib/routes";
-import { formatClock, setMeasure } from "@/lib/setDisplay";
-import { showWeight } from "@/lib/setRow";
-import { getLastUnit } from "@/lib/unitMemory";
-import type { Unit } from "@/lib/units";
+import { trainingWeek } from "@/lib/trainingWeek";
 import { trackAction } from "@/lib/usage";
 import { cn } from "@/lib/utils";
-import { summarizeSession, type SummaryExercise } from "@/lib/workoutSummary";
+import { countReps, SHOWN } from "@/lib/gainScenes";
+import { improved, summarizeSession } from "@/lib/workoutSummary";
 
-function SetValue({
-  set,
-  unit,
-}: {
-  set: SummaryExercise["sets"][number];
-  unit: Unit;
-}) {
-  const measure = setMeasure(set);
-  if (measure === "time") return formatClock(set.durationSec ?? 0);
-  const small = "text-xs text-muted-foreground";
-  if (measure === "reps")
-    return (
-      <>
-        {set.reps} <span className={small}>reps</span>
-      </>
-    );
-  return (
-    <>
-      {showWeight(set.weight, unit)} <span className={small}>{unit} ×</span>{" "}
-      {set.reps}
-    </>
-  );
+const SCENE_MS = 3200;
+
+interface Scene {
+  key: string;
+  content: React.ReactNode;
+  ms: number;
 }
 
 export function WorkoutSummary({ session }: { session: DaySession }) {
   const t = useTranslations("workout.summary");
   const tCommon = useTranslations("common");
-  const tTag = useTranslations("workout.set.tag");
   const title = useRef<HTMLHeadingElement>(null);
-  const { minutes, sets, exercises } = summarizeSession(session);
+  const client = useQueryClient();
+  const [summary] = useState(() => summarizeSession(session));
+  const [week] = useState(() =>
+    trainingWeek(
+      client.getQueryData(sessionsQuery.queryKey)?.pages[0],
+      session,
+    ),
+  );
+
+  const [still] = useState(reducedMotion);
+  const heavier = improved(summary.exercises, "weight");
+  const longer = improved(summary.exercises, "reps");
+
+  const scenes: Scene[] = [
+    ...(week
+      ? [{ key: "week", content: <WeekScene week={week} />, ms: SCENE_MS }]
+      : []),
+    ...(heavier.length > 0
+      ? [
+          {
+            key: "weight",
+            content: <WeightScene improved={heavier} />,
+            ms: SCENE_MS,
+          },
+        ]
+      : []),
+    ...(longer.length > 0
+      ? [
+          {
+            key: "reps",
+            content: <RepsScene improved={longer} still={still} />,
+            ms: Math.max(SCENE_MS, countReps(longer.slice(0, SHOWN)).ms),
+          },
+        ]
+      : []),
+    { key: "summary", content: <ShortSummary summary={summary} />, ms: 0 },
+  ];
+  const last = scenes.length - 1;
+  const [index, setIndex] = useState(still ? last : 0);
+  const scene = scenes[index];
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -54,77 +79,58 @@ export function WorkoutSummary({ session }: { session: DaySession }) {
     trackAction("summary_viewed");
   }, []);
 
-  const stats = [
-    {
-      label: t("duration"),
-      value:
-        minutes < 60
-          ? t("minutes", { minutes })
-          : t("hours", {
-              hours: Math.floor(minutes / 60),
-              minutes: String(minutes % 60).padStart(2, "0"),
-            }),
-    },
-    { label: t("sets"), value: sets },
-    { label: t("exercises"), value: exercises.length },
-  ];
-
   return (
     <PageShell variant="history" className="overflow-clip pb-0">
-      <main className="relative z-10 flex-1 px-4 pb-4 pt-[calc(1.25rem+env(safe-area-inset-top))]">
-        <div className="mx-auto max-w-md">
+      <main className="relative z-10 flex flex-1 flex-col px-4 pb-4 pt-[calc(1.25rem+env(safe-area-inset-top))]">
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
+          {last > 0 && (
+            <div className="mb-4 flex gap-1.5" aria-hidden="true">
+              {scenes.map(({ key, ms }, i) => (
+                <span
+                  key={key}
+                  className="h-1 flex-1 overflow-hidden rounded-full bg-border"
+                >
+                  {i <= index && (
+                    <span
+                      className={cn(
+                        "block h-full origin-left bg-primary",
+                        i === index && i < last && "animate-story-progress",
+                      )}
+                      style={{ animationDuration: `${ms}ms` }}
+                      onAnimationEnd={() => setIndex(i + 1)}
+                    />
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
           <h1
             ref={title}
             tabIndex={-1}
-            className={heading({
-              size: "sm",
-              className: "text-balance leading-tight outline-none",
-            })}
+            className="text-balance text-center text-sm text-muted-foreground outline-none"
           >
             {session.routineName}
           </h1>
-          <dl className="mb-3.5 mt-3 flex gap-7">
-            {stats.map(({ label, value }) => (
-              <div key={label}>
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="font-display text-xl font-bold leading-tight tabular-nums">
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <ul className={cn(surfaceClass, "divide-y divide-input")}>
-            {exercises.map((exercise) => (
-              <li key={exercise.exerciseId} className="px-3 py-2">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="min-w-0 text-sm font-bold leading-snug">
-                    {exercise.name}
-                  </h2>
-                  <p className="shrink-0 text-xs text-muted-foreground">
-                    {t("setCount", { count: exercise.sets.length })}
-                  </p>
-                </div>
-                <ul className="mt-0.5 flex flex-wrap gap-x-3.5 text-compact tabular-nums">
-                  {exercise.sets.map((set) => (
-                    <li key={set.clientId} className="whitespace-nowrap">
-                      {set.setType !== "WORKING" && (
-                        <span className="text-xs text-muted-foreground">
-                          {tTag(set.setType === "RAMP" ? "ramp" : "warmup", {
-                            position: set.position,
-                          })}{" "}
-                        </span>
-                      )}
-                      <SetValue
-                        set={set}
-                        unit={getLastUnit(exercise.exerciseId)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
+          <div key={scene.key} className="flex flex-1 items-center py-4">
+            {scene.content}
+          </div>
         </div>
+        {index > 0 && (
+          <button
+            type="button"
+            aria-label={t("previous")}
+            onClick={() => setIndex(index - 1)}
+            className="absolute inset-y-0 left-0 w-1/3"
+          />
+        )}
+        {index < last && (
+          <button
+            type="button"
+            aria-label={t("next")}
+            onClick={() => setIndex(index + 1)}
+            className="absolute inset-y-0 right-0 w-2/3"
+          />
+        )}
       </main>
       <footer className="sticky bottom-0 z-20 border-t-2 border-border bg-background px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
         <Link

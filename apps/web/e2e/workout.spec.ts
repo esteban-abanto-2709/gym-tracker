@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expectAccessible } from "./axe";
 
 const SHOTS = "e2e-screenshots/workout";
 
@@ -170,16 +171,23 @@ const expectDone = (page: Page, exercise: Exercise, set: string, done = true) =>
 const finish = (page: Page) =>
   page.getByRole("button", { name: "Terminar", exact: true }).click();
 
+async function skipToSummary(page: Page) {
+  await expect(page).toHaveURL(/\/workout\/.+\?done=/);
+  const next = page.getByRole("button", { name: "Siguiente", exact: true });
+  const summary = page.getByText(/^\d+ series?$/);
+  await expect(next.or(summary)).toBeVisible();
+  while (await next.isVisible()) await next.click();
+  await expect(summary).toBeVisible();
+}
+
 const summaryRow = (page: Page, { name }: Exercise) =>
   page.getByRole("listitem").filter({
     has: page.getByRole("heading", { name, exact: true, level: 2 }),
   });
 
 async function leaveSummary(page: Page, sets: number) {
-  await expect(page).toHaveURL(/\/workout\/.+\?done=/);
-  await expect(
-    page.getByRole("definition").filter({ hasText: /^\d+$/ }).first(),
-  ).toHaveText(String(sets));
+  await skipToSummary(page);
+  await expect(page.getByText(new RegExp(`^${sets} series?$`))).toBeVisible();
   await page.getByRole("link", { name: "Listo", exact: true }).click();
   await expect(page).toHaveURL("/");
 }
@@ -257,10 +265,10 @@ test("trains a routine from one screen and logs exactly what was done", async ({
   ).toBeInViewport();
   await shot(page, "04-done");
   await finish(page);
-  await expect(summaryRow(page, press)).toContainText(
-    /5 series.*R1 20 kg × 5.*R2 40 kg × 3.*60 kg × 10.*60 kg × 8.*60 kg × 7/,
-  );
-  await expect(summaryRow(page, dips)).toContainText(/1 serie.*12 reps/);
+  await expect(page.getByText(/^Entrenos?$/)).toBeVisible();
+  await skipToSummary(page);
+  await expect(summaryRow(page, press)).toContainText(/\d min$/);
+  await expect(summaryRow(page, dips)).toContainText(/\d min$/);
   await shot(page, "15-summary");
   await page.reload();
   await expect(summaryRow(page, dips)).toBeVisible();
@@ -275,6 +283,79 @@ test("trains a routine from one screen and logs exactly what was done", async ({
     ["WORKING", null, null, 12],
   ]);
 });
+
+for (const colorScheme of ["light", "dark"] as const)
+  test.describe(colorScheme, () => {
+    test.use({ colorScheme });
+
+    test("celebrates what went up since last time", async ({ page }) => {
+      test.slow();
+      const exercises = catalog.slice(30, 36);
+      const [press, row, curl, dips, squat] = exercises;
+      const items = exercises.map((exercise) => ({
+        exercise,
+        blocks: [weightReps(1)],
+      }));
+      const id = await createRoutine(page, `Mejoras ${colorScheme}`, items);
+      const sessionId = crypto.randomUUID();
+      for (const [i, { id: exerciseId }] of exercises.entries()) {
+        const logged = await page.request.post("/api/workouts", {
+          data: {
+            exerciseId,
+            routineId: id,
+            sessionId,
+            weight: 40,
+            reps: 8,
+            performedAt: new Date(
+              Date.now() - 26 * 60 * 60 * 1000 + i * 60_000,
+            ).toISOString(),
+            timeZone: "America/Lima",
+          },
+        });
+        expect(logged.ok()).toBeTruthy();
+      }
+
+      await page.goto(`/workout/${id}`);
+      await field(page, "Peso", press, "1").fill("42.5");
+      await field(page, "Peso", row, "1").fill("45");
+      await field(page, "Reps", curl, "1").fill("10");
+      await field(page, "Reps", dips, "1").fill("11");
+      for (const exercise of exercises) {
+        await tag(page, exercise, "1").click();
+        await expectDone(page, exercise, "1");
+      }
+      await finish(page);
+
+      await expect(page.getByText(/^Entrenos$/)).toBeVisible();
+      await expect(page.getByRole("listitem")).toHaveText([
+        `+5 kg${row.name}`,
+        `+2.5 kg${press.name}`,
+      ]);
+      await expect(page.getByRole("listitem")).toHaveText([
+        `+3 reps${dips.name}`,
+        `+2 reps${curl.name}`,
+      ]);
+      await expect(summaryRow(page, press)).toContainText("+2.5 kg");
+      await expect(summaryRow(page, curl)).toContainText("+2 reps");
+      await expect(summaryRow(page, squat)).not.toContainText("+");
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.reload();
+      await expect(summaryRow(page, squat)).toBeVisible();
+      await shot(page, `16-summary-${colorScheme}`);
+      for (const [scene, shown] of [
+        ["17-reps", dips],
+        ["18-weight", press],
+      ] as const) {
+        await page.getByRole("button", { name: "Anterior" }).click();
+        await expect(page.getByText(squat.name)).toBeHidden();
+        await expect(page.getByText(shown.name)).toBeVisible();
+        await expectAccessible(page);
+        await shot(page, `${scene}-${colorScheme}`);
+      }
+      await leaveSummary(page, 6);
+    });
+  });
 
 test("loses and repeats nothing when the signal goes away", async ({
   page,
@@ -340,9 +421,8 @@ test("shows the summary without signal, with sets left, and sends them later", a
     .getByRole("button", { name: "Terminar", exact: true })
     .click();
   await page.getByRole("button", { name: "Salir y enviar después" }).click();
-  await expect(summaryRow(page, exercise)).toContainText(
-    /2 series.*50 kg × 8.*50 kg × 8/,
-  );
+  await skipToSummary(page);
+  await expect(summaryRow(page, exercise)).toContainText(/\d min$/);
 
   await context.setOffline(false);
   await expect
@@ -804,7 +884,7 @@ test("starts in Rutinas, leaves, logs a free set and ends as one workout", async
 test("History shows one exercise across sessions, to edit and delete its sets", async ({
   page,
 }) => {
-  const [exercise, other] = catalog.slice(20, 22);
+  const [exercise, other] = catalog.slice(40, 42);
   const routineId = await createRoutine(page, "Con filtro", [
     { exercise, blocks: [weightReps(2)] },
   ]);
