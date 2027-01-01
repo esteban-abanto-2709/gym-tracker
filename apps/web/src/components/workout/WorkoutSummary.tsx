@@ -7,7 +7,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { buttonVariants } from "@/components/base/button";
 import { PageShell } from "@/components/layout/PageShell";
 import { ShortSummary } from "@/components/workout/ShortSummary";
+import { RepsScene } from "@/components/workout/RepsScene";
 import { WeekScene } from "@/components/workout/WeekScene";
+import { WeightScene } from "@/components/workout/WeightScene";
 import { reducedMotion } from "@/hooks/useSwipe";
 import type { DaySession } from "@/lib/daySession";
 import { sessionsQuery } from "@/lib/queries";
@@ -15,7 +17,8 @@ import { routes } from "@/lib/routes";
 import { trainingWeek } from "@/lib/trainingWeek";
 import { trackAction } from "@/lib/usage";
 import { cn } from "@/lib/utils";
-import { summarizeSession } from "@/lib/workoutSummary";
+import { countReps, SHOWN } from "@/lib/gainScenes";
+import { improved, summarizeSession } from "@/lib/workoutSummary";
 
 const SCENE_MS = 3200;
 
@@ -38,14 +41,35 @@ export function WorkoutSummary({ session }: { session: DaySession }) {
     ),
   );
 
+  const [still] = useState(reducedMotion);
+  const heavier = improved(summary.exercises, "weight");
+  const longer = improved(summary.exercises, "reps");
+
   const scenes: Scene[] = [
     ...(week
       ? [{ key: "week", content: <WeekScene week={week} />, ms: SCENE_MS }]
       : []),
+    ...(heavier.length > 0
+      ? [
+          {
+            key: "weight",
+            content: <WeightScene improved={heavier} />,
+            ms: SCENE_MS,
+          },
+        ]
+      : []),
+    ...(longer.length > 0
+      ? [
+          {
+            key: "reps",
+            content: <RepsScene improved={longer} still={still} />,
+            ms: Math.max(SCENE_MS, countReps(longer.slice(0, SHOWN)).ms),
+          },
+        ]
+      : []),
     { key: "summary", content: <ShortSummary summary={summary} />, ms: 0 },
   ];
   const last = scenes.length - 1;
-  const [still] = useState(reducedMotion);
   const [index, setIndex] = useState(still ? last : 0);
   const scene = scenes[index];
 

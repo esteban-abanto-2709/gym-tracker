@@ -451,6 +451,64 @@ describe("finishing", () => {
     expect(screen.getByText("48")).toBeTruthy();
   });
 
+  it("celebrates the weight and the reps that went up, each in its scene", async () => {
+    const last = (reps: number, weight: number | null) => ({
+      equipmentId: null,
+      streak: null,
+      suggestion: null,
+      last: {
+        date: "2026-12-06",
+        sets: [
+          {
+            setType: "WORKING" as const,
+            step: null,
+            weight,
+            reps,
+            durationSec: null,
+          },
+        ],
+      },
+      sessions: [],
+    });
+    const fresh = createDaySession("u-1", routine, sheet);
+    const [press, dips] = fresh.exercises;
+    const improve = (
+      exercise: typeof press,
+      set: Partial<(typeof press.sets)[number]>,
+      before: ReturnType<typeof last>,
+    ) => ({
+      ...exercise,
+      equipmentId: null,
+      sheet: {
+        exerciseId: exercise.exerciseId,
+        equipmentId: null,
+        byEquipment: [before],
+      },
+      sets: [{ ...exercise.sets[0], ...set }],
+    });
+    saveDaySession(
+      everyDone({
+        ...fresh,
+        exercises: [
+          improve(press, { weight: 62.5, reps: 8 }, last(8, 60)),
+          improve(dips, { weight: null, reps: 10 }, last(8, null)),
+        ],
+      }),
+    );
+    open();
+    fireEvent.click(button("Terminar"));
+    expect(await screen.findByText("+2.5")).toBeTruthy();
+    expect(screen.queryByText("Fondos")).toBeNull();
+
+    fireEvent.click(button("Siguiente"));
+    expect(screen.queryByText("Press")).toBeNull();
+    expect(await screen.findByText("9")).toBeTruthy();
+    expect(await screen.findByText("+2")).toBeTruthy();
+
+    fireEvent.click(button("Siguiente"));
+    expect(summaryRows()).toEqual(["Press+2.5 kg1 min", "Fondos+2 reps<1 min"]);
+  });
+
   it("skips the week when the history never loaded", async () => {
     vi.mocked(api.get).mockRejectedValue(new TypeError("Failed to fetch"));
     resume(everyDone);

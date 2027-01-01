@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expectAccessible } from "./axe";
 
 const SHOTS = "e2e-screenshots/workout";
 
@@ -265,7 +266,6 @@ test("trains a routine from one screen and logs exactly what was done", async ({
   await shot(page, "04-done");
   await finish(page);
   await expect(page.getByText(/^Entrenos?$/)).toBeVisible();
-  await shot(page, "14-week");
   await skipToSummary(page);
   await expect(summaryRow(page, press)).toContainText(/\d min$/);
   await expect(summaryRow(page, dips)).toContainText(/\d min$/);
@@ -283,6 +283,79 @@ test("trains a routine from one screen and logs exactly what was done", async ({
     ["WORKING", null, null, 12],
   ]);
 });
+
+for (const colorScheme of ["light", "dark"] as const)
+  test.describe(colorScheme, () => {
+    test.use({ colorScheme });
+
+    test("celebrates what went up since last time", async ({ page }) => {
+      test.slow();
+      const exercises = catalog.slice(30, 36);
+      const [press, row, curl, dips, squat] = exercises;
+      const items = exercises.map((exercise) => ({
+        exercise,
+        blocks: [weightReps(1)],
+      }));
+      const id = await createRoutine(page, `Mejoras ${colorScheme}`, items);
+      const sessionId = crypto.randomUUID();
+      for (const [i, { id: exerciseId }] of exercises.entries()) {
+        const logged = await page.request.post("/api/workouts", {
+          data: {
+            exerciseId,
+            routineId: id,
+            sessionId,
+            weight: 40,
+            reps: 8,
+            performedAt: new Date(
+              Date.now() - 26 * 60 * 60 * 1000 + i * 60_000,
+            ).toISOString(),
+            timeZone: "America/Lima",
+          },
+        });
+        expect(logged.ok()).toBeTruthy();
+      }
+
+      await page.goto(`/workout/${id}`);
+      await field(page, "Peso", press, "1").fill("42.5");
+      await field(page, "Peso", row, "1").fill("45");
+      await field(page, "Reps", curl, "1").fill("10");
+      await field(page, "Reps", dips, "1").fill("11");
+      for (const exercise of exercises) {
+        await tag(page, exercise, "1").click();
+        await expectDone(page, exercise, "1");
+      }
+      await finish(page);
+
+      await expect(page.getByText(/^Entrenos$/)).toBeVisible();
+      await expect(page.getByRole("listitem")).toHaveText([
+        `+5 kg${row.name}`,
+        `+2.5 kg${press.name}`,
+      ]);
+      await expect(page.getByRole("listitem")).toHaveText([
+        `+3 reps${dips.name}`,
+        `+2 reps${curl.name}`,
+      ]);
+      await expect(summaryRow(page, press)).toContainText("+2.5 kg");
+      await expect(summaryRow(page, curl)).toContainText("+2 reps");
+      await expect(summaryRow(page, squat)).not.toContainText("+");
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.reload();
+      await expect(summaryRow(page, squat)).toBeVisible();
+      await shot(page, `16-summary-${colorScheme}`);
+      for (const [scene, shown] of [
+        ["17-reps", dips],
+        ["18-weight", press],
+      ] as const) {
+        await page.getByRole("button", { name: "Anterior" }).click();
+        await expect(page.getByText(squat.name)).toBeHidden();
+        await expect(page.getByText(shown.name)).toBeVisible();
+        await expectAccessible(page);
+        await shot(page, `${scene}-${colorScheme}`);
+      }
+      await leaveSummary(page, 6);
+    });
+  });
 
 test("loses and repeats nothing when the signal goes away", async ({
   page,

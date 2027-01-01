@@ -10,7 +10,8 @@ interface SummarySet extends SetValues {
 
 export type Gain =
   | { kind: "weight"; from: number; to: number }
-  | { kind: "reps" | "time"; amount: number; from: number };
+  | { kind: "reps"; amount: number; from: number }
+  | { kind: "time"; amount: number; from: number };
 
 export interface SummaryExercise {
   exerciseId: string;
@@ -171,4 +172,20 @@ export function summarizeSession(session: DaySession): WorkoutSummary {
       gain: exerciseGain(sets, sheets.get(exerciseId) ?? []),
     })),
   };
+}
+
+export type Improved<K extends Gain["kind"]> = SummaryExercise & {
+  gain: Extract<Gain, { kind: K }>;
+};
+
+const size = (gain: Gain) =>
+  gain.kind === "weight" ? gain.to - gain.from : gain.amount;
+
+export function improved<K extends Gain["kind"]>(
+  exercises: SummaryExercise[],
+  kind: K,
+): Improved<K>[] {
+  return exercises
+    .filter((exercise): exercise is Improved<K> => exercise.gain?.kind === kind)
+    .sort((a, b) => size(b.gain) - size(a.gain));
 }

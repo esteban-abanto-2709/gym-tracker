@@ -188,6 +188,7 @@
     "summary": {
       "previous": "Anterior",
       "next": "Siguiente",
+      "more": "y {count} más",
       "workouts": "{count, plural, one {Entreno} other {Entrenos}}",
       "setCount": "{count, plural, one {# serie} other {# series}}",
       "minutes": "{minutes} min",
