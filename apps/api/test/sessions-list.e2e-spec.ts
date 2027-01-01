@@ -17,6 +17,7 @@ type Page = {
   sessions: SessionRow[];
   next: string | null;
   first: string | null;
+  total: number | null;
 };
 
 describe('GET /sessions (e2e)', () => {
@@ -136,6 +137,7 @@ describe('GET /sessions (e2e)', () => {
     expect(second.next).toBeNull();
     expect(first.first).toBe(second.sessions[0].startedAt);
     expect(second.first).toBeNull();
+    expect([first.total, second.total]).toEqual([3, null]);
     expect(new Date(second.sessions[0].startedAt).getTime()).toBeLessThan(
       new Date(first.sessions[1].startedAt).getTime(),
     );
@@ -164,6 +166,7 @@ describe('GET /sessions (e2e)', () => {
       .body as Page;
     expect(theirs.sessions).toHaveLength(0);
     expect(theirs.first).toBeNull();
+    expect(theirs.total).toBe(0);
   });
 
   describe('by exercise', () => {
