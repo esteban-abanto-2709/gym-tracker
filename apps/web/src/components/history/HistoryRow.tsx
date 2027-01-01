@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { ListFilter, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { OptionsMenu, OptionsMenuItem } from "@/components/base/menu";
 import { SwipeAction } from "@/components/base/swipe-action";
 import { useEquipmentName } from "@/hooks/useEquipment";
@@ -11,17 +11,21 @@ import type { Workout } from "@/lib/types";
 interface HistoryRowProps {
   set: Workout;
   timeZone: string;
+  filtered?: boolean;
   onRepeat: (set: Workout) => void;
   onEdit: (set: Workout) => void;
   onDelete: (set: Workout) => void;
+  onFilter: (exerciseId: string) => void;
 }
 
 export function HistoryRow({
   set,
   timeZone,
+  filtered = false,
   onRepeat,
   onEdit,
   onDelete,
+  onFilter,
 }: HistoryRowProps) {
   const t = useTranslations("history");
   const locale = useLocale();
@@ -55,9 +59,11 @@ export function HistoryRow({
                 })}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold leading-tight">
-                  {set.exercise.name}
-                </span>
+                {!filtered && (
+                  <span className="block text-sm font-bold leading-tight">
+                    {set.exercise.name}
+                  </span>
+                )}
                 {set.equipment && (
                   <span className="block text-xs text-muted-foreground">
                     {equipmentName(set.equipment.id, set.equipment.name)}
@@ -86,6 +92,14 @@ export function HistoryRow({
           <OptionsMenuItem icon={RotateCcw} onSelect={() => onRepeat(set)}>
             {t("repeatSet")}
           </OptionsMenuItem>
+          {!filtered && (
+            <OptionsMenuItem
+              icon={ListFilter}
+              onSelect={() => onFilter(set.exercise.id)}
+            >
+              {t("onlyExercise")}
+            </OptionsMenuItem>
+          )}
           <OptionsMenuItem icon={Pencil} onSelect={() => onEdit(set)}>
             {t("editSet")}
           </OptionsMenuItem>

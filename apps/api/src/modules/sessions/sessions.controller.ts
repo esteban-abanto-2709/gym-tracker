@@ -15,6 +15,25 @@ export class SessionsController {
     return this.sessionsService.list(user.id, query.before, query.limit);
   }
 
+  @Get('exercises')
+  async loggedExercises(@CurrentUser() user: AuthUser) {
+    return this.sessionsService.loggedExercises(user.id);
+  }
+
+  @Get('exercises/:exerciseId')
+  async listByExercise(
+    @CurrentUser() user: AuthUser,
+    @Param('exerciseId', ParseUUIDPipe) exerciseId: string,
+    @Query() query: ListSessionsDto,
+  ) {
+    return this.sessionsService.listByExercise(
+      user.id,
+      exerciseId,
+      query.before,
+      query.limit,
+    );
+  }
+
   @Get(':id')
   async findOne(
     @CurrentUser() user: AuthUser,

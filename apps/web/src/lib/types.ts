@@ -40,6 +40,7 @@ export interface Exercise {
 
 export interface Workout {
   id: string;
+  sessionId?: string | null;
   exerciseId: string;
   exercise: {
     id: string;
@@ -58,12 +59,15 @@ export interface Workout {
   createdAt: string;
 }
 
-export interface SessionSummary {
+export interface SessionInfo {
   id: string;
   startedAt: string;
   endedAt: string;
   timeZone: string;
   routine: { id: string; name: string } | null;
+}
+
+export interface SessionSummary extends SessionInfo {
   sets: number;
 }
 
@@ -71,6 +75,11 @@ export interface SessionPage {
   sessions: SessionSummary[];
   next: string | null;
   first: string | null;
+}
+
+export interface ExerciseSessionPage {
+  sessions: (SessionInfo & { sets: Workout[] })[];
+  next: string | null;
 }
 
 export interface WeightRepsBlock {

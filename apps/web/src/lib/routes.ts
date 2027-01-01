@@ -17,7 +17,10 @@ const sheetParams = (tz: string, sessionId: string | null) =>
 export const routes = {
   home: () => "/",
   success: () => "/success",
-  history: () => "/history",
+  history: (exerciseId?: string) =>
+    exerciseId
+      ? `/history?exercise=${encodeURIComponent(exerciseId)}`
+      : "/history",
   progress: (range?: DateRange) =>
     range ? `/progress?${new URLSearchParams({ ...range })}` : "/progress",
   progressExercise: (
@@ -77,6 +80,9 @@ export const routes = {
       list: (before: string | null = null) =>
         before ? `/sessions?before=${encodeURIComponent(before)}` : "/sessions",
       one: (id: string) => `/sessions/${id}`,
+      exercises: () => "/sessions/exercises",
+      byExercise: (exerciseId: string, before: string | null = null) =>
+        `/sessions/exercises/${encodeURIComponent(exerciseId)}${before ? `?before=${encodeURIComponent(before)}` : ""}`,
     },
     progress: ({ from, to }: DateRange) =>
       `/progress?from=${encodeURIComponent(dayStart(from))}&to=${encodeURIComponent(dayStart(to, 1))}`,

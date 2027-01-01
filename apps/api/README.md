@@ -151,6 +151,8 @@ Controllers hold no logic: they validate with DTOs and delegate to the service.
 | GET         | `/workouts?from=&to=`                      | Sets in a date range, with exercise, equipment and routine name (the client groups them by day)                                               |
 | POST        | `/workouts`                                | Logs a set in its session (`sessionId`, `performedAt` and `timeZone` from the client). With `clientId`, resending doesn't duplicate it        |
 | GET         | `/sessions?before=&limit=`                 | The user's sessions, newest first (20 per page, 50 max), with their set count, the `next` cursor and `first`                                  |
+| GET         | `/sessions/exercises`                      | The ids of the exercises the user has logged                                                                                                  |
+| GET         | `/sessions/exercises/:exerciseId`          | The sessions with that exercise and only its sets, newest first (same `before`, `limit` and `next`)                                           |
 | GET         | `/sessions/:id`                            | A session with its sets                                                                                                                       |
 | GET         | `/progress?from=&to=`                      | Progress of every exercise in a date range (see below)                                                                                        |
 | PATCH       | `/workouts/:id`                            | Edits a set                                                                                                                                   |
