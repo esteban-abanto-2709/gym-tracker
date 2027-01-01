@@ -166,6 +166,94 @@ describe('GET /sessions (e2e)', () => {
     expect(theirs.first).toBeNull();
   });
 
+  describe('by exercise', () => {
+    type ExercisePage = {
+      sessions: {
+        id: string;
+        startedAt: string;
+        sets: { exerciseId: string; exercise: { name: string } }[];
+      }[];
+      next: string | null;
+    };
+    let otherId: string;
+
+    beforeAll(async () => {
+      otherId = (
+        await prisma.exercise.findFirstOrThrow({
+          where: { createdById: null, id: { not: exerciseId } },
+        })
+      ).id;
+      await register(4);
+      await register(5);
+      const now = Date.now();
+      for (const daysAgo of [3, 2, 1]) {
+        const start = now - daysAgo * DAY;
+        const sessionId = randomUUID();
+        await logSession(users[3].agent, [new Date(start)], { sessionId });
+        if (daysAgo !== 2) {
+          await logSession(
+            users[3].agent,
+            [new Date(start + 5 * MIN), new Date(start + 9 * MIN)],
+            { sessionId, exerciseId: otherId, setType: 'WARMUP' },
+          );
+        }
+      }
+      await logSession(users[4].agent, [new Date(now - DAY)], {
+        exerciseId: otherId,
+      });
+    });
+
+    it('pages through its sessions with only its sets, newest first', async () => {
+      const url = `/sessions/exercises/${otherId}?limit=1`;
+      const first = (await users[3].agent.get(url).expect(200))
+        .body as ExercisePage;
+      const second = (
+        await users[3].agent
+          .get(`${url}&before=${encodeURIComponent(first.next!)}`)
+          .expect(200)
+      ).body as ExercisePage;
+      const sessions = [...first.sessions, ...second.sessions];
+
+      expect(sessions).toHaveLength(2);
+      expect(second.next).toBeNull();
+      expect(
+        Date.parse(sessions[0].startedAt) - Date.parse(sessions[1].startedAt),
+      ).toBe(2 * DAY);
+      for (const { sets } of sessions) {
+        expect(sets.map((set) => set.exerciseId)).toEqual([otherId, otherId]);
+        expect(typeof sets[0].exercise.name).toBe('string');
+      }
+    });
+
+    it('lists the exercises the user has logged', async () => {
+      const mine = await users[3].agent.get('/sessions/exercises').expect(200);
+      expect([...(mine.body as string[])].sort()).toEqual(
+        [exerciseId, otherId].sort(),
+      );
+      const theirs = await users[4].agent
+        .get('/sessions/exercises')
+        .expect(200);
+      expect(theirs.body).toEqual([otherId]);
+    });
+
+    it("never shows another user's sets", async () => {
+      const theirs = (
+        await users[4].agent.get(`/sessions/exercises/${otherId}`).expect(200)
+      ).body as ExercisePage;
+      expect(theirs.sessions).toHaveLength(1);
+      const none = (
+        await users[4].agent
+          .get(`/sessions/exercises/${exerciseId}`)
+          .expect(200)
+      ).body as ExercisePage;
+      expect(none).toEqual({ sessions: [], next: null });
+    });
+
+    it('rejects an exercise id that is not a UUID', async () => {
+      await users[3].agent.get('/sessions/exercises/nope').expect(400);
+    });
+  });
+
   it('rejects a page size out of range', async () => {
     await users[0].agent.get('/sessions?limit=500').expect(400);
   });
