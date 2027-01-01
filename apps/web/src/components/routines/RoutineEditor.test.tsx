@@ -7,8 +7,13 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { RoutineEditor } from "./RoutineEditor";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { queryWrapper } from "@/lib/queryTesting";
+
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -112,6 +117,23 @@ describe("RoutineEditor", () => {
       ["e-1", "barra"],
       ["e-2", null],
     ]);
+  });
+
+  it("sends the latest changes when saving again after a failure", async () => {
+    vi.mocked(api.patch).mockRejectedValueOnce(new Error("offline"));
+    render(<RoutineEditor routineId="r-torso" />, queryWrapper());
+    const save = await screen.findByRole("button", { name: "Guardar cambios" });
+
+    fireEvent.click(save);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(vi.mocked(toast.error).mock.calls[0][1]?.action).toBeUndefined();
+    fireEvent.change(nameInput(), { target: { value: "Torso B" } });
+    fireEvent.click(save);
+
+    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(api.patch).mock.calls[1][1]).toMatchObject({
+      name: "Torso B",
+    });
   });
 
   it("sends the equipment you choose", async () => {

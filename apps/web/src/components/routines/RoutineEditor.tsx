@@ -301,22 +301,18 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
       })),
     };
 
-    const run = async () => {
-      try {
-        if (routineId) {
-          await api.patch(routes.api.routines.update(routineId), payload);
-        } else {
-          await api.post(routes.api.routines.create(), payload);
-        }
-        await refetchAll(queryClient, routinesQuery, programsQuery);
-        router.push(routes.routines());
-      } catch {
-        setSaving(false);
-        notifyError(t("routines.editor.saveError"), run);
+    try {
+      if (routineId) {
+        await api.patch(routes.api.routines.update(routineId), payload);
+      } else {
+        await api.post(routes.api.routines.create(), payload);
       }
-    };
-
-    await run();
+      await refetchAll(queryClient, routinesQuery, programsQuery);
+      router.push(routes.routines());
+    } catch {
+      setSaving(false);
+      notifyError(t("routines.editor.saveError"));
+    }
   };
 
   if (loadingRoutine) {
