@@ -77,18 +77,19 @@ function History() {
     actionLoading,
   } = useSetActions();
 
-  const actions = {
-    onRepeat: handleRepeat,
-    onEdit: handleEditClick,
-    onDelete: setDeletingWorkout,
-  };
-
   const filterBy = (id: string) => {
     setFilterOpen(false);
     const url = routes.history(id);
     if (exerciseId) window.history.replaceState(null, "", url);
     else window.history.pushState(null, "", url);
     window.scrollTo(0, 0);
+  };
+
+  const actions = {
+    onRepeat: handleRepeat,
+    onEdit: handleEditClick,
+    onDelete: setDeletingWorkout,
+    onFilter: filterBy,
   };
 
   return (

@@ -15,7 +15,12 @@ const set = {
   createdAt: "2026-10-05T15:07:00Z",
 } as Workout;
 
-const actions = { onRepeat: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn() };
+const actions = {
+  onRepeat: vi.fn(),
+  onEdit: vi.fn(),
+  onDelete: vi.fn(),
+  onFilter: vi.fn(),
+};
 
 const renderRow = (extra: Partial<Workout> = {}) => {
   renderWithIntl(
@@ -50,6 +55,14 @@ describe("HistoryRow", () => {
     fireEvent.click(renderRow());
     fireEvent.click(await screen.findByRole("menuitem", { name }));
     expect(actions[action]).toHaveBeenCalledWith(set);
+  });
+
+  it("its menu opens the exercise's own history", async () => {
+    fireEvent.click(renderRow());
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Ver solo este ejercicio" }),
+    );
+    expect(actions.onFilter).toHaveBeenCalledWith("ex-1");
   });
 
   it.each([

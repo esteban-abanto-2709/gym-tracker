@@ -58,6 +58,7 @@ function Filtered() {
         onRepeat={nothing}
         onEdit={nothing}
         onDelete={setDeletingWorkout}
+        onFilter={nothing}
       />
       {deletingWorkout && (
         <button onClick={() => void confirmDelete()}>{"confirm"}</button>
@@ -97,9 +98,13 @@ describe("FilteredHistory", () => {
     render(<Filtered />, queryWrapper());
 
     fireEvent.click((await screen.findAllByRole("button"))[0]);
-    fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Eliminar set" }),
-    );
+    const remove = await screen.findByRole("menuitem", {
+      name: "Eliminar set",
+    });
+    expect(
+      screen.queryByRole("menuitem", { name: "Ver solo este ejercicio" }),
+    ).toBeNull();
+    fireEvent.click(remove);
     const left: ExerciseSessionPage = { sessions: [old], next: null };
     mockGet({ [FIRST]: left });
     await act(async () =>

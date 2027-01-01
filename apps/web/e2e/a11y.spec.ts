@@ -213,6 +213,27 @@ for (const colorScheme of ["light", "dark"] as const) {
         page,
         page.getByRole("button", { name: "Exportar para tu IA" }),
       );
+      await openSheet(
+        page,
+        page.getByRole("button", { name: "Ver un ejercicio" }),
+      );
+      await page.getByRole("main").getByRole("listitem").first().click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await expectAccessible(page, "[role=menu]");
+      await page
+        .getByRole("menuitem", { name: "Ver solo este ejercicio" })
+        .click();
+      await expect(
+        page.getByRole("button", { name: /^Quitar filtro/ }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("main").getByRole("listitem").first(),
+      ).toBeVisible();
+      await page.screenshot({
+        path: `e2e-screenshots/workout/history-exercise-${colorScheme}.png`,
+        animations: "disabled",
+      });
+      await expectAccessible(page);
     });
   });
 }

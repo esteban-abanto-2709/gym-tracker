@@ -7,6 +7,7 @@ export interface SetActions {
   onRepeat: (set: Workout) => void;
   onEdit: (set: Workout) => void;
   onDelete: (set: Workout) => void;
+  onFilter: (exerciseId: string) => void;
 }
 
 interface SessionSetsProps extends SetActions {

@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { ListFilter, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { OptionsMenu, OptionsMenuItem } from "@/components/base/menu";
 import { SwipeAction } from "@/components/base/swipe-action";
 import { useEquipmentName } from "@/hooks/useEquipment";
@@ -15,6 +15,7 @@ interface HistoryRowProps {
   onRepeat: (set: Workout) => void;
   onEdit: (set: Workout) => void;
   onDelete: (set: Workout) => void;
+  onFilter: (exerciseId: string) => void;
 }
 
 export function HistoryRow({
@@ -24,6 +25,7 @@ export function HistoryRow({
   onRepeat,
   onEdit,
   onDelete,
+  onFilter,
 }: HistoryRowProps) {
   const t = useTranslations("history");
   const locale = useLocale();
@@ -90,6 +92,14 @@ export function HistoryRow({
           <OptionsMenuItem icon={RotateCcw} onSelect={() => onRepeat(set)}>
             {t("repeatSet")}
           </OptionsMenuItem>
+          {!filtered && (
+            <OptionsMenuItem
+              icon={ListFilter}
+              onSelect={() => onFilter(set.exercise.id)}
+            >
+              {t("onlyExercise")}
+            </OptionsMenuItem>
+          )}
           <OptionsMenuItem icon={Pencil} onSelect={() => onEdit(set)}>
             {t("editSet")}
           </OptionsMenuItem>

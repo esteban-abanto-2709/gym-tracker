@@ -801,6 +801,90 @@ test("starts in Rutinas, leaves, logs a free set and ends as one workout", async
   await expect(rows.filter({ hasText: loose.name })).toHaveCount(0);
 });
 
+test("History shows one exercise across sessions, to edit and delete its sets", async ({
+  page,
+}) => {
+  const [exercise, other] = catalog.slice(20, 22);
+  const routineId = await createRoutine(page, "Con filtro", [
+    { exercise, blocks: [weightReps(2)] },
+  ]);
+  const log = async (daysAgo: number, sets: [Exercise, number][]) => {
+    const sessionId = crypto.randomUUID();
+    const start = Date.now() - daysAgo * 24 * 60 * 60 * 1000;
+    for (const [i, [{ id }, weight]] of sets.entries()) {
+      const response = await page.request.post("/api/workouts", {
+        data: {
+          exerciseId: id,
+          routineId,
+          equipmentId: i === 0 ? "barra" : "mancuerna",
+          weight,
+          reps: 8,
+          sessionId,
+          performedAt: new Date(start + i * 60 * 1000).toISOString(),
+          timeZone: "America/Lima",
+        },
+      });
+      expect(response.ok()).toBeTruthy();
+    }
+  };
+  await log(6, [[exercise, 50]]);
+  await log(5, [[other, 20]]);
+  await log(3, [
+    [exercise, 60],
+    [exercise, 62.5],
+    [other, 22],
+  ]);
+
+  await page.goto("/history");
+  const main = page.getByRole("main");
+  const rows = main.getByRole("listitem");
+  const sessions = main.getByRole("heading", { level: 2 });
+  await page.getByRole("button", { name: "Ver un ejercicio" }).click();
+  await page.getByRole("searchbox").fill(exercise.name);
+  await shot(page, "14-history-filter");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: exercise.name, exact: true })
+    .click();
+
+  await expect(page).toHaveURL(`/history?exercise=${exercise.id}`);
+  await expect(sessions).toHaveCount(2);
+  await expect(rows).toContainText(["62.5 kg", "60 kg", "50 kg"]);
+  await shot(page, "15-history-exercise");
+  await page.reload();
+  await expect(rows).toHaveCount(3);
+
+  await swipeRow(page, rows.first(), "right");
+  await page.getByRole("spinbutton", { name: "Repeticiones" }).fill("3");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(rows.first()).toContainText("× 3");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await swipeRow(page, rows.last(), "left");
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Eliminar set" })
+    .click();
+  await expect(sessions).toHaveCount(1);
+  await expect(rows).toHaveCount(2);
+
+  await page
+    .getByRole("button", { name: `Quitar filtro: ${exercise.name}` })
+    .click();
+  await expect(page).toHaveURL("/history");
+  await log(0, [[exercise, 65]]);
+  await page.reload();
+  const row = rows.filter({ hasText: exercise.name }).first();
+  await row.getByRole("button").click();
+  await page.getByRole("menuitem", { name: "Ver solo este ejercicio" }).click();
+  await expect(page).toHaveURL(`/history?exercise=${exercise.id}`);
+  await expect(rows).toHaveCount(3);
+  await page.goBack();
+  await expect(page).toHaveURL("/history");
+  await expect(
+    page.getByRole("button", { name: /^Quitar filtro/ }),
+  ).toBeHidden();
+});
+
 test("starts today's routine from Home and can drop it for another one", async ({
   page,
 }) => {
