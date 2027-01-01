@@ -186,6 +186,9 @@
       "later": "Salir y enviar después"
     },
     "summary": {
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "workouts": "{count, plural, one {Entreno} other {Entrenos}}",
       "setCount": "{count, plural, one {# serie} other {# series}}",
       "minutes": "{minutes} min",
       "hours": "{hours} h {minutes} min",

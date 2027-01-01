@@ -115,6 +115,8 @@ const sheet: RoutineSheet = {
 
 const respond = () =>
   vi.mocked(api.get).mockImplementation(async (url) => {
+    if (url.startsWith("/sessions"))
+      return { sessions: [], next: null, first: null, total: 47 };
     if (!url.startsWith("/routines")) return [];
     return url.includes("/sheet") ? sheet : routine;
   });
@@ -398,7 +400,11 @@ describe("the exercise menu and its streak", () => {
 });
 
 describe("finishing", () => {
-  const summary = () => screen.findByRole("link", { name: "Listo" });
+  const summary = async () => {
+    await screen.findByRole("link", { name: "Listo" });
+    const next = screen.queryByRole("button", { name: "Siguiente" });
+    if (next) fireEvent.click(next);
+  };
   const summaryRows = () =>
     screen
       .getAllByRole("heading", { level: 2 })
@@ -420,6 +426,38 @@ describe("finishing", () => {
       ["workout_finished"],
       ["summary_viewed"],
     ]);
+  });
+
+  it("opens with the training week and goes back and forth by hand", async () => {
+    respond();
+    resume(everyDone);
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        expect.stringContaining("/sessions"),
+      ),
+    );
+    await act(async () => {});
+    fireEvent.click(button("Terminar"));
+    expect(await screen.findByText("48")).toBeTruthy();
+    expect(screen.getByText("Entrenos")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Listo" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Anterior" })).toBeNull();
+
+    fireEvent.click(button("Siguiente"));
+    expect(summaryRows()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Siguiente" })).toBeNull();
+
+    fireEvent.click(button("Anterior"));
+    expect(screen.getByText("48")).toBeTruthy();
+  });
+
+  it("skips the week when the history never loaded", async () => {
+    vi.mocked(api.get).mockRejectedValue(new TypeError("Failed to fetch"));
+    resume(everyDone);
+    fireEvent.click(button("Terminar"));
+    await screen.findByRole("link", { name: "Listo" });
+    expect(summaryRows()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Siguiente" })).toBeNull();
   });
 
   it("asks first when there are sets left", async () => {

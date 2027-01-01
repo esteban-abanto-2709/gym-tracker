@@ -274,6 +274,7 @@ describe("replacing and adding exercises for today", () => {
       expect(vi.mocked(api.get).mock.calls.map(([url]) => url)).toEqual([
         "/equipment",
         "/exercises",
+        "/sessions",
       ]),
     );
   });

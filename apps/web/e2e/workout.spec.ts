@@ -170,13 +170,22 @@ const expectDone = (page: Page, exercise: Exercise, set: string, done = true) =>
 const finish = (page: Page) =>
   page.getByRole("button", { name: "Terminar", exact: true }).click();
 
+async function skipToSummary(page: Page) {
+  await expect(page).toHaveURL(/\/workout\/.+\?done=/);
+  const next = page.getByRole("button", { name: "Siguiente", exact: true });
+  const summary = page.getByText(/^\d+ series?$/);
+  await expect(next.or(summary)).toBeVisible();
+  while (await next.isVisible()) await next.click();
+  await expect(summary).toBeVisible();
+}
+
 const summaryRow = (page: Page, { name }: Exercise) =>
   page.getByRole("listitem").filter({
     has: page.getByRole("heading", { name, exact: true, level: 2 }),
   });
 
 async function leaveSummary(page: Page, sets: number) {
-  await expect(page).toHaveURL(/\/workout\/.+\?done=/);
+  await skipToSummary(page);
   await expect(page.getByText(`${sets} series`, { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Listo", exact: true }).click();
   await expect(page).toHaveURL("/");
@@ -255,6 +264,9 @@ test("trains a routine from one screen and logs exactly what was done", async ({
   ).toBeInViewport();
   await shot(page, "04-done");
   await finish(page);
+  await expect(page.getByText(/^Entrenos?$/)).toBeVisible();
+  await shot(page, "14-week");
+  await skipToSummary(page);
   await expect(summaryRow(page, press)).toContainText(/\d min$/);
   await expect(summaryRow(page, dips)).toContainText(/\d min$/);
   await shot(page, "15-summary");
@@ -336,6 +348,7 @@ test("shows the summary without signal, with sets left, and sends them later", a
     .getByRole("button", { name: "Terminar", exact: true })
     .click();
   await page.getByRole("button", { name: "Salir y enviar después" }).click();
+  await skipToSummary(page);
   await expect(summaryRow(page, exercise)).toContainText(/\d min$/);
 
   await context.setOffline(false);

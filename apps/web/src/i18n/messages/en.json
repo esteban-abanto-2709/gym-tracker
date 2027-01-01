@@ -186,6 +186,9 @@
       "later": "Leave and send later"
     },
     "summary": {
+      "previous": "Previous",
+      "next": "Next",
+      "workouts": "{count, plural, one {Workout} other {Workouts}}",
       "setCount": "{count, plural, one {# set} other {# sets}}",
       "minutes": "{minutes} min",
       "hours": "{hours} h {minutes} min",

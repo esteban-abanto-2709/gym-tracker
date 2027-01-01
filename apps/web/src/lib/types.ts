@@ -75,6 +75,7 @@ export interface SessionPage {
   sessions: SessionSummary[];
   next: string | null;
   first: string | null;
+  total: number | null;
 }
 
 export interface ExerciseSessionPage {
