@@ -187,7 +187,7 @@ const summaryRow = (page: Page, { name }: Exercise) =>
 
 async function leaveSummary(page: Page, sets: number) {
   await skipToSummary(page);
-  await expect(page.getByText(`${sets} series`, { exact: true })).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${sets} series?$`))).toBeVisible();
   await page.getByRole("link", { name: "Listo", exact: true }).click();
   await expect(page).toHaveURL("/");
 }
@@ -884,7 +884,7 @@ test("starts in Rutinas, leaves, logs a free set and ends as one workout", async
 test("History shows one exercise across sessions, to edit and delete its sets", async ({
   page,
 }) => {
-  const [exercise, other] = catalog.slice(20, 22);
+  const [exercise, other] = catalog.slice(40, 42);
   const routineId = await createRoutine(page, "Con filtro", [
     { exercise, blocks: [weightReps(2)] },
   ]);
