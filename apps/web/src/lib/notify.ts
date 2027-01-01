@@ -7,3 +7,7 @@ export function notifyError(message: string, retry?: () => void) {
     action: retry ? { label: errorText("retry"), onClick: retry } : undefined,
   });
 }
+
+export function notifyUndo(message: string, label: string, undo: () => void) {
+  toast(message, { duration: 6000, action: { label, onClick: undo } });
+}

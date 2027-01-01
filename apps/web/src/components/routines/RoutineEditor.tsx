@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   DndContext,
   closestCenter,
@@ -25,7 +26,7 @@ import {
 } from "@dnd-kit/modifiers";
 import { api } from "@/lib/api";
 import { routes } from "@/lib/routes";
-import { notifyError } from "@/lib/notify";
+import { notifyError, notifyUndo } from "@/lib/notify";
 import {
   exerciseSheetQuery,
   programsQuery,
@@ -182,6 +183,8 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
     setSeeded(true);
   }
 
+  useEffect(() => () => void toast.dismiss(), []);
+
   const suggestEquipment = async (itemKey: string, exerciseId: string) => {
     const sheet = await queryClient
       .query(exerciseSheetQuery(exerciseId, null))
@@ -258,7 +261,15 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
     );
 
   const handleRemove = (key: string) => {
+    const index = items.findIndex((item) => item.key === key);
+    const removed = items[index];
+    if (!removed) return;
     setItems((prev) => prev.filter((item) => item.key !== key));
+    notifyUndo(
+      t("routines.editor.removed", { name: removed.exerciseName }),
+      t("common.undo"),
+      () => setItems((prev) => prev.toSpliced(index, 0, removed)),
+    );
   };
 
   const handleDragEnd = (event: DragEndEvent) => {

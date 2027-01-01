@@ -13,6 +13,7 @@
     "done": "Done",
     "cancel": "Cancel",
     "saveChanges": "Save changes",
+    "undo": "Undo",
     "explore": "Explore"
   },
   "nav": {
@@ -404,6 +405,7 @@
       "weightHint": "You set the weight while training; the app remembers the last one.",
       "empty": "Add exercises to your routine",
       "emptyHint": "Search for them above; drag them to reorder.",
+      "removed": "{name} removed",
       "saveError": "Couldn't save the routine"
     },
     "item": {

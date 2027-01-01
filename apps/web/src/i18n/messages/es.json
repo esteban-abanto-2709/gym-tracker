@@ -13,6 +13,7 @@
     "done": "Listo",
     "cancel": "Cancelar",
     "saveChanges": "Guardar cambios",
+    "undo": "Deshacer",
     "explore": "Explorar"
   },
   "nav": {
@@ -404,6 +405,7 @@
       "weightHint": "El peso lo pones al entrenar; la app recuerda el último.",
       "empty": "Añade ejercicios a tu rutina",
       "emptyHint": "Búscalos arriba; arrástralos para ordenarlos.",
+      "removed": "{name} quitado",
       "saveError": "No se pudo guardar la rutina"
     },
     "item": {

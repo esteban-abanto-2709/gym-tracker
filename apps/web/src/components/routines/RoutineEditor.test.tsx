@@ -151,6 +151,31 @@ describe("RoutineEditor", () => {
     ]);
   });
 
+  it("puts a removed exercise back where it was", async () => {
+    const { unmount } = render(
+      <RoutineEditor routineId="r-torso" />,
+      queryWrapper(),
+    );
+    const [removeFirst] = await screen.findAllByRole("button", {
+      name: "Quitar ejercicio",
+    });
+
+    fireEvent.click(removeFirst);
+    expect(screen.queryByText("Press banca")).toBeNull();
+    const [message, options] = vi.mocked(toast).mock.calls[0];
+    expect(message).toBe("Press banca quitado");
+    const { onClick } = options?.action as unknown as { onClick: () => void };
+    act(() => onClick());
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(await savedEquipment("patch")).toEqual([
+      ["e-1", "barra"],
+      ["e-2", null],
+    ]);
+    unmount();
+    expect(toast.dismiss).toHaveBeenCalled();
+  });
+
   const addPress = async () => {
     render(<RoutineEditor />, queryWrapper());
     fireEvent.change(nameInput(), { target: { value: "Push" } });
