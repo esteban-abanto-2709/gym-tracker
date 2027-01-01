@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
+import { SearchField } from "@/components/base/search-field";
 import { BottomSheet, SheetHeader } from "@/components/base/sheet";
 import { Spinner } from "@/components/base/spinner";
 import { CreateExerciseModal } from "@/components/exercises/CreateExerciseModal";
@@ -106,17 +107,11 @@ export function ExercisePicker({
     >
       <div className="mx-auto flex min-h-0 w-full max-w-md flex-col">
         <SheetHeader title={title} onClose={onClose} />
-        <div className="mt-3 flex shrink-0 items-center rounded-2xl border-2 border-input bg-muted focus-within:border-primary">
-          <Search className="ml-4 size-5 shrink-0 text-muted-foreground" />
-          <input
-            type="search"
+        <div className="mt-3 flex flex-col">
+          <SearchField
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("workout.picker.search")}
-            aria-label={t("workout.picker.search")}
-            autoComplete="off"
-            enterKeyHint="search"
-            className="min-w-0 flex-1 bg-transparent px-3 py-3 text-lg text-foreground outline-none placeholder:text-muted-foreground"
+            onChange={setSearch}
+            label={t("workout.picker.search")}
           />
         </div>
 

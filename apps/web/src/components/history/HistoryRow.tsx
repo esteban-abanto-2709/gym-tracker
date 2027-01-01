@@ -11,6 +11,7 @@ import type { Workout } from "@/lib/types";
 interface HistoryRowProps {
   set: Workout;
   timeZone: string;
+  filtered?: boolean;
   onRepeat: (set: Workout) => void;
   onEdit: (set: Workout) => void;
   onDelete: (set: Workout) => void;
@@ -19,6 +20,7 @@ interface HistoryRowProps {
 export function HistoryRow({
   set,
   timeZone,
+  filtered = false,
   onRepeat,
   onEdit,
   onDelete,
@@ -55,9 +57,11 @@ export function HistoryRow({
                 })}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold leading-tight">
-                  {set.exercise.name}
-                </span>
+                {!filtered && (
+                  <span className="block text-sm font-bold leading-tight">
+                    {set.exercise.name}
+                  </span>
+                )}
                 {set.equipment && (
                   <span className="block text-xs text-muted-foreground">
                     {equipmentName(set.equipment.id, set.equipment.name)}

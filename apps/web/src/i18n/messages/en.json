@@ -464,6 +464,11 @@
   "history": {
     "title": "History",
     "export": "Export for your AI",
+    "filter": "See one exercise",
+    "removeFilter": "Remove filter: {name}",
+    "noMatch": "No exercise with that name.",
+    "noExerciseSets": "No sets of this exercise.",
+    "loadMore": "Load more",
     "noRecords": "No records",
     "loadOlder": "Load older sessions",
     "more": "More",

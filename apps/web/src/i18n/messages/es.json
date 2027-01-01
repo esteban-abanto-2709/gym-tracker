@@ -464,6 +464,11 @@
   "history": {
     "title": "Historial",
     "export": "Exportar para tu IA",
+    "filter": "Ver un ejercicio",
+    "removeFilter": "Quitar filtro: {name}",
+    "noMatch": "Ningún ejercicio con ese nombre.",
+    "noExerciseSets": "No hay series de este ejercicio.",
+    "loadMore": "Cargar más",
     "noRecords": "Sin registros",
     "loadOlder": "Cargar sesiones anteriores",
     "more": "Más",

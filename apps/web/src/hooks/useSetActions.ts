@@ -4,7 +4,12 @@ import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { notifyError } from "@/lib/notify";
-import { progressKey, sessionQuery, sessionsQuery } from "@/lib/queries";
+import {
+  loggedExercisesQuery,
+  progressKey,
+  sessionQuery,
+  sessionsQuery,
+} from "@/lib/queries";
 import { routes } from "@/lib/routes";
 import { setMeasure } from "@/lib/setDisplay";
 import type { Workout } from "@/lib/types";
@@ -73,6 +78,9 @@ export function useSetActions() {
             },
         );
         void queryClient.invalidateQueries({ queryKey: progressKey });
+        await queryClient.invalidateQueries({
+          queryKey: loggedExercisesQuery.queryKey,
+        });
         setEditingWorkout(null);
       } catch {
         notifyError(t("saveError"), run);
@@ -110,6 +118,9 @@ export function useSetActions() {
             },
         );
         void queryClient.invalidateQueries({ queryKey: progressKey });
+        await queryClient.invalidateQueries({
+          queryKey: loggedExercisesQuery.queryKey,
+        });
         setDeletingWorkout(null);
       } catch {
         notifyError(t("deleteError"), run);

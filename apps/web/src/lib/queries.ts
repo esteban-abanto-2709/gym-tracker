@@ -20,6 +20,7 @@ import type {
   PublicationKind,
   Routine,
   RoutineSheet,
+  ExerciseSessionPage,
   SessionPage,
   TrainingSheet,
   Workout,
@@ -137,6 +138,24 @@ export const sessionQuery = (id: string) =>
     queryFn: () => api.get<{ sets: Workout[] }>(routes.api.sessions.one(id)),
     enabled: id !== "",
     meta: { errorMessage: "load.session" },
+  });
+
+export const loggedExercisesQuery = queryOptions({
+  queryKey: [...sessionsQuery.queryKey, "exercises"],
+  queryFn: () => api.get<string[]>(routes.api.sessions.exercises()),
+  meta: { errorMessage: "load.exercises" },
+});
+
+export const exerciseSessionsQuery = (exerciseId: string) =>
+  infiniteQueryOptions({
+    queryKey: [...loggedExercisesQuery.queryKey, exerciseId],
+    queryFn: ({ pageParam }) =>
+      api.get<ExerciseSessionPage>(
+        routes.api.sessions.byExercise(exerciseId, pageParam),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.next,
+    meta: { errorMessage: "load.history" },
   });
 
 export const progressKey = ["progress"] as const;
