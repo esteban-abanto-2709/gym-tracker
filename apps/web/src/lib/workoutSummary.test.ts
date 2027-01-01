@@ -87,21 +87,7 @@ describe("summarizeSession", () => {
       ),
     );
     expect([minutes, sets]).toEqual([64, 3]);
-    expect(
-      exercises.map(({ name, sets }) => [
-        name,
-        sets.map(({ clientId, position }) => [clientId, position]),
-      ]),
-    ).toEqual([
-      [
-        "press",
-        [
-          ["a", 1],
-          ["b", 1],
-        ],
-      ],
-      ["dips", [["f", 1]]],
-    ]);
+    expect(exercises.map(({ name }) => name)).toEqual(["press", "dips"]);
   });
 
   it("includes free sets logged during the workout", () => {
@@ -112,10 +98,7 @@ describe("summarizeSession", () => {
       readDaySession("u-1")!,
     );
     expect([minutes, sets]).toEqual([40, 3]);
-    expect(exercises.map(({ name, sets }) => [name, sets.length])).toEqual([
-      ["press", 2],
-      ["curl", 1],
-    ]);
+    expect(exercises.map(({ name }) => name)).toEqual(["press", "curl"]);
   });
 });
 
@@ -176,6 +159,13 @@ describe("gains", () => {
       from: 27,
     });
     expect(gainOver(values(60, 10, 9), values(60, 11, 7))).toBeNull();
+  });
+
+  it("takes a weight rounded from pounds as the same weight", () => {
+    expect(gainOver(values(60, 8), values(60.1, 8))).toBeNull();
+    expect(gainOver(values(60, 8), values(60.1, 9))).toMatchObject({
+      kind: "reps",
+    });
   });
 
   it("does not count an extra set or more reps with less weight", () => {

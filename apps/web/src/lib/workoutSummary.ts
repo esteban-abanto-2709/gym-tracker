@@ -1,10 +1,8 @@
 import type { DaySession, SetValues } from "@/lib/daySession";
 import { setMeasure, type SetMeasure } from "@/lib/setDisplay";
-import { setPosition } from "@/lib/setRow";
 import type { EquipmentSheet, SetType } from "@/lib/types";
 
 interface SummarySet extends SetValues {
-  clientId: string;
   setType: SetType;
   performedAt: string;
   equipmentId: string | null;
@@ -19,7 +17,6 @@ export interface SummaryExercise {
   name: string;
   minutes: number;
   gain: Gain | null;
-  sets: (SummarySet & { position: number })[];
 }
 
 export interface WorkoutSummary {
@@ -27,6 +24,8 @@ export interface WorkoutSummary {
   sets: number;
   exercises: SummaryExercise[];
 }
+
+const SAME_WEIGHT_KG = 0.25;
 
 type WorkingSet = SetValues & { setType: SetType };
 
@@ -56,9 +55,10 @@ export function gainOver(before: WorkingSet[], now: WorkingSet[]): Gain | null {
   const liftedBefore = working(before, "weight_reps");
   if (lifted.length && liftedBefore.length) {
     const [from, to] = [topWeight(liftedBefore), topWeight(lifted)];
-    if (to > from) return { kind: "weight", from, to };
-    if (to < from) return null;
-    const atTop = (set: WorkingSet) => set.weight === to;
+    if (to - from >= SAME_WEIGHT_KG) return { kind: "weight", from, to };
+    if (from - to >= SAME_WEIGHT_KG) return null;
+    const atTop = (set: WorkingSet) =>
+      Math.abs((set.weight ?? 0) - to) < SAME_WEIGHT_KG;
     const more = addedUp(
       lifted.filter(atTop),
       liftedBefore.filter(atTop),
@@ -169,7 +169,6 @@ export function summarizeSession(session: DaySession): WorkoutSummary {
       name,
       minutes: spent.get(exerciseId) ?? 0,
       gain: exerciseGain(sets, sheets.get(exerciseId) ?? []),
-      sets: sets.map((set, i) => ({ ...set, position: setPosition(sets, i) })),
     })),
   };
 }

@@ -398,7 +398,7 @@ describe("the exercise menu and its streak", () => {
 });
 
 describe("finishing", () => {
-  const summary = () => screen.findByText("Duración");
+  const summary = () => screen.findByRole("link", { name: "Listo" });
   const summaryRows = () =>
     screen
       .getAllByRole("heading", { level: 2 })
@@ -408,10 +408,7 @@ describe("finishing", () => {
     const { sessionId } = resume(everyDone);
     fireEvent.click(button("Terminar"));
     await summary();
-    expect(summaryRows()).toEqual([
-      "Press3 series60 kg × 1060 kg × 960 kg × 8",
-      "Fondos1 serie8 reps",
-    ]);
+    expect(summaryRows()).toEqual(["Press1 min", "Fondos<1 min"]);
     expect(
       screen.getByRole("link", { name: "Listo" }).getAttribute("href"),
     ).toBe("/");
@@ -444,7 +441,7 @@ describe("finishing", () => {
       }),
     );
     await summary();
-    expect(summaryRows()).toEqual(["Press1 serie60 kg × 10"]);
+    expect(summaryRows()).toEqual(["Press1 min"]);
   });
 
   it("goes straight to Home when nothing was done", async () => {
@@ -517,7 +514,7 @@ describe("finishing", () => {
     expect(window.location.search).toBe("");
     fireEvent.click(button("Borrar y salir"));
     await summary();
-    expect(summaryRows()[0]).toBe("Press2 series60 kg × 960 kg × 8");
+    expect(screen.getByText("3 series")).toBeTruthy();
     expect(readRejectedSets()).toEqual([]);
   });
 });
