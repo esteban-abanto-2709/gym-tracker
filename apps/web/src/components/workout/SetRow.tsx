@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 const TAG = { RAMP: "ramp", WARMUP: "warmup", WORKING: "working" } as const;
 
 const fieldClass =
-  "h-11 scroll-mt-32 appearance-none rounded-xl bg-muted text-center font-mono text-xl font-bold text-foreground outline-none transition-colors focus:ring-2 focus:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+  "h-11 scroll-mt-36 appearance-none rounded-xl bg-muted text-center font-mono text-xl font-bold text-foreground outline-none transition-colors focus:ring-2 focus:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
 interface NumberFieldProps {
   value: string;
@@ -205,7 +205,7 @@ export function SetRow({
           aria-pressed={done}
           aria-label={t(skipped ? "restoreSet" : "mark", { name })}
           className={cn(
-            "grid h-15 w-11 shrink-0 scroll-mt-32 place-items-center font-display text-lg font-bold text-muted-foreground",
+            "grid h-15 w-11 shrink-0 scroll-mt-36 place-items-center font-display text-lg font-bold text-muted-foreground",
             current && "text-primary",
             done && "text-success",
             skipped && "line-through",
@@ -240,7 +240,7 @@ export function SetRow({
                   onToggleUnit();
                 }}
                 aria-label={`${unit}${tUnit("current", { unit })}, ${name}`}
-                className="h-11 w-11 scroll-mt-32 rounded-xl font-mono font-bold"
+                className="h-11 w-11 scroll-mt-36 rounded-xl font-mono font-bold"
               >
                 {unit}
               </button>
