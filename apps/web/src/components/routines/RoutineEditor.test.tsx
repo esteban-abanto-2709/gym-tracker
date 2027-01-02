@@ -7,8 +7,14 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { RoutineEditor } from "./RoutineEditor";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { readRoutineDrafts } from "@/lib/routineDraft";
 import { queryWrapper } from "@/lib/queryTesting";
+
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -17,6 +23,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   api: { get: vi.fn(), patch: vi.fn(), post: vi.fn() },
+}));
+
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "u-1" } }),
 }));
 
 vi.mock("@/hooks/useExercises", () => ({
@@ -114,6 +124,23 @@ describe("RoutineEditor", () => {
     ]);
   });
 
+  it("sends the latest changes when saving again after a failure", async () => {
+    vi.mocked(api.patch).mockRejectedValueOnce(new Error("offline"));
+    render(<RoutineEditor routineId="r-torso" />, queryWrapper());
+    const save = await screen.findByRole("button", { name: "Guardar cambios" });
+
+    fireEvent.click(save);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(vi.mocked(toast.error).mock.calls[0][1]?.action).toBeUndefined();
+    fireEvent.change(nameInput(), { target: { value: "Torso B" } });
+    fireEvent.click(save);
+
+    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(api.patch).mock.calls[1][1]).toMatchObject({
+      name: "Torso B",
+    });
+  });
+
   it("sends the equipment you choose", async () => {
     render(<RoutineEditor routineId="r-torso" />, queryWrapper());
     await screen.findAllByRole("option", { name: "Polea" });
@@ -127,6 +154,64 @@ describe("RoutineEditor", () => {
       ["e-1", null],
       ["e-2", "polea"],
     ]);
+  });
+
+  it("puts a removed exercise back where it was", async () => {
+    const { unmount } = render(
+      <RoutineEditor routineId="r-torso" />,
+      queryWrapper(),
+    );
+    const [removeFirst] = await screen.findAllByRole("button", {
+      name: "Quitar ejercicio",
+    });
+
+    fireEvent.click(removeFirst);
+    expect(screen.queryByText("Press banca")).toBeNull();
+    const [message, options] = vi.mocked(toast).mock.calls[0];
+    expect(message).toBe("Press banca quitado");
+    const { onClick } = options?.action as unknown as { onClick: () => void };
+    act(() => onClick());
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(await savedEquipment("patch")).toEqual([
+      ["e-1", "barra"],
+      ["e-2", null],
+    ]);
+    unmount();
+    expect(toast.dismiss).toHaveBeenCalled();
+  });
+
+  it("brings back the unsaved changes and forgets them on save", async () => {
+    const first = render(<RoutineEditor routineId="r-torso" />, queryWrapper());
+    await screen.findByDisplayValue("Torso A");
+    expect(readRoutineDrafts("u-1")).toEqual({});
+    fireEvent.change(nameInput(), { target: { value: "Torso B" } });
+    first.unmount();
+
+    render(<RoutineEditor routineId="r-torso" />, queryWrapper());
+    expect(await screen.findByDisplayValue("Torso B")).toBeTruthy();
+    expect(screen.getByText("Cambios sin guardar")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    await waitFor(() => expect(api.patch).toHaveBeenCalledOnce());
+    await waitFor(() => expect(readRoutineDrafts("u-1")).toEqual({}));
+  });
+
+  it("discards a draft and can bring it back", async () => {
+    const first = render(<RoutineEditor />, queryWrapper());
+    fireEvent.change(nameInput(), { target: { value: "Push" } });
+    first.unmount();
+    render(<RoutineEditor />, queryWrapper());
+
+    fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
+    expect(screen.queryByDisplayValue("Push")).toBeNull();
+    expect(readRoutineDrafts("u-1")).toEqual({});
+
+    const { onClick } = vi.mocked(toast).mock.calls[0][1]
+      ?.action as unknown as { onClick: () => void };
+    act(() => onClick());
+    expect(screen.getByDisplayValue("Push")).toBeTruthy();
+    expect(readRoutineDrafts("u-1").new?.name).toBe("Push");
   });
 
   const addPress = async () => {

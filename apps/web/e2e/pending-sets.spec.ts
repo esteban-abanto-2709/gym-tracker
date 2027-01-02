@@ -56,6 +56,7 @@ test("pending sets wait for their own account on a shared phone", async ({
   await page.locator('input[inputmode="numeric"]').fill("8");
   await page.getByRole("button", { name: "Registrar Set" }).click();
   await expect.poll(() => pendingSets(page)).toHaveLength(1);
+  await expect(page).toHaveURL("/success");
 
   await page.goto("/perfil/ajustes");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();

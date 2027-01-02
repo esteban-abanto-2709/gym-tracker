@@ -1,6 +1,8 @@
 export const themeColors = {
   primary: "hsl(var(--primary))",
   success: "hsl(var(--success))",
+  gainWeight: "hsl(var(--gain-weight))",
+  gainReps: "hsl(var(--gain-reps))",
   warning: "var(--warning)",
   destructive: "hsl(var(--destructive))",
   foreground: "hsl(var(--foreground))",

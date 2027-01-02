@@ -37,7 +37,7 @@ export function WorkoutHeader({
   const t = useTranslations("train.map");
   const progress = t("progress", { done, target: total });
   return (
-    <header className="sticky top-0 z-20 shrink-0 border-b-2 border-border bg-background pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-20 shrink-0 border-b-2 border-border bg-background pt-[calc(1rem+env(safe-area-inset-top))]">
       <div className="mx-auto flex max-w-md items-center gap-3 px-4">
         <span className="-ml-2.5 grid size-11 shrink-0 place-items-center [&>a]:grid [&>a]:size-11 [&>a]:place-items-center">
           <BackAction href={routes.home()} />

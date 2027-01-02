@@ -13,11 +13,13 @@
     "done": "Done",
     "cancel": "Cancel",
     "saveChanges": "Save changes",
+    "undo": "Undo",
     "explore": "Explore"
   },
   "nav": {
     "today": "Today",
     "routines": "Routines",
+    "progress": "Progress",
     "history": "History",
     "profile": "Profile"
   },
@@ -46,7 +48,8 @@
       "myPublications": "Couldn't load your publications",
       "history": "Couldn't load the history",
       "session": "Couldn't load the session",
-      "lastTime": "Couldn't load your last time"
+      "lastTime": "Couldn't load your last time",
+      "progress": "Couldn't load your progress"
     }
   },
   "auth": {
@@ -111,6 +114,32 @@
     "startHint": "Pick your routine and start ·",
     "inProgress": "In progress · {routine}",
     "resume": "Pick up where you left off"
+  },
+  "install": {
+    "title": "Install the app",
+    "install": "Install",
+    "showSteps": "Show me how",
+    "cardHint": "See how, before logging in",
+    "offerHint": "Install it first, then log in from there.",
+    "stay": "Keep using the browser",
+    "signInAgain": "The first time you open it you'll have to log in again. Your data is still there.",
+    "steps": {
+      "ios-safari": {
+        "open": "Tap the <b>menu in the address bar</b>, then <b>Share</b>. If you already see Share, tap it.",
+        "add": "Tap <b>Add to Home Screen</b>. If you don't see it, tap <b>View More</b> first.",
+        "confirm": "Keep <b>Open as Web App</b> on and tap <b>Add</b>."
+      },
+      "ios-other": {
+        "open": "Tap <b>Share</b> in the address bar. If you don't see it, it's in the browser menu.",
+        "add": "Tap <b>Add to Home Screen</b>. If you don't see it, tap <b>View More</b> first.",
+        "confirm": "Tap <b>Add</b>."
+      },
+      "android": {
+        "open": "Tap the browser <b>menu</b>.",
+        "add": "Tap <b>Install</b> or <b>Add to Home screen</b>.",
+        "confirm": "Confirm in the message that appears."
+      }
+    }
   },
   "train": {
     "noRoutine": "No active routine",
@@ -184,12 +213,14 @@
       "later": "Leave and send later"
     },
     "summary": {
-      "duration": "Duration",
-      "sets": "Sets",
-      "exercises": "Exercises",
+      "previous": "Previous",
+      "next": "Next",
+      "more": "and {count} more",
+      "workouts": "{count, plural, one {Workout} other {Workouts}}",
       "setCount": "{count, plural, one {# set} other {# sets}}",
       "minutes": "{minutes} min",
-      "hours": "{hours} h {minutes} min"
+      "hours": "{hours} h {minutes} min",
+      "reps": "{count, plural, one {rep} other {reps}}"
     },
     "other": {
       "title": "Another routine is in progress",
@@ -392,6 +423,8 @@
       "message": "This can't be undone. The routine and its configured exercises will be deleted.",
       "deleting": "Deleting..."
     },
+    "unsaved": "Unsaved changes",
+    "unsavedNew": "Not saved",
     "editor": {
       "name": "Routine name",
       "namePlaceholder": "Upper A",
@@ -400,6 +433,9 @@
       "weightHint": "You set the weight while training; the app remembers the last one.",
       "empty": "Add exercises to your routine",
       "emptyHint": "Search for them above; drag them to reorder.",
+      "discard": "Discard",
+      "discarded": "Draft discarded",
+      "removed": "{name} removed",
       "saveError": "Couldn't save the routine"
     },
     "item": {
@@ -462,6 +498,11 @@
   "history": {
     "title": "History",
     "export": "Export for your AI",
+    "filter": "See one exercise",
+    "removeFilter": "Remove filter: {name}",
+    "noMatch": "No exercise with that name.",
+    "noExerciseSets": "No sets of this exercise.",
+    "loadMore": "Load more",
     "noRecords": "No records",
     "loadOlder": "Load older sessions",
     "more": "More",
@@ -472,8 +513,11 @@
     "noSets": "No sets in this session.",
     "freeDay": "Free day",
     "repeatSet": "Repeat set",
+    "onlyExercise": "See only this exercise",
     "editSet": "Edit set",
     "deleteSet": "Delete set",
+    "edit": "Edit",
+    "delete": "Delete",
     "loadMoreError": "Couldn't load more sessions",
     "saveError": "Couldn't save the changes",
     "deleteError": "Couldn't delete the set",
@@ -489,14 +533,33 @@
       "reps": "Reps"
     }
   },
+  "progress": {
+    "title": "Progress",
+    "empty": "No sets in these dates.",
+    "sessions": "{count, plural, one {# session} other {# sessions}}",
+    "up": "Up {amount}",
+    "down": "Down {amount}",
+    "same": "Same",
+    "strength": "Estimated strength",
+    "strengthHint": "What you could lift once, from your best set of each session.",
+    "weight": "Weight",
+    "reps": "Reps",
+    "time": "Time",
+    "sessionsLabel": "sessions",
+    "avgWeight": "average weight",
+    "avgReps": "average reps",
+    "avgTime": "average time"
+  },
+  "dateRange": {
+    "days": "{count} days",
+    "all": "All",
+    "from": "From",
+    "to": "To"
+  },
   "export": {
     "sheet": {
       "title": "Export history",
       "kicker": "// for your AI",
-      "days": "{count} days",
-      "all": "All",
-      "from": "From",
-      "to": "To",
       "sets": "{count, plural, one {# set} other {# sets}}",
       "dayCount": "{count, plural, one {# day} other {# days}}",
       "exercises": "{count, plural, one {# exercise} other {# exercises}}",
@@ -548,6 +611,14 @@
     "new": "New",
     "go": "Go",
     "items": {
+      "progress-charts": {
+        "title": "See if you're stronger than before",
+        "body": "Progress shows you with charts how much you went up or down on each exercise. Pick the dates and tap an exercise to see its estimated strength, weight and reps."
+      },
+      "history-by-exercise": {
+        "title": "Check a single exercise in your history",
+        "body": "Tap the filter in History and pick an exercise: you see all its sets, session by session. Swipe a set right to edit it and left to delete it."
+      },
       "training-one-screen": {
         "title": "Train without switching screens",
         "body": "Your whole routine on one screen. Swipe a set right to mark it done and left to skip it."

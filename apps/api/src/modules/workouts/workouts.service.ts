@@ -10,10 +10,9 @@ import { UpdateWorkoutDto } from './dto/update-workout.dto';
 import { FALLBACK_TIMEZONE, isValidTimeZone } from '@/common/timezone.util';
 import { continuesSession, setTime } from './session-rules';
 import { normalizeBlock, type BlockInput } from '../routines/blocks';
-import { computeStreak, groupSessions, type StreakTarget } from './streak';
+import type { StreakTarget } from './streak';
 import { sheetByEquipment, type TrainingSheet } from './training-sheet';
 
-const PROGRESS_HISTORY_SETS = 300;
 const SHEET_HISTORY_SETS = 300;
 
 export const WORKOUT_INCLUDE = {
@@ -229,49 +228,6 @@ export class WorkoutsService {
         ...setValues(createWorkoutDto),
       },
     });
-  }
-
-  async getProgress(
-    userId: string,
-    exerciseId: string,
-    routineId?: string,
-    tz?: string,
-  ) {
-    const [sets, item] = await Promise.all([
-      this.prisma.workout.findMany({
-        where: { userId, exerciseId, setType: SetType.WORKING },
-        orderBy: { createdAt: 'desc' },
-        take: PROGRESS_HISTORY_SETS,
-        select: {
-          weight: true,
-          reps: true,
-          durationSec: true,
-          routineId: true,
-          sessionId: true,
-          equipmentId: true,
-          equipment: { select: { name: true } },
-          createdAt: true,
-        },
-      }),
-      routineId
-        ? this.prisma.routineItem.findFirst({
-            where: { routineId, exerciseId, routine: { userId } },
-            orderBy: { position: 'asc' },
-            select: { blocks: true },
-          })
-        : null,
-    ]);
-
-    const sessions = groupSessions(sets, tz);
-    const target = item ? targetOf(item.blocks) : null;
-    const streak = target ? computeStreak(sessions, target, new Date()) : null;
-
-    return {
-      target,
-      streak: streak?.streak ?? null,
-      suggestion: streak?.suggestion ?? null,
-      sessions,
-    };
   }
 
   async getExerciseSheet(

@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { routes } from "@/lib/routes";
-import { Dumbbell, Home, History, User } from "lucide-react";
+import { Dumbbell, Home, History, TrendingUp, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const tabs = [
   { href: routes.home(), label: "today", Icon: Home },
   { href: routes.routines(), label: "routines", Icon: Dumbbell },
+  { href: routes.progress(), label: "progress", Icon: TrendingUp },
   { href: routes.history(), label: "history", Icon: History },
   { href: routes.profile(), label: "profile", Icon: User },
 ] as const;

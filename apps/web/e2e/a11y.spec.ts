@@ -55,7 +55,13 @@ async function signUp(page: Page) {
     { data: { slug } },
   );
   expect(publish.ok()).toBeTruthy();
-  return { routine, program, slug, cookies: await page.context().cookies() };
+  return {
+    routine,
+    program,
+    slug,
+    exerciseId: catalog[0].id,
+    cookies: await page.context().cookies(),
+  };
 }
 
 let account: Awaited<ReturnType<typeof signUp>>;
@@ -88,8 +94,16 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.use({ colorScheme });
 
     test("public pages are accessible", async ({ page }) => {
+      await visit(page, "/");
+      const offer = page.getByRole("dialog", { name: "Instala la app" });
+      await expect(offer).toBeVisible();
+      await offer
+        .getByRole("button", { name: "Seguir en el navegador" })
+        .click();
+      await expect(offer).toBeHidden();
+      await expectAccessible(page);
+
       for (const path of [
-        "/",
         "/login",
         "/register",
         "/privacidad",
@@ -101,7 +115,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     test("signed-in pages are accessible", async ({ page }) => {
       await signIn(page);
-      const { routine, program, slug } = account;
+      const { routine, program, slug, exerciseId } = account;
 
       await visit(page, "/");
       await openSheet(
@@ -118,6 +132,8 @@ for (const colorScheme of ["light", "dark"] as const) {
         `/programs/${program.id}`,
         "/log",
         "/history",
+        "/progress",
+        `/progress/${exerciseId}`,
         "/explore",
         `/explore/routines/${slug}`,
         "/perfil",
@@ -183,6 +199,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByText("Saltado hoy")).toBeVisible();
       await expectAccessible(page);
 
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await openSheet(
         page,
         page.getByRole("button", { name: "Terminar", exact: true }),
@@ -195,16 +212,45 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(
         page.getByRole("link", { name: "Listo", exact: true }),
       ).toBeVisible();
+      await expect(page.getByText(/^\d+ series?$/)).toBeVisible();
       await page.screenshot({
         path: `e2e-screenshots/workout/summary-${colorScheme}.png`,
       });
       await expectAccessible(page);
+      const previous = page.getByRole("button", { name: "Anterior" });
+      while (await previous.isVisible()) await previous.click();
+      await expect(page.getByText(/^Entrenos?$/)).toBeVisible();
+      await expectAccessible(page);
+      await page.screenshot({
+        path: `e2e-screenshots/workout/week-${colorScheme}.png`,
+      });
 
       await visit(page, "/history");
       await openSheet(
         page,
         page.getByRole("button", { name: "Exportar para tu IA" }),
       );
+      await openSheet(
+        page,
+        page.getByRole("button", { name: "Ver un ejercicio" }),
+      );
+      await page.getByRole("main").getByRole("listitem").first().click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await expectAccessible(page, "[role=menu]");
+      await page
+        .getByRole("menuitem", { name: "Ver solo este ejercicio" })
+        .click();
+      await expect(
+        page.getByRole("button", { name: /^Quitar filtro/ }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("main").getByRole("listitem").first(),
+      ).toBeVisible();
+      await page.screenshot({
+        path: `e2e-screenshots/workout/history-exercise-${colorScheme}.png`,
+        animations: "disabled",
+      });
+      await expectAccessible(page);
     });
   });
 }

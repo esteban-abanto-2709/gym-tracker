@@ -7,6 +7,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { QueryProvider } from "@/lib/query";
+import { InstallListener } from "@/components/layout/InstallListener";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { UsageTracker } from "@/components/layout/UsageTracker";
 
@@ -65,6 +66,7 @@ export default async function RootLayout({
           "antialiased",
         )}
       >
+        <InstallListener />
         <NextIntlClientProvider>
           <ThemeProvider>
             <GoogleOAuthProvider

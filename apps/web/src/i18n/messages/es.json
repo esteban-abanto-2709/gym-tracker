@@ -13,11 +13,13 @@
     "done": "Listo",
     "cancel": "Cancelar",
     "saveChanges": "Guardar cambios",
+    "undo": "Deshacer",
     "explore": "Explorar"
   },
   "nav": {
     "today": "Hoy",
     "routines": "Rutinas",
+    "progress": "Progreso",
     "history": "Historial",
     "profile": "Perfil"
   },
@@ -46,7 +48,8 @@
       "myPublications": "No se pudieron cargar tus publicaciones",
       "history": "No se pudo cargar el historial",
       "session": "No se pudo cargar la sesión",
-      "lastTime": "No se pudo cargar tu última vez"
+      "lastTime": "No se pudo cargar tu última vez",
+      "progress": "No se pudo cargar tu progreso"
     }
   },
   "auth": {
@@ -111,6 +114,32 @@
     "startHint": "Elige tu rutina y empieza ·",
     "inProgress": "En curso · {routine}",
     "resume": "Continuar donde lo dejaste"
+  },
+  "install": {
+    "title": "Instala la app",
+    "install": "Instalar",
+    "showSteps": "Ver cómo",
+    "cardHint": "Ver cómo, antes de entrar",
+    "offerHint": "Primero instálala y entra desde ahí.",
+    "stay": "Seguir en el navegador",
+    "signInAgain": "La primera vez que la abras tendrás que entrar con tu cuenta otra vez. Tus datos siguen ahí.",
+    "steps": {
+      "ios-safari": {
+        "open": "Toca el <b>menú de la barra</b> y luego <b>Compartir</b>. Si ya ves Compartir, tócalo directo.",
+        "add": "Toca <b>Agregar a Inicio</b>. Si no lo ves, toca antes <b>Ver más</b>.",
+        "confirm": "Deja activado <b>Abrir como app web</b> y toca <b>Agregar</b>."
+      },
+      "ios-other": {
+        "open": "Toca <b>Compartir</b> en la barra de direcciones. Si no lo ves, está en el menú del navegador.",
+        "add": "Toca <b>Agregar a Inicio</b>. Si no lo ves, toca antes <b>Ver más</b>.",
+        "confirm": "Toca <b>Agregar</b>."
+      },
+      "android": {
+        "open": "Toca el <b>menú</b> del navegador.",
+        "add": "Toca <b>Instalar</b> o <b>Agregar a la pantalla principal</b>.",
+        "confirm": "Confirma en el aviso que sale."
+      }
+    }
   },
   "train": {
     "noRoutine": "No hay una rutina activa",
@@ -184,12 +213,14 @@
       "later": "Salir y enviar después"
     },
     "summary": {
-      "duration": "Duración",
-      "sets": "Series",
-      "exercises": "Ejercicios",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "more": "y {count} más",
+      "workouts": "{count, plural, one {Entreno} other {Entrenos}}",
       "setCount": "{count, plural, one {# serie} other {# series}}",
       "minutes": "{minutes} min",
-      "hours": "{hours} h {minutes} min"
+      "hours": "{hours} h {minutes} min",
+      "reps": "{count, plural, one {rep} other {reps}}"
     },
     "other": {
       "title": "Tienes otra rutina en curso",
@@ -392,6 +423,8 @@
       "message": "Esta acción no se puede deshacer. Se eliminará la rutina y sus ejercicios configurados.",
       "deleting": "Eliminando..."
     },
+    "unsaved": "Cambios sin guardar",
+    "unsavedNew": "Sin guardar",
     "editor": {
       "name": "Nombre de la rutina",
       "namePlaceholder": "Torso A",
@@ -400,6 +433,9 @@
       "weightHint": "El peso lo pones al entrenar; la app recuerda el último.",
       "empty": "Añade ejercicios a tu rutina",
       "emptyHint": "Búscalos arriba; arrástralos para ordenarlos.",
+      "discard": "Descartar",
+      "discarded": "Borrador descartado",
+      "removed": "{name} quitado",
       "saveError": "No se pudo guardar la rutina"
     },
     "item": {
@@ -462,6 +498,11 @@
   "history": {
     "title": "Historial",
     "export": "Exportar para tu IA",
+    "filter": "Ver un ejercicio",
+    "removeFilter": "Quitar filtro: {name}",
+    "noMatch": "Ningún ejercicio con ese nombre.",
+    "noExerciseSets": "No hay series de este ejercicio.",
+    "loadMore": "Cargar más",
     "noRecords": "Sin registros",
     "loadOlder": "Cargar sesiones anteriores",
     "more": "Más",
@@ -472,8 +513,11 @@
     "noSets": "No hay series en esta sesión.",
     "freeDay": "Día libre",
     "repeatSet": "Repetir set",
+    "onlyExercise": "Ver solo este ejercicio",
     "editSet": "Editar set",
     "deleteSet": "Eliminar set",
+    "edit": "Editar",
+    "delete": "Eliminar",
     "loadMoreError": "No se pudieron cargar más sesiones",
     "saveError": "No se pudieron guardar los cambios",
     "deleteError": "No se pudo borrar el set",
@@ -489,14 +533,33 @@
       "reps": "Repeticiones"
     }
   },
+  "progress": {
+    "title": "Progreso",
+    "empty": "Sin series en estas fechas.",
+    "sessions": "{count, plural, one {# sesión} other {# sesiones}}",
+    "up": "Subiste {amount}",
+    "down": "Bajaste {amount}",
+    "same": "Igual",
+    "strength": "Fuerza estimada",
+    "strengthHint": "Lo que podrías levantar una vez, según tu mejor serie de cada sesión.",
+    "weight": "Peso",
+    "reps": "Repeticiones",
+    "time": "Tiempo",
+    "sessionsLabel": "sesiones",
+    "avgWeight": "peso promedio",
+    "avgReps": "reps promedio",
+    "avgTime": "tiempo promedio"
+  },
+  "dateRange": {
+    "days": "{count} días",
+    "all": "Todo",
+    "from": "Desde",
+    "to": "Hasta"
+  },
   "export": {
     "sheet": {
       "title": "Exportar historial",
       "kicker": "// para tu IA",
-      "days": "{count} días",
-      "all": "Todo",
-      "from": "Desde",
-      "to": "Hasta",
       "sets": "{count, plural, one {# serie} other {# series}}",
       "dayCount": "{count, plural, one {# día} other {# días}}",
       "exercises": "{count, plural, one {# ejercicio} other {# ejercicios}}",
@@ -548,6 +611,14 @@
     "new": "Nuevo",
     "go": "Ir",
     "items": {
+      "progress-charts": {
+        "title": "Mira si estás más fuerte que antes",
+        "body": "Progreso te muestra con gráficos cuánto subiste o bajaste en cada ejercicio. Elige las fechas y toca un ejercicio para ver su fuerza estimada, su peso y sus reps."
+      },
+      "history-by-exercise": {
+        "title": "Revisa un solo ejercicio en tu historial",
+        "body": "Toca el filtro en Historial y elige un ejercicio: ves todas sus series, sesión por sesión. Desliza una serie a la derecha para editarla y a la izquierda para borrarla."
+      },
       "training-one-screen": {
         "title": "Entrena sin cambiar de pantalla",
         "body": "Toda tu rutina en una pantalla. Desliza una serie a la derecha para marcarla y a la izquierda para saltarla."

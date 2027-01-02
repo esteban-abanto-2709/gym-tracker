@@ -4,7 +4,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslations } from "next-intl";
 import { GripVertical, Plus, X } from "lucide-react";
-import type { RoutineBlock } from "@/lib/types";
+import type { DraftBlock, DraftItem, DraftStep } from "@/lib/routineDraft";
 import { useEquipment, useEquipmentName } from "@/hooks/useEquipment";
 import { DurationField } from "@/components/DurationPicker";
 import { TikTokButton } from "@/components/exercises/TikTokButton";
@@ -30,29 +30,6 @@ const patchStep = (
   patch: Partial<DraftStep>,
 ): DraftStep[] =>
   steps.map((step, i) => (i === index ? { ...step, ...patch } : step));
-
-export interface DraftStep {
-  reps: string;
-  pct: string;
-}
-
-export interface DraftBlock {
-  key: string;
-  kind: RoutineBlock["kind"];
-  sets: string;
-  reps: string;
-  repsMax: string;
-  durationSec: string;
-  steps: DraftStep[];
-}
-
-export interface DraftItem {
-  key: string;
-  exerciseId: string;
-  exerciseName: string;
-  equipmentId?: string | null;
-  blocks: DraftBlock[];
-}
 
 interface SortableExerciseItemProps {
   item: DraftItem;

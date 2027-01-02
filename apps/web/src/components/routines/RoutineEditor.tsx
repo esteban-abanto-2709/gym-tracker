@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   DndContext,
   closestCenter,
@@ -25,7 +26,7 @@ import {
 } from "@dnd-kit/modifiers";
 import { api } from "@/lib/api";
 import { routes } from "@/lib/routes";
-import { notifyError } from "@/lib/notify";
+import { notifyError, notifyUndo } from "@/lib/notify";
 import {
   exerciseSheetQuery,
   programsQuery,
@@ -33,24 +34,33 @@ import {
   routineQuery,
   routinesQuery,
 } from "@/lib/queries";
-import type { Exercise, RoutineBlock } from "@/lib/types";
+import {
+  clearRoutineDraft,
+  NEW_ROUTINE,
+  readRoutineDrafts,
+  sameRoutine,
+  saveRoutineDraft,
+  type DraftBlock,
+  type DraftItem,
+  type DraftStep,
+  type RoutineDraft,
+} from "@/lib/routineDraft";
+import type { Exercise, Routine, RoutineBlock } from "@/lib/types";
+import { useAuth } from "@/lib/auth-context";
 import { useExercises } from "@/hooks/useExercises";
 import { useRoutines } from "@/hooks/useRoutines";
 import { ExerciseCombobox } from "@/components/exercises/ExerciseCombobox";
 import { CreateExerciseModal } from "@/components/exercises/CreateExerciseModal";
 import { PageShell } from "@/components/layout/PageShell";
 import { AppHeader, BackAction } from "@/components/layout/AppHeader";
-import {
-  SortableExerciseItem,
-  type DraftBlock,
-  type DraftItem,
-  type DraftStep,
-} from "@/components/routines/SortableExerciseItem";
+import { SortableExerciseItem } from "@/components/routines/SortableExerciseItem";
 import Link from "next/link";
-import { Globe, Plus } from "lucide-react";
+import { Globe, PencilLine, Plus } from "lucide-react";
 import { Button } from "@/components/base/button";
 import { LoadingOverlay, Spinner } from "@/components/base/spinner";
 import { heading } from "@/components/base/heading";
+import { surfaceClass } from "@/components/base/surface";
+import { cn } from "@/lib/utils";
 
 interface RoutineEditorProps {
   routineId?: string;
@@ -136,6 +146,19 @@ const toBlock = (block: DraftBlock): RoutineBlock => {
   }
 };
 
+const EMPTY: RoutineDraft = { name: "", items: [] };
+
+const toDraft = (routine: Routine): RoutineDraft => ({
+  name: routine.name,
+  items: routine.items.map((item) => ({
+    key: newKey(),
+    exerciseId: item.exerciseId,
+    exerciseName: item.exercise.name,
+    equipmentId: item.equipmentId ?? null,
+    blocks: item.blocks.map(toDraftBlock),
+  })),
+});
+
 export function RoutineEditor({ routineId }: RoutineEditorProps) {
   const t = useTranslations();
   const router = useRouter();
@@ -153,11 +176,16 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
 
   const { routines } = useRoutines();
 
-  const [name, setName] = useState("");
-  const [items, setItems] = useState<DraftItem[]>([]);
+  const { user } = useAuth();
+  const userId = user?.id ?? "";
+  const draftId = routineId ?? NEW_ROUTINE;
+  const [stored] = useState(() => readRoutineDrafts(userId)[draftId]);
+  const [name, setName] = useState(stored?.name ?? "");
+  const [items, setItems] = useState<DraftItem[]>(stored?.items ?? []);
+  const [restored, setRestored] = useState(Boolean(stored));
+  const [original, setOriginal] = useState(isEdit ? null : EMPTY);
   const source = useQuery(routineQuery(routineId ?? ""));
   const loadingRoutine = isEdit && source.isPending;
-  const [seeded, setSeeded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -168,19 +196,37 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
     }),
   );
 
-  if (!seeded && source.data) {
-    setName(source.data.name);
-    setItems(
-      source.data.items.map((item) => ({
-        key: newKey(),
-        exerciseId: item.exerciseId,
-        exerciseName: item.exercise.name,
-        equipmentId: item.equipmentId ?? null,
-        blocks: item.blocks.map(toDraftBlock),
-      })),
-    );
-    setSeeded(true);
+  if (!original && source.data) {
+    const saved = toDraft(source.data);
+    setOriginal(saved);
+    if (!stored) {
+      setName(saved.name);
+      setItems(saved.items);
+    }
   }
+
+  const unsaved = original ? !sameRoutine(original, { name, items }) : restored;
+
+  useEffect(() => {
+    if (saving) return;
+    if (unsaved) saveRoutineDraft(userId, draftId, { name, items });
+    else if (original) clearRoutineDraft(userId, draftId);
+  }, [saving, unsaved, original, userId, draftId, name, items]);
+
+  const discard = () => {
+    if (!original) return;
+    toast.dismiss();
+    setName(original.name);
+    setItems(original.items);
+    setRestored(false);
+    notifyUndo(t("routines.editor.discarded"), t("common.undo"), () => {
+      setName(name);
+      setItems(items);
+      setRestored(true);
+    });
+  };
+
+  useEffect(() => () => void toast.dismiss(), []);
 
   const suggestEquipment = async (itemKey: string, exerciseId: string) => {
     const sheet = await queryClient
@@ -258,7 +304,15 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
     );
 
   const handleRemove = (key: string) => {
+    const index = items.findIndex((item) => item.key === key);
+    const removed = items[index];
+    if (!removed) return;
     setItems((prev) => prev.filter((item) => item.key !== key));
+    notifyUndo(
+      t("routines.editor.removed", { name: removed.exerciseName }),
+      t("common.undo"),
+      () => setItems((prev) => prev.toSpliced(index, 0, removed)),
+    );
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -301,22 +355,19 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
       })),
     };
 
-    const run = async () => {
-      try {
-        if (routineId) {
-          await api.patch(routes.api.routines.update(routineId), payload);
-        } else {
-          await api.post(routes.api.routines.create(), payload);
-        }
-        await refetchAll(queryClient, routinesQuery, programsQuery);
-        router.push(routes.routines());
-      } catch {
-        setSaving(false);
-        notifyError(t("routines.editor.saveError"), run);
+    try {
+      if (routineId) {
+        await api.patch(routes.api.routines.update(routineId), payload);
+      } else {
+        await api.post(routes.api.routines.create(), payload);
       }
-    };
-
-    await run();
+      clearRoutineDraft(userId, draftId);
+      await refetchAll(queryClient, routinesQuery, programsQuery);
+      router.push(routes.routines());
+    } catch {
+      setSaving(false);
+      notifyError(t("routines.editor.saveError"));
+    }
   };
 
   if (loadingRoutine) {
@@ -353,6 +404,29 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
 
       <main className="flex-1 px-6 py-8 relative z-10 animate-fade-in-up">
         <div className="max-w-md mx-auto space-y-6">
+          {restored && unsaved && original && (
+            <div
+              className={cn(
+                surfaceClass,
+                "flex items-center justify-between gap-3 py-1 pl-4 pr-1",
+              )}
+            >
+              <p className="flex items-center gap-2 text-sm font-bold">
+                <PencilLine className="size-4 shrink-0 text-warning" />
+                {t("routines.unsaved")}
+              </p>
+              <Button
+                variant="danger"
+                size="md"
+                type="button"
+                onClick={discard}
+                className="bg-transparent text-sm text-destructive"
+              >
+                {t("routines.editor.discard")}
+              </Button>
+            </div>
+          )}
+
           <div className="space-y-2">
             <label
               htmlFor="routine-name"

@@ -76,9 +76,9 @@ disabling the rule. An open menu hides the rest of the page from screen readers,
 so it is checked alone: `expectAccessible(page, "[role=menu]")`.
 
 On GitHub the **Full e2e** workflow (`.github/workflows/e2e.yml`) runs the suite
-on every push to `dev` and every pull request to `main`; pull requests to `dev`
-don't run it, so start it by hand from the Actions tab to check a branch. If it
-fails, the report and traces are in the run's `playwright` artifact for 7 days.
+on every pull request to `dev` or `main` and on every push to `dev`. If it fails,
+the report and traces are in the run's `playwright-a11y` or `playwright-journeys`
+artifact for 7 days.
 
 ## How it talks to the API
 
@@ -187,12 +187,13 @@ the URL; lint (`react/jsx-no-literals`) rejects loose text in JSX.
 | `/explore`                                             | Publications by tab (`?tab=programs\|routines\|mine`) and sort (popular, most copied, recent); "Mías" lets you rename and delete your own |
 | `/explore/programs/[slug]`, `/explore/routines/[slug]` | A publication: copy it whole or, in a program, a single routine                                                                           |
 | `/routines/[id]/publish`, `/programs/[id]/publish`     | Publish a routine or a program with its slug                                                                                              |
-| `/history`                                             | History by session, loaded in pages: repeat, edit and delete sets; export a range for your AI (`.md`)                                     |
+| `/history`                                             | History by session, one row per set: swipe to edit or delete, tap to repeat too; export a range for your AI (`.md`)                       |
+| `/progress`, `/progress/[exerciseId]`                  | Every exercise with its trend in a date range, and the charts of one: estimated strength, weight and reps                                 |
 | `/perfil`                                              | Account, interface and exercise languages, birth date, body measurements and logout                                                       |
 | `/login`, `/register`                                  | Sign in with email or Google                                                                                                              |
 
-The main navigation is the four-tab bottom bar
-(`components/layout/BottomNav.tsx`): Hoy · Rutinas · Historial · Perfil.
+The main navigation is the five-tab bottom bar
+(`components/layout/BottomNav.tsx`): Hoy · Rutinas · Progreso · Historial · Perfil.
 
 ## Architecture
 
@@ -207,6 +208,7 @@ src/
 │   ├── workout/    # training screen: WorkoutScreen, ExerciseSection, SetRow
 │   ├── routines/   # routine editor with drag & drop
 │   ├── programs/   # program editor and explore detail
+│   ├── progress/   # exercise trends and charts (Recharts)
 │   ├── history/    # history cards and dialogs, export for AI
 │   ├── profile/    # language, birth date and measurements
 │   ├── news/       # news button and panel
@@ -228,6 +230,9 @@ src/
   `units.ts` converts kg/lb (everything is stored in kg),
   `setDisplay.ts` formats sets.
 - **Local browser state** (`localStorage`):
+  - `lib/routineDraft.ts`: the unsaved changes of each routine, plus one new
+    routine, per account. The editor writes them on every change and restores
+    them; saving, discarding or deleting the routine drops them.
   - `lib/freeSession.ts`: the session free sets join: the workout in progress or,
     without one, a free session that expires after 3 hours without sets.
   - `lib/pendingSets.ts`: sets whose latest change hasn't reached the API yet,
@@ -242,6 +247,11 @@ src/
     Finishing moves it to a second key with only what was done, which
     `WorkoutSummary` shows from `?done=<session id>`, so the summary works without
     signal and survives a reload.
+    It plays like stories: the training week, the weight that went up, the reps
+    that went up, and a short summary; a scene with nothing to show is skipped.
+    Gains compare with the last time in the session's own sheet
+    (`lib/workoutSummary.ts`). The week needs the history loaded when the workout
+    opened, and with reduced motion it opens straight on the summary.
   - `lib/unitMemory.ts`: the weight unit used per exercise. The equipment comes
     from the last set in the history, never from the phone.
 - **`components/ui/` isn't edited by hand**: it's adjusted with Tailwind from
@@ -255,6 +265,11 @@ src/
 
 `app/manifest.ts` declares `display: standalone` and portrait orientation, so
 when added to the home screen it opens full screen.
+In a phone browser, the landing page opens `components/install/InstallOffer.tsx`
+before signing up, because on iPhone the installed app asks to log in again. It
+shows the steps for that browser, or a real install button where the browser
+offers one (`lib/install.ts`). Closing it lasts for the visit; a card on the
+landing page opens it again, and the same steps stay in Settings.
 `hooks/useVisualViewport.ts` fits the height to iOS's visible viewport
 (keyboard and bars).
 

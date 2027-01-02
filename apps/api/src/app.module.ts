@@ -15,6 +15,7 @@ import { ProgramsModule } from './modules/programs/programs.module';
 import { MeasurementsModule } from './modules/measurements/measurements.module';
 import { PublicationsModule } from './modules/publications/publications.module';
 import { SessionsModule } from './modules/sessions/sessions.module';
+import { ProgressModule } from './modules/progress/progress.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { SessionsModule } from './modules/sessions/sessions.module';
     MeasurementsModule,
     PublicationsModule,
     SessionsModule,
+    ProgressModule,
   ],
   controllers: [AppController],
   providers: [

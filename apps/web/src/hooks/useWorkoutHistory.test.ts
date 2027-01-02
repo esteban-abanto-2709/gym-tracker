@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useWorkoutHistory } from "./useWorkoutHistory";
+import { useSetActions } from "./useSetActions";
 import { api } from "@/lib/api";
 import { queryWrapper } from "@/lib/queryTesting";
 import { notifyError } from "@/lib/notify";
@@ -17,9 +18,10 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 
 vi.mock("@/lib/notify", () => ({ notifyError: vi.fn() }));
 
-const set = (id: string, createdAt: string): Workout =>
+const set = (id: string, sessionId: string, createdAt: string): Workout =>
   ({
     id,
+    sessionId,
     exerciseId: "ex-squat",
     exercise: { id: "ex-squat", name: "Sentadilla" },
     weight: 80,
@@ -27,9 +29,9 @@ const set = (id: string, createdAt: string): Workout =>
     createdAt,
   }) as Workout;
 
-const newest = set("w-newest", "2026-10-05T15:00:00Z");
-const older = set("w-older", "2026-10-03T15:00:00Z");
-const oldest = set("w-oldest", "2026-09-20T15:00:00Z");
+const newest = set("w-newest", "s-1", "2026-10-05T15:00:00Z");
+const older = set("w-older", "s-2", "2026-10-03T15:00:00Z");
+const oldest = set("w-oldest", "s-3", "2026-09-20T15:00:00Z");
 
 const session = (
   id: string,
@@ -63,14 +65,17 @@ const mockApi = (pages: Record<string, SessionPage>) =>
   });
 
 const twoPages = {
-  "": { sessions: [s1, s2], next: s2.startedAt, first: s3.startedAt },
-  [s2.startedAt]: { sessions: [s3], next: null, first: null },
+  "": { sessions: [s1, s2], next: s2.startedAt, first: s3.startedAt, total: 3 },
+  [s2.startedAt]: { sessions: [s3], next: null, first: null, total: null },
 };
 
 const loadHistory = async (pages: Record<string, SessionPage> = twoPages) => {
   mockApi(pages);
   vi.mocked(api.delete).mockResolvedValue(undefined);
-  const hook = renderHook(() => useWorkoutHistory(), queryWrapper());
+  const hook = renderHook(
+    () => ({ ...useWorkoutHistory(), ...useSetActions() }),
+    queryWrapper(),
+  );
   await waitFor(() => expect(hook.result.current.loading).toBe(false));
   return hook;
 };
@@ -156,7 +161,12 @@ describe("useWorkoutHistory", () => {
     const morning = session("s-am", "2026-10-05T13:00:00Z");
     const evening = session("s-pm", "2026-10-05T23:30:00Z");
     const { result } = await loadHistory({
-      "": { sessions: [evening, morning, s2], next: null, first: null },
+      "": {
+        sessions: [evening, morning, s2],
+        next: null,
+        first: null,
+        total: null,
+      },
     });
 
     expect(result.current.sessionLabel(evening)).toMatch(/· 18:30$/);
@@ -178,7 +188,7 @@ describe("useWorkoutHistory", () => {
 
   it("without history there is no session nor first day", async () => {
     const { result } = await loadHistory({
-      "": { sessions: [], next: null, first: null },
+      "": { sessions: [], next: null, first: null, total: null },
     });
 
     expect(result.current.currentSession).toBeNull();

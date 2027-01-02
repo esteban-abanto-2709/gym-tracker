@@ -181,7 +181,7 @@ export function ExerciseSection({
     <section
       id={exercise.id}
       aria-labelledby={titleId}
-      className="scroll-mt-[calc(5.5rem+env(safe-area-inset-top))]"
+      className="scroll-mt-[calc(6.5rem+env(safe-area-inset-top))]"
     >
       <div className="mb-2.5 flex items-start justify-between gap-3">
         <div className="min-w-0">

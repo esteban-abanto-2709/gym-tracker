@@ -4,6 +4,7 @@ import { getQueryClient } from "@/lib/query";
 import {
   activeProgramQuery,
   exerciseSheetsKey,
+  progressKey,
   sessionsQuery,
 } from "@/lib/queries";
 import type { SetType } from "@/lib/types";
@@ -173,6 +174,7 @@ async function drain(): Promise<number> {
     client.invalidateQueries({ queryKey: activeProgramQuery.queryKey });
     client.invalidateQueries({ queryKey: sessionsQuery.queryKey });
     client.invalidateQueries({ queryKey: exerciseSheetsKey });
+    client.invalidateQueries({ queryKey: progressKey });
   }
   return readPendingSets().length;
 }

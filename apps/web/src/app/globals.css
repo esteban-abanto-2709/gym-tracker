@@ -34,6 +34,8 @@
   --brand-gradient-end: 4 70% 37%;
   --success: 72 70% 38%;
   --success-foreground: 0 0% 100%;
+  --gain-weight: 72 75% 24%;
+  --gain-reps: 205 85% 33%;
   --warning: oklch(82.8% 0.189 84.429);
 
   /* "Hazard" stripe (warning stripes), the gym's identity motif. */
@@ -73,6 +75,8 @@
   --brand-gradient-end: 4 85% 48%;
   --success: 72 100% 62%;
   --success-foreground: 240 6% 5%;
+  --gain-weight: 72 100% 62%;
+  --gain-reps: 200 100% 65%;
 }
 
 @theme inline {
@@ -93,12 +97,13 @@
   --color-ring: hsl(var(--ring));
   --color-success: hsl(var(--success));
   --color-success-foreground: hsl(var(--success-foreground));
+  --color-gain-weight: hsl(var(--gain-weight));
+  --color-gain-reps: hsl(var(--gain-reps));
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
   --color-warning: var(--warning);
   --color-brand-start: hsl(var(--brand-gradient-start));
   --color-brand-end: hsl(var(--brand-gradient-end));
-  --text-compact: 0.8125rem;
   --text-2xs: 0.7rem;
   --text-3xs: 0.65rem;
   --text-4xs: 0.6rem;
@@ -206,6 +211,76 @@ body {
 
 .animate-pop {
   animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes storyProgress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes loadLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-110px);
+  }
+}
+
+@keyframes loadRight {
+  from {
+    opacity: 0;
+    transform: translateX(110px);
+  }
+}
+
+@keyframes lift {
+  50% {
+    transform: translateY(-34px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-slam {
+    animation: slam 0.3s ease-out both;
+  }
+
+  .animate-load-left {
+    animation: loadLeft 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+
+  .animate-load-right {
+    animation: loadRight 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+
+  .animate-lift {
+    animation: lift 0.25s ease-in-out both;
+  }
+
+  .animate-story-progress {
+    animation: storyProgress linear both;
+  }
+
+  .animate-rise {
+    animation: rise 0.45s ease-out both;
+  }
+
+  .animate-pop-in {
+    animation: pop 0.5s ease-out both;
+  }
 }
 
 /* ---- Design identity motifs (Track A) ---- */

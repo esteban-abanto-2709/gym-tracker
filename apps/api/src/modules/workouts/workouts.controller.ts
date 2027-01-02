@@ -32,16 +32,6 @@ export class WorkoutsController {
     return this.workoutsService.create(user.id, createWorkoutDto);
   }
 
-  @Get('progress')
-  async getProgress(
-    @CurrentUser() user: AuthUser,
-    @Query('exerciseId') exerciseId: string,
-    @Query('routineId') routineId?: string,
-    @Query('tz') tz?: string,
-  ) {
-    return this.workoutsService.getProgress(user.id, exerciseId, routineId, tz);
-  }
-
   @Get('sheet')
   async getSheet(
     @CurrentUser() user: AuthUser,

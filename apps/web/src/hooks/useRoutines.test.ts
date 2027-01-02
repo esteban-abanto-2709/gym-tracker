@@ -4,11 +4,16 @@ import { useRoutines } from "./useRoutines";
 import { api } from "@/lib/api";
 import { notifyError } from "@/lib/notify";
 import { queryWrapper } from "@/lib/queryTesting";
+import { readRoutineDrafts, saveRoutineDraft } from "@/lib/routineDraft";
 import type { Routine } from "@/lib/types";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   api: { get: vi.fn(), delete: vi.fn() },
+}));
+
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "u-1" } }),
 }));
 
 vi.mock("@/lib/notify", () => ({ notifyError: vi.fn() }));
@@ -32,6 +37,7 @@ describe("useRoutines", () => {
   it("drops a deleted routine from the list", async () => {
     vi.mocked(api.get).mockResolvedValue([push]);
     vi.mocked(api.delete).mockResolvedValue({});
+    saveRoutineDraft("u-1", push.id, { name: "Push 2", items: [] });
 
     const { result } = renderHook(() => useRoutines(), queryWrapper());
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -40,6 +46,7 @@ describe("useRoutines", () => {
     await act(() => result.current.confirmDelete());
 
     expect(result.current.routines).toEqual([]);
+    expect(readRoutineDrafts("u-1")).toEqual({});
     expect(result.current.deletingRoutine).toBeNull();
   });
 

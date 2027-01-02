@@ -1,3 +1,4 @@
+import type { DateRange } from "@/lib/dateRange";
 import type { ExploreSort, ExploreTab, PublicationKind } from "@/lib/types";
 
 const kindPath: Record<PublicationKind, Exclude<ExploreTab, "mine">> = {
@@ -16,7 +17,21 @@ const sheetParams = (tz: string, sessionId: string | null) =>
 export const routes = {
   home: () => "/",
   success: () => "/success",
-  history: () => "/history",
+  history: (exerciseId?: string) =>
+    exerciseId
+      ? `/history?exercise=${encodeURIComponent(exerciseId)}`
+      : "/history",
+  progress: (range?: DateRange) =>
+    range ? `/progress?${new URLSearchParams({ ...range })}` : "/progress",
+  progressExercise: (
+    exerciseId: string,
+    equipmentId: string | null,
+    range: DateRange,
+  ) =>
+    `/progress/${exerciseId}?${new URLSearchParams({
+      ...range,
+      ...(equipmentId && { equipment: equipmentId }),
+    })}`,
   profile: () => "/perfil",
   settings: () => "/perfil/ajustes",
   routines: () => "/routines",
@@ -65,7 +80,12 @@ export const routes = {
       list: (before: string | null = null) =>
         before ? `/sessions?before=${encodeURIComponent(before)}` : "/sessions",
       one: (id: string) => `/sessions/${id}`,
+      exercises: () => "/sessions/exercises",
+      byExercise: (exerciseId: string, before: string | null = null) =>
+        `/sessions/exercises/${encodeURIComponent(exerciseId)}${before ? `?before=${encodeURIComponent(before)}` : ""}`,
     },
+    progress: ({ from, to }: DateRange) =>
+      `/progress?from=${encodeURIComponent(dayStart(from))}&to=${encodeURIComponent(dayStart(to, 1))}`,
     exercises: {
       create: () => "/exercises",
       list: () => "/exercises",
@@ -123,6 +143,7 @@ const PRIVATE_SECTIONS = [
   routes.log(),
   routes.success(),
   routes.history(),
+  routes.progress(),
   routes.profile(),
   routes.routines(),
   routes.programs(),

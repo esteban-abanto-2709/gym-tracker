@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowUp, Flame, History, TrendingUp, Zap } from "lucide-react";
+import { InstallOffer } from "@/components/install/InstallOffer";
 import { PageShell } from "@/components/layout/PageShell";
 import { routes } from "@/lib/routes";
 import { buttonVariants } from "@/components/base/button";
@@ -118,6 +119,7 @@ export function Landing() {
           </section>
 
           <div className="mt-6 grid gap-3 md:max-w-sm">
+            <InstallOffer />
             <Link href={routes.register()} className={primaryCta}>
               {t("signUp")}
             </Link>

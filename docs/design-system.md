@@ -32,14 +32,14 @@ it in both places.
 | `primary`                              | The action color (red): CTAs, selection, focus                     |
 | `destructive`                          | Delete and danger (same red, different meaning)                    |
 | `success`                              | Achievement only: PR, completed                                    |
+| `gain-weight`, `gain-reps`             | What went up in a workout: weight (lime) or reps and time (blue)   |
 | `warning`                              | Partial or pending states                                          |
 | `border`, `input`, `ring`              | Lines, field borders, focus ring                                   |
 | `brand-start`, `brand-end`             | The brand gradient: `bg-linear-to-r from-brand-start to-brand-end` |
 
 **Text sizes:** Tailwind's scale (`text-xs`…`text-7xl`) plus four small ones
 for labels and kickers: `text-2xs` (0.7rem), `text-3xs` (0.65rem), `text-4xs`
-(0.6rem), `text-5xs` (0.55rem). `text-compact` (0.8125rem) is the body of dense,
-read-only screens such as the workout summary.
+(0.6rem), `text-5xs` (0.55rem).
 
 **Fonts:** `font-display` (Oswald) for titles and big numbers, `font-sans`
 (Space Grotesk) for body, `font-mono` (Space Mono) through `kicker`.
@@ -58,7 +58,9 @@ bottom nav), `anchor-bottom` (keeps sheets on the visible iOS viewport), and the
 | `Spinner`                                                        | Any loading icon (`className="size-10 text-primary"`)                                                                                                                                                                                         |
 | `LoadingOverlay label="Guardando..."`                            | Full-screen blocking save or publish                                                                                                                                                                                                          |
 | `BottomSheet` + `SheetHeader` / `SheetHandle`                    | Every panel that slides up from the bottom. Built on Radix Dialog: Escape, focus and scroll lock come with it. Title it with `SheetHeader` or `SheetTitle`. A non-Radix overlay opened from a sheet must replace it, not stack on it          |
-| `OptionsMenu` + `OptionsMenuItem`                                | The three-dot menu that opens as a bubble next to its button. Built on shadcn's `dropdown-menu`                                                                                                                                              |
+| `OptionsMenu` + `OptionsMenuItem`                                | The three-dot menu that opens as a bubble next to its button; pass `trigger` to open it from other content. Built on shadcn's `dropdown-menu`                                                                                                                                              |
+| `SwipeAction` + `hooks/useSwipe`                                 | What shows behind a row while it is swiped. A gesture is never the only way: the row also has a button or a menu                                                                                                                                                                           |
+| `SearchField`                                                    | The search box of a sheet that lists things to pick |
 | `surfaceClass`                                                   | The bordered card surface (`rounded-2xl border-2 border-input bg-card`) for panels, lists and tiles; add layout with `cn(surfaceClass, …)`                                                                                                    |
 | `fieldInputClass`                                                | The large auth-style input (login, register)                                                                                                                                                                                                  |
 | `themeColors`                                                    | Theme colors as strings for JS: charts, SVG, inline `style`                                                                                                                                                                                   |
