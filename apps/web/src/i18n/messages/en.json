@@ -398,6 +398,7 @@
       "deleting": "Deleting..."
     },
     "unsaved": "Unsaved changes",
+    "unsavedNew": "Not saved",
     "editor": {
       "name": "Routine name",
       "namePlaceholder": "Upper A",

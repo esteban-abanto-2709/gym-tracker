@@ -44,7 +44,15 @@ test("leaving the editor keeps the new routine as it was", async ({ page }) => {
 
   await page.getByRole("link", { name: "Volver" }).click();
   await expect(page).toHaveURL("/routines");
-  await page.goto("/routines/new");
+  const draft = page.getByRole("link", { name: /^Sin guardar\s*Push/ });
+  await expect(draft).toContainText("3 ejercicios");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expectAccessible(page);
+    await page.screenshot(shot(`list-${colorScheme}`));
+  }
+  await page.reload();
+  await draft.click();
 
   await expect(page.getByLabel("Nombre de la rutina")).toHaveValue("Push");
   await expect(remove).toHaveCount(3);
@@ -63,7 +71,22 @@ test("leaving the editor keeps the new routine as it was", async ({ page }) => {
 
   await page.getByRole("button", { name: "Crear rutina" }).click();
   await expect(page).toHaveURL("/routines");
-  await page.goto("/routines/new");
-  await expect(page.getByLabel("Nombre de la rutina")).toHaveValue("");
-  await expect(remove).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Push" })).toBeVisible();
+  await expect(draft).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Editar rutina" }).first().click();
+  await expect(remove).toHaveCount(3);
+  await page.getByLabel("Nombre de la rutina").fill("Push 2");
+  await page.getByRole("link", { name: "Volver" }).click();
+  await expect(page.getByText("Cambios sin guardar")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Push" })).toBeVisible();
+  await page.screenshot(shot("list-edited"));
+
+  await page.getByRole("link", { name: "Editar rutina" }).first().click();
+  await expect(page.getByLabel("Nombre de la rutina")).toHaveValue("Push 2");
+  await page.getByRole("button", { name: "Descartar" }).click();
+  await expect(page.getByLabel("Nombre de la rutina")).toHaveValue("Push");
+  await page.getByRole("link", { name: "Volver" }).click();
+  await expect(page).toHaveURL("/routines");
+  await expect(page.getByText("Cambios sin guardar")).toHaveCount(0);
 });

@@ -398,6 +398,7 @@
       "deleting": "Eliminando..."
     },
     "unsaved": "Cambios sin guardar",
+    "unsavedNew": "Sin guardar",
     "editor": {
       "name": "Nombre de la rutina",
       "namePlaceholder": "Torso A",
