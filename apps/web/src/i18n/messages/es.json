@@ -115,6 +115,32 @@
     "inProgress": "En curso · {routine}",
     "resume": "Continuar donde lo dejaste"
   },
+  "install": {
+    "title": "Instala la app",
+    "install": "Instalar",
+    "showSteps": "Ver cómo",
+    "cardHint": "Ver cómo, antes de entrar",
+    "offerHint": "Primero instálala y entra desde ahí.",
+    "stay": "Seguir en el navegador",
+    "signInAgain": "La primera vez que la abras tendrás que entrar con tu cuenta otra vez. Tus datos siguen ahí.",
+    "steps": {
+      "ios-safari": {
+        "open": "Toca el <b>menú de la barra</b> y luego <b>Compartir</b>. Si ya ves Compartir, tócalo directo.",
+        "add": "Toca <b>Agregar a Inicio</b>. Si no lo ves, toca antes <b>Ver más</b>.",
+        "confirm": "Deja activado <b>Abrir como app web</b> y toca <b>Agregar</b>."
+      },
+      "ios-other": {
+        "open": "Toca <b>Compartir</b> en la barra de direcciones. Si no lo ves, está en el menú del navegador.",
+        "add": "Toca <b>Agregar a Inicio</b>. Si no lo ves, toca antes <b>Ver más</b>.",
+        "confirm": "Toca <b>Agregar</b>."
+      },
+      "android": {
+        "open": "Toca el <b>menú</b> del navegador.",
+        "add": "Toca <b>Instalar</b> o <b>Agregar a la pantalla principal</b>.",
+        "confirm": "Confirma en el aviso que sale."
+      }
+    }
+  },
   "train": {
     "noRoutine": "No hay una rutina activa",
     "noRoutineHint": "Empieza una rutina para entrenar.",

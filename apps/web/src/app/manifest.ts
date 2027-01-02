@@ -13,7 +13,14 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     background_color: "#09090B",
     theme_color: "#09090B",
     icons: [
+      { src: "/icon-192", sizes: "192x192", type: "image/png" },
       { src: "/icon", sizes: "512x512", type: "image/png" },
+      {
+        src: "/icon",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
       { src: "/apple-icon", sizes: "180x180", type: "image/png" },
     ],
   };
