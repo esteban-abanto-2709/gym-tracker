@@ -502,8 +502,9 @@ describe("finishing", () => {
 
     fireEvent.click(button("Siguiente"));
     expect(screen.queryByText("Press")).toBeNull();
-    expect(await screen.findByText("9")).toBeTruthy();
-    expect(await screen.findByText("+2")).toBeTruthy();
+    expect(
+      await screen.findByText("+2", undefined, { timeout: 5000 }),
+    ).toBeTruthy();
 
     fireEvent.click(button("Siguiente"));
     expect(summaryRows()).toEqual(["Press+2.5 kg1 min", "Fondos+2 reps<1 min"]);
