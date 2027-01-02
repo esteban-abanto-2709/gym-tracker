@@ -611,6 +611,14 @@
     "new": "Nuevo",
     "go": "Ir",
     "items": {
+      "progress-charts": {
+        "title": "Mira si estás más fuerte que antes",
+        "body": "Progreso te muestra con gráficos cuánto subiste o bajaste en cada ejercicio. Elige las fechas y toca un ejercicio para ver su fuerza estimada, su peso y sus reps."
+      },
+      "history-by-exercise": {
+        "title": "Revisa un solo ejercicio en tu historial",
+        "body": "Toca el filtro en Historial y elige un ejercicio: ves todas sus series, sesión por sesión. Desliza una serie a la derecha para editarla y a la izquierda para borrarla."
+      },
       "training-one-screen": {
         "title": "Entrena sin cambiar de pantalla",
         "body": "Toda tu rutina en una pantalla. Desliza una serie a la derecha para marcarla y a la izquierda para saltarla."
