@@ -3,8 +3,11 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { assertRequiredEnv } from './common/required-env';
 
 async function bootstrap() {
+  assertRequiredEnv(process.env);
+
   const app = await NestFactory.create(AppModule);
 
   app.use(cookieParser());

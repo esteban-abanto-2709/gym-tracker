@@ -42,6 +42,9 @@ For a local Postgres without installing anything:
 | `RATE_LIMIT_PER_MINUTE` | No               | Calls per minute on a limited endpoint (defaults to `5`) |
 | `NODE_ENV`              | No               | In `production` the session cookie is marked `secure`    |
 
+Without `DATABASE_URL` or `JWT_SECRET` the API refuses to start and names the
+missing one.
+
 `DATABASE_URL` and `DIRECT_URL` can point to the same database; Prisma asks
 for them separately to support a pooler in front.
 

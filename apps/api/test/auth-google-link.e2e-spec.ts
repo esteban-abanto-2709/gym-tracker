@@ -58,6 +58,25 @@ describe('AuthController google linking (e2e)', () => {
     await app.close();
   });
 
+  it('never skips the audience check when the client id is not set', async () => {
+    const value = process.env.GOOGLE_CLIENT_ID;
+    delete process.env.GOOGLE_CLIENT_ID;
+    const googleClient: OAuth2Client = app.get(AuthService)['googleClient'];
+    const verify = jest
+      .spyOn(googleClient, 'verifyIdToken')
+      .mockRejectedValueOnce(new Error('Wrong recipient') as never);
+
+    await request(app.getHttpServer())
+      .post('/auth/google')
+      .send({ credential: 'fake' });
+
+    expect(verify).toHaveBeenLastCalledWith({
+      idToken: 'fake',
+      audience: '',
+    });
+    if (value !== undefined) process.env.GOOGLE_CLIENT_ID = value;
+  });
+
   it('gives the account to the Google owner and locks out the password', async () => {
     const res = await request(app.getHttpServer())
       .post('/auth/google')
