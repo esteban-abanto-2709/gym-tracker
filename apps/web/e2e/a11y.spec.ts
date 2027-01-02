@@ -94,8 +94,16 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.use({ colorScheme });
 
     test("public pages are accessible", async ({ page }) => {
+      await visit(page, "/");
+      const offer = page.getByRole("dialog", { name: "Instala la app" });
+      await expect(offer).toBeVisible();
+      await offer
+        .getByRole("button", { name: "Seguir en el navegador" })
+        .click();
+      await expect(offer).toBeHidden();
+      await expectAccessible(page);
+
       for (const path of [
-        "/",
         "/login",
         "/register",
         "/privacidad",

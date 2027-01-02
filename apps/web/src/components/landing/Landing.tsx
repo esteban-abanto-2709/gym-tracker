@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowUp, Flame, History, TrendingUp, Zap } from "lucide-react";
+import { InstallOffer } from "@/components/install/InstallOffer";
 import { PageShell } from "@/components/layout/PageShell";
 import { routes } from "@/lib/routes";
 import { buttonVariants } from "@/components/base/button";
@@ -202,6 +203,7 @@ export function Landing() {
           </footer>
         </div>
       </main>
+      <InstallOffer />
     </PageShell>
   );
 }

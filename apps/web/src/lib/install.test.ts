@@ -105,7 +105,7 @@ describe("the browser's own install prompt", () => {
   });
 });
 
-it("remembers the dismissal", () => {
+it("remembers the dismissal during the visit", () => {
   expect(install.isInstallDismissed()).toBe(false);
   install.dismissInstall();
   expect(install.isInstallDismissed()).toBe(true);

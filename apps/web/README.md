@@ -266,10 +266,11 @@ src/
 
 `app/manifest.ts` declares `display: standalone` and portrait orientation, so
 when added to the home screen it opens full screen.
-In a phone browser, Home shows `components/install/InstallCard.tsx` with the
-steps for that browser, or a real install button where the browser offers one
-(`lib/install.ts`). Dismissing it is remembered per device;
-the same steps stay in Settings.
+In a phone browser, the landing page opens `components/install/InstallOffer.tsx`
+before signing up, because on iPhone the installed app asks to log in again. It
+shows the steps for that browser, or a real install button where the browser
+offers one (`lib/install.ts`). Closing it lasts for the visit; the same steps
+stay in Settings.
 `hooks/useVisualViewport.ts` fits the height to iOS's visible viewport
 (keyboard and bars).
 

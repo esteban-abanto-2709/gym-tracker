@@ -62,13 +62,13 @@ export async function promptInstall(): Promise<void> {
 
 export function isInstallDismissed(): boolean {
   try {
-    return window.localStorage.getItem(DISMISSED_KEY) !== null;
+    return window.sessionStorage.getItem(DISMISSED_KEY) !== null;
   } catch {
     return false;
   }
 }
 
 export function dismissInstall(): void {
-  window.localStorage.setItem(DISMISSED_KEY, "1");
+  window.sessionStorage.setItem(DISMISSED_KEY, "1");
   notify();
 }
