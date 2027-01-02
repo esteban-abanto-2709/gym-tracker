@@ -14,6 +14,7 @@ import {
   ValidateBy,
   ValidateIf,
 } from 'class-validator';
+import { OPINION_MAX } from '@/common/limits';
 
 export const MAX_INT4 = 2147483647;
 
@@ -51,6 +52,7 @@ export class CreateWorkoutDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(OPINION_MAX)
   opinion?: string;
 
   @IsOptional()

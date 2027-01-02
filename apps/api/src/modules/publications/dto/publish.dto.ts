@@ -9,6 +9,7 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
+import { NAME_MAX } from '@/common/limits';
 
 export const RESERVED_SLUGS = ['new', 'mine', 'edit', 'publish'];
 
@@ -30,7 +31,7 @@ export class PublishDto extends SlugDto {
 export class RenamePublicationDto {
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(NAME_MAX)
   @Matches(/\S/)
   name: string;
 }
