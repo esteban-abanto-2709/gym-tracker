@@ -119,6 +119,7 @@ export function Landing() {
           </section>
 
           <div className="mt-6 grid gap-3 md:max-w-sm">
+            <InstallOffer />
             <Link href={routes.register()} className={primaryCta}>
               {t("signUp")}
             </Link>
@@ -203,7 +204,6 @@ export function Landing() {
           </footer>
         </div>
       </main>
-      <InstallOffer />
     </PageShell>
   );
 }

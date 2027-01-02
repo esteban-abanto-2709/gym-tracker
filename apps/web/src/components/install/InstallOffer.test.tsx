@@ -75,15 +75,28 @@ describe("InstallOffer", () => {
     expect(offer()).toBeTruthy();
   });
 
+  it("opens the steps again from the card after closing", () => {
+    renderWithIntl(<InstallOffer />);
+    const stay = () =>
+      screen.getByRole("button", { name: "Seguir en el navegador" });
+    fireEvent.click(stay());
+    fireEvent.click(screen.getByRole("button", { name: /Instala la app/ }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    fireEvent.click(stay());
+    expect(offer()).toBeNull();
+  });
+
   it("is hidden in the installed app", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
-    renderWithIntl(<InstallOffer />);
+    const { container } = renderWithIntl(<InstallOffer />);
+    expect(container.innerHTML).toBe("");
     expect(offer()).toBeNull();
   });
 
   it("is hidden on a computer", () => {
     browser("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0");
-    renderWithIntl(<InstallOffer />);
+    const { container } = renderWithIntl(<InstallOffer />);
+    expect(container.innerHTML).toBe("");
     expect(offer()).toBeNull();
   });
 });

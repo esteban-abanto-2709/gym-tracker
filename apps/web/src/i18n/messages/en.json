@@ -119,18 +119,19 @@
     "title": "Install the app",
     "install": "Install",
     "showSteps": "Show me how",
+    "cardHint": "See how, before logging in",
     "offerHint": "Install it first, then log in from there.",
     "stay": "Keep using the browser",
     "signInAgain": "The first time you open it you'll have to log in again. Your data is still there.",
     "steps": {
       "ios-safari": {
         "open": "Tap the <b>menu in the address bar</b>, then <b>Share</b>. If you already see Share, tap it.",
-        "add": "Scroll down the list and tap <b>Add to Home Screen</b>.",
+        "add": "Tap <b>Add to Home Screen</b>. If you don't see it, tap <b>View More</b> first.",
         "confirm": "Keep <b>Open as Web App</b> on and tap <b>Add</b>."
       },
       "ios-other": {
         "open": "Tap <b>Share</b> in the address bar. If you don't see it, it's in the browser menu.",
-        "add": "Scroll down the list and tap <b>Add to Home Screen</b>.",
+        "add": "Tap <b>Add to Home Screen</b>. If you don't see it, tap <b>View More</b> first.",
         "confirm": "Tap <b>Add</b>."
       },
       "android": {
