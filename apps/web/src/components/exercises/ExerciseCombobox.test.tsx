@@ -30,4 +30,28 @@ describe("ExerciseCombobox", () => {
     expect(labels).toHaveLength(1);
     expect(labels[0].closest("button")?.textContent).toContain("Wall Sit");
   });
+
+  it("focuses its own field after clearing the search", () => {
+    const onSearchChange = vi.fn();
+    renderWithIntl(
+      <>
+        <input aria-label="Otro campo" />
+        <ExerciseCombobox
+          exercises={exercises}
+          loadingExercises={false}
+          selectedExercise={null}
+          search="Squat"
+          onSearchChange={onSearchChange}
+          onSelect={vi.fn()}
+          onClearSelection={vi.fn()}
+          onCreateClick={vi.fn()}
+        />
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Borrar búsqueda" }));
+
+    expect(onSearchChange).toHaveBeenCalledWith("");
+    expect(document.activeElement).toBe(screen.getByDisplayValue("Squat"));
+  });
 });

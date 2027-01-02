@@ -180,18 +180,6 @@ body {
   }
 }
 
-.animate-fade-in-up {
-  animation: fadeInUp 0.8s ease-out forwards;
-}
-
-.animate-slide-in-right {
-  animation: slideInRight 0.8s ease-out forwards;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.6s ease-out forwards;
-}
-
 @keyframes pop {
   0% {
     transform: scale(0.5);
@@ -207,10 +195,6 @@ body {
     transform: scale(1);
     opacity: 1;
   }
-}
-
-.animate-pop {
-  animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 @keyframes storyProgress {
@@ -254,6 +238,42 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .animate-fade-in-up {
+    animation: fadeInUp 0.8s ease-out both;
+  }
+
+  .animate-slide-in-right {
+    animation: slideInRight 0.8s ease-out both;
+  }
+
+  .animate-scale-in {
+    animation: scaleIn 0.6s ease-out both;
+  }
+
+  .animate-pop {
+    animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .animate-sheet-up {
+    animation: sheetUp 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease;
+  }
+
+  .animate-slide-in {
+    animation: slideIn 0.35s ease;
+  }
+
+  .animate-pulse-red {
+    animation: pulseRed 1.6s ease infinite;
+  }
+
+  .portrait-lock svg {
+    animation: rotateHint 2s ease-in-out infinite;
+  }
+
   .animate-slam {
     animation: slam 0.3s ease-out both;
   }
@@ -298,6 +318,20 @@ body {
   background: var(--hazard);
 }
 
+@utility touch-target {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translate(-50%, -50%);
+  }
+}
+
 @keyframes sheetUp {
   from {
     transform: translateY(100%);
@@ -337,22 +371,6 @@ body {
   }
 }
 
-.animate-sheet-up {
-  animation: sheetUp 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.3s ease;
-}
-
-.animate-slide-in {
-  animation: slideIn 0.35s ease;
-}
-
-.animate-pulse-red {
-  animation: pulseRed 1.6s ease infinite;
-}
-
 /* Portrait lock — hidden by default, shown in landscape on mobile */
 .portrait-lock {
   display: none;
@@ -376,7 +394,6 @@ body {
 
   .portrait-lock svg {
     opacity: 0.5;
-    animation: rotateHint 2s ease-in-out infinite;
   }
 
   .portrait-lock p {

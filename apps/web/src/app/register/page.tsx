@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { routes } from "@/lib/routes";
@@ -17,6 +18,7 @@ export default function RegisterPage() {
   const t = useTranslations("auth");
   const tCommon = useTranslations("common");
   const { register } = useAuth();
+  const next = useSearchParams().get("next") ?? undefined;
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -138,7 +140,7 @@ export default function RegisterPage() {
         <p className="text-sm text-center text-muted-foreground pt-1">
           {t("register.hasAccount")}{" "}
           <Link
-            href={routes.login()}
+            href={routes.login(next)}
             className="text-foreground font-semibold underline underline-offset-4"
           >
             {t("register.toLogin")}

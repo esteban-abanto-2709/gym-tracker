@@ -302,6 +302,8 @@
     "label": "Ejercicio",
     "loading": "Cargando ejercicios...",
     "searchOther": "Buscar otro ejercicio...",
+    "clearSearch": "Borrar búsqueda",
+    "clearSelection": "Quitar ejercicio",
     "searchOrCreate": "Busca o escribe para crear...",
     "unofficial": "No oficial",
     "create": "Crear \"{name}\"...",
@@ -490,7 +492,8 @@
       "noRoutinesHint": "Crea tus rutinas primero y luego agrúpalas aquí.",
       "movesFrom": "Se mueve desde {program}",
       "inProgram": "En {program}",
-      "confirmDelete": "¿Eliminar \"{name}\"? Tus rutinas no se borran.",
+      "deleteTitle": "¿Eliminar \"{name}\"?",
+      "deleteMessage": "Tus rutinas no se borran.",
       "saveError": "No se pudo guardar el programa",
       "deleteError": "No se pudo eliminar el programa"
     }

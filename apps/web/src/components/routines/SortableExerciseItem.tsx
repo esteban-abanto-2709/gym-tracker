@@ -98,7 +98,7 @@ export function SortableExerciseItem({
         <button
           type="button"
           aria-label={t("reorder")}
-          className="shrink-0 p-1 text-muted-foreground hover:text-foreground touch-none cursor-grab active:cursor-grabbing"
+          className="touch-target shrink-0 p-1 text-muted-foreground hover:text-foreground touch-none cursor-grab active:cursor-grabbing"
           {...attributes}
           {...listeners}
         >
@@ -122,7 +122,7 @@ export function SortableExerciseItem({
           type="button"
           onClick={() => onRemove(item.key)}
           aria-label={t("remove")}
-          className="shrink-0"
+          className="touch-target shrink-0"
         >
           <X className="w-4 h-4" />
         </Button>
@@ -176,7 +176,7 @@ export function SortableExerciseItem({
                 type="button"
                 onClick={() => onRemoveBlock(item.key, block.key)}
                 aria-label={t("removeBlock")}
-                className="shrink-0 p-1.5"
+                className="touch-target shrink-0 p-1.5"
               >
                 <X className="w-3.5 h-3.5" />
               </Button>
@@ -242,7 +242,7 @@ export function SortableExerciseItem({
                           })
                         }
                         aria-label={t("removeStep")}
-                        className="shrink-0 p-1.5"
+                        className="touch-target shrink-0 p-1.5"
                       >
                         <X className="w-3.5 h-3.5" />
                       </Button>

@@ -45,7 +45,8 @@ for labels and kickers: `text-2xs` (0.7rem), `text-3xs` (0.65rem), `text-4xs`
 (Space Grotesk) for body, `font-mono` (Space Mono) through `kicker`.
 
 **Utilities:** `kicker` (mono, uppercase, wide tracking label, e.g.
-`// preferencias`), `hazard-bar` (diagonal stripes), `pb-nav` (room for the
+`// preferencias`), `hazard-bar` (diagonal stripes), `touch-target` (44 px
+tappable area around a small button, without growing it), `pb-nav` (room for the
 bottom nav), `anchor-bottom` (keeps sheets on the visible iOS viewport), and the
 `animate-*` classes in `globals.css`.
 
@@ -58,6 +59,7 @@ bottom nav), `anchor-bottom` (keeps sheets on the visible iOS viewport), and the
 | `Spinner`                                                        | Any loading icon (`className="size-10 text-primary"`)                                                                                                                                                                                         |
 | `LoadingOverlay label="Guardando..."`                            | Full-screen blocking save or publish                                                                                                                                                                                                          |
 | `BottomSheet` + `SheetHeader` / `SheetHandle`                    | Every panel that slides up from the bottom. Built on Radix Dialog: Escape, focus and scroll lock come with it. Title it with `SheetHeader` or `SheetTitle`. A non-Radix overlay opened from a sheet must replace it, not stack on it          |
+| `ConfirmDialog` | Confirming something that deletes. Built on shadcn's `alert-dialog`; never `window.confirm` |
 | `OptionsMenu` + `OptionsMenuItem`                                | The three-dot menu that opens as a bubble next to its button; pass `trigger` to open it from other content. Built on shadcn's `dropdown-menu`                                                                                                                                              |
 | `SwipeAction` + `hooks/useSwipe`                                 | What shows behind a row while it is swiped. A gesture is never the only way: the row also has a button or a menu                                                                                                                                                                           |
 | `SearchField`                                                    | The search box of a sheet that lists things to pick |

@@ -14,6 +14,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { AppHeader, BackAction } from "@/components/layout/AppHeader";
 import { ClipboardList, Globe, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/base/button";
+import { ConfirmDialog } from "@/components/base/confirm-dialog";
 import { LoadingOverlay, Spinner } from "@/components/base/spinner";
 import { cn } from "@/lib/utils";
 import { heading } from "@/components/base/heading";
@@ -35,6 +36,7 @@ export function ProgramEditor({ programId }: ProgramEditorProps) {
   const [selected, setSelected] = useState<string[]>([]);
   const [seeded, setSeeded] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const queryClient = useQueryClient();
   const routinesList = useQuery(routinesQuery);
   const programsList = useQuery(programsQuery);
@@ -90,12 +92,7 @@ export function ProgramEditor({ programId }: ProgramEditorProps) {
   };
 
   const handleDelete = async () => {
-    if (
-      !programId ||
-      !window.confirm(t("programs.editor.confirmDelete", { name }))
-    ) {
-      return;
-    }
+    if (!programId) return;
     setSaving(true);
     try {
       await api.delete(routes.api.programs.delete(programId));
@@ -138,7 +135,7 @@ export function ProgramEditor({ programId }: ProgramEditorProps) {
               </Link>
               <button
                 type="button"
-                onClick={handleDelete}
+                onClick={() => setConfirmingDelete(true)}
                 className="text-muted-foreground hover:text-destructive transition-colors"
                 title={t("programs.delete")}
                 aria-label={t("programs.delete")}
@@ -269,6 +266,19 @@ export function ProgramEditor({ programId }: ProgramEditorProps) {
           </Button>
         </div>
       </main>
+
+      {programId && (
+        <ConfirmDialog
+          open={confirmingDelete}
+          onOpenChange={setConfirmingDelete}
+          title={t("programs.editor.deleteTitle", {
+            name: programNames.get(programId) ?? name,
+          })}
+          message={t("programs.editor.deleteMessage")}
+          confirmLabel={t("programs.delete")}
+          onConfirm={handleDelete}
+        />
+      )}
     </PageShell>
   );
 }
