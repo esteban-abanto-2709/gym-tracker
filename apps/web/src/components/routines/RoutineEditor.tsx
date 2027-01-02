@@ -61,6 +61,7 @@ import { LoadingOverlay, Spinner } from "@/components/base/spinner";
 import { heading } from "@/components/base/heading";
 import { surfaceClass } from "@/components/base/surface";
 import { cn } from "@/lib/utils";
+import { NAME_MAX } from "@/lib/limits";
 
 interface RoutineEditorProps {
   routineId?: string;
@@ -438,6 +439,7 @@ export function RoutineEditor({ routineId }: RoutineEditorProps) {
               id="routine-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              maxLength={NAME_MAX}
               placeholder={t("routines.editor.namePlaceholder")}
               className={heading({
                 size: "md",

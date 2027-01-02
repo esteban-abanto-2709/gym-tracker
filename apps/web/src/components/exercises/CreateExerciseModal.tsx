@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { NAME_MAX } from "@/lib/limits";
 
 interface CreateExerciseModalProps {
   open: boolean;
@@ -31,7 +32,7 @@ export function CreateExerciseModal({
   const [prevOpen, setPrevOpen] = useState(false);
 
   if (open && !prevOpen) {
-    setName(initialName);
+    setName(initialName.slice(0, NAME_MAX));
   }
   if (open !== prevOpen) {
     setPrevOpen(open);
@@ -57,6 +58,7 @@ export function CreateExerciseModal({
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
+              maxLength={NAME_MAX}
               placeholder={t("namePlaceholder")}
               className="w-full px-4 py-4 bg-muted border-2 border-transparent focus:border-primary focus:bg-background outline-none rounded-2xl transition-all font-bold text-lg"
             />

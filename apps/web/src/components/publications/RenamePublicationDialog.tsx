@@ -8,9 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { NAME_MAX } from "@/lib/limits";
 import type { ExploreListItem } from "@/lib/types";
-
-const NAME_MAX = 100;
 
 interface RenamePublicationDialogProps {
   publication: ExploreListItem | null;
