@@ -45,7 +45,8 @@ for labels and kickers: `text-2xs` (0.7rem), `text-3xs` (0.65rem), `text-4xs`
 (Space Grotesk) for body, `font-mono` (Space Mono) through `kicker`.
 
 **Utilities:** `kicker` (mono, uppercase, wide tracking label, e.g.
-`// preferencias`), `hazard-bar` (diagonal stripes), `pb-nav` (room for the
+`// preferencias`), `hazard-bar` (diagonal stripes), `touch-target` (44 px
+tappable area around a small button, without growing it), `pb-nav` (room for the
 bottom nav), `anchor-bottom` (keeps sheets on the visible iOS viewport), and the
 `animate-*` classes in `globals.css`.
 
