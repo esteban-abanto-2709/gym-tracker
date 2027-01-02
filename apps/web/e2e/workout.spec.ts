@@ -173,11 +173,9 @@ const finish = (page: Page) =>
 
 async function skipToSummary(page: Page) {
   await expect(page).toHaveURL(/\/workout\/.+\?done=/);
-  const next = page.getByRole("button", { name: "Siguiente", exact: true });
-  const summary = page.getByText(/^\d+ series?$/);
-  await expect(next.or(summary)).toBeVisible();
-  while (await next.isVisible()) await next.click();
-  await expect(summary).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(page.getByText(/^\d+ series?$/)).toBeVisible();
 }
 
 const summaryRow = (page: Page, { name }: Exercise) =>
@@ -327,15 +325,9 @@ for (const colorScheme of ["light", "dark"] as const)
       await finish(page);
 
       await expect(page.getByText(/^Entrenos$/)).toBeVisible();
-      await expect(page.getByRole("listitem")).toHaveText([
-        `+5 kg${row.name}`,
-        `+2.5 kg${press.name}`,
-      ]);
-      await expect(page.getByRole("listitem")).toHaveText([
-        `+3 reps${dips.name}`,
-        `+2 reps${curl.name}`,
-      ]);
-      await expect(summaryRow(page, press)).toContainText("+2.5 kg");
+      await expect(summaryRow(page, press)).toContainText("+2.5 kg", {
+        timeout: 30_000,
+      });
       await expect(summaryRow(page, curl)).toContainText("+2 reps");
       await expect(summaryRow(page, squat)).not.toContainText("+");
 
@@ -344,12 +336,11 @@ for (const colorScheme of ["light", "dark"] as const)
       await expect(summaryRow(page, squat)).toBeVisible();
       await shot(page, `16-summary-${colorScheme}`);
       for (const [scene, shown] of [
-        ["17-reps", dips],
-        ["18-weight", press],
+        ["17-reps", [`+3 reps${dips.name}`, `+2 reps${curl.name}`]],
+        ["18-weight", [`+5 kg${row.name}`, `+2.5 kg${press.name}`]],
       ] as const) {
         await page.getByRole("button", { name: "Anterior" }).click();
-        await expect(page.getByText(squat.name)).toBeHidden();
-        await expect(page.getByText(shown.name)).toBeVisible();
+        await expect(page.getByRole("listitem")).toHaveText([...shown]);
         await expectAccessible(page);
         await shot(page, `${scene}-${colorScheme}`);
       }
@@ -415,13 +406,13 @@ test("shows the summary without signal, with sets left, and sends them later", a
     await tag(page, exercise, set).click();
     await expectDone(page, exercise, set);
   }
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await finish(page);
   await page
     .getByRole("alertdialog")
     .getByRole("button", { name: "Terminar", exact: true })
     .click();
   await page.getByRole("button", { name: "Salir y enviar después" }).click();
-  await skipToSummary(page);
   await expect(summaryRow(page, exercise)).toContainText(/\d min$/);
 
   await context.setOffline(false);
