@@ -5,12 +5,14 @@ import { routes } from "@/lib/routes";
 import { ListChecks, Pencil, Trash2, Play } from "lucide-react";
 import { Button, buttonVariants } from "@/components/base/button";
 import { surfaceClass } from "@/components/base/surface";
+import { UnsavedLabel } from "@/components/routines/UnsavedLabel";
 import { cn } from "@/lib/utils";
 
 interface RoutineCardProps {
   routine: Routine;
   index: number;
   isNext?: boolean;
+  unsaved?: boolean;
   onDelete: (routine: Routine) => void;
 }
 
@@ -18,6 +20,7 @@ export function RoutineCard({
   routine,
   index,
   isNext = false,
+  unsaved = false,
   onDelete,
 }: RoutineCardProps) {
   const t = useTranslations("routines");
@@ -44,6 +47,7 @@ export function RoutineCard({
               {t("nextUp")}
             </span>
           )}
+          {unsaved && <UnsavedLabel>{t("unsaved")}</UnsavedLabel>}
           <h2 className="font-bold text-foreground text-lg leading-tight truncate">
             {routine.name}
           </h2>

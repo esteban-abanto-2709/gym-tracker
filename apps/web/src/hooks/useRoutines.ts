@@ -5,12 +5,15 @@ import { api } from "@/lib/api";
 import { routes } from "@/lib/routes";
 import { notifyError } from "@/lib/notify";
 import { programsQuery, refetchAll, routinesQuery } from "@/lib/queries";
+import { clearRoutineDraft } from "@/lib/routineDraft";
+import { useAuth } from "@/lib/auth-context";
 import type { Routine } from "@/lib/types";
 
 const NONE: Routine[] = [];
 
 export function useRoutines() {
   const t = useTranslations("routines");
+  const userId = useAuth().user?.id ?? "";
   const queryClient = useQueryClient();
   const { data: routines = NONE, isPending: loading } = useQuery(routinesQuery);
   const [deletingRoutine, setDeletingRoutine] = useState<Routine | null>(null);
@@ -21,6 +24,7 @@ export function useRoutines() {
     setActionLoading(true);
     try {
       await api.delete(routes.api.routines.delete(deletingRoutine.id));
+      clearRoutineDraft(userId, deletingRoutine.id);
       queryClient.setQueryData(routinesQuery.queryKey, (prev) =>
         prev?.filter((r) => r.id !== deletingRoutine.id),
       );
@@ -31,7 +35,7 @@ export function useRoutines() {
     } finally {
       setActionLoading(false);
     }
-  }, [deletingRoutine, queryClient, t]);
+  }, [deletingRoutine, queryClient, t, userId]);
 
   return {
     routines,

@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRoutines } from "@/hooks/useRoutines";
 import { usePrograms } from "@/hooks/usePrograms";
+import { useAuth } from "@/lib/auth-context";
+import { NEW_ROUTINE, readRoutineDrafts } from "@/lib/routineDraft";
 import { routes } from "@/lib/routes";
 import type { Routine } from "@/lib/types";
 import { PageShell } from "@/components/layout/PageShell";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { RoutineCard } from "@/components/routines/RoutineCard";
+import { NewRoutineDraftCard } from "@/components/routines/NewRoutineDraftCard";
 import { DeleteRoutineDialog } from "@/components/routines/DeleteRoutineDialog";
 import {
   Plus,
@@ -41,6 +44,9 @@ export default function RoutinesPage() {
     nextRoutineId,
     loading: loadingPrograms,
   } = usePrograms();
+  const { user } = useAuth();
+  const [drafts] = useState(() => readRoutineDrafts(user?.id ?? ""));
+  const newDraft = drafts[NEW_ROUTINE];
   const [showOthers, setShowOthers] = useState(false);
   const loading = loadingRoutines || loadingPrograms;
 
@@ -71,6 +77,7 @@ export default function RoutinesPage() {
         routine={routine}
         index={index}
         isNext={routine.id === nextRoutineId}
+        unsaved={routine.id in drafts}
         onDelete={setDeletingRoutine}
       />
     ));
@@ -93,11 +100,13 @@ export default function RoutinesPage() {
 
       <main className="flex-1 px-6 pt-8 pb-nav relative z-10 animate-fade-in-up">
         <div className="max-w-md mx-auto space-y-3">
+          {!loading && newDraft && <NewRoutineDraftCard draft={newDraft} />}
+
           {loading ? (
             <div className="flex justify-center py-16">
               <Spinner className="size-10 text-primary" />
             </div>
-          ) : routines.length === 0 ? (
+          ) : routines.length === 0 && !newDraft ? (
             <div className="flex flex-col items-center justify-center text-center py-16 px-6 text-muted-foreground">
               <ClipboardList className="w-12 h-12 mb-3 opacity-40" />
               <p

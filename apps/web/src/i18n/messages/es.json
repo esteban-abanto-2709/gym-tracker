@@ -13,6 +13,7 @@
     "done": "Listo",
     "cancel": "Cancelar",
     "saveChanges": "Guardar cambios",
+    "undo": "Deshacer",
     "explore": "Explorar"
   },
   "nav": {
@@ -396,6 +397,8 @@
       "message": "Esta acción no se puede deshacer. Se eliminará la rutina y sus ejercicios configurados.",
       "deleting": "Eliminando..."
     },
+    "unsaved": "Cambios sin guardar",
+    "unsavedNew": "Sin guardar",
     "editor": {
       "name": "Nombre de la rutina",
       "namePlaceholder": "Torso A",
@@ -404,6 +407,9 @@
       "weightHint": "El peso lo pones al entrenar; la app recuerda el último.",
       "empty": "Añade ejercicios a tu rutina",
       "emptyHint": "Búscalos arriba; arrástralos para ordenarlos.",
+      "discard": "Descartar",
+      "discarded": "Borrador descartado",
+      "removed": "{name} quitado",
       "saveError": "No se pudo guardar la rutina"
     },
     "item": {
