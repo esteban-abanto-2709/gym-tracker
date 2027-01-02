@@ -53,6 +53,9 @@ change, account deletion, publishing and copying. A value that isn't a positive
 integer falls back to `5`. Only the development compose raises it, for the web
 end-to-end tests.
 
+`GIT_SHA` is set inside the image by the CD; `/healthz` reports it as `version`
+(`dev` when it isn't set).
+
 ## Commands
 
 ```bash
