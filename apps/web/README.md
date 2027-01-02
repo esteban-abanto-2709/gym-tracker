@@ -231,6 +231,9 @@ src/
   `units.ts` converts kg/lb (everything is stored in kg),
   `setDisplay.ts` formats sets.
 - **Local browser state** (`localStorage`):
+  - `lib/routineDraft.ts`: the unsaved changes of each routine, plus one new
+    routine, per account. The editor writes them on every change and restores
+    them; saving, discarding or deleting the routine drops them.
   - `lib/freeSession.ts`: the session free sets join: the workout in progress or,
     without one, a free session that expires after 3 hours without sets.
   - `lib/pendingSets.ts`: sets whose latest change hasn't reached the API yet,

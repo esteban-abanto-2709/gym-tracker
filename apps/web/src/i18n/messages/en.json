@@ -397,6 +397,7 @@
       "message": "This can't be undone. The routine and its configured exercises will be deleted.",
       "deleting": "Deleting..."
     },
+    "unsaved": "Unsaved changes",
     "editor": {
       "name": "Routine name",
       "namePlaceholder": "Upper A",
@@ -405,6 +406,8 @@
       "weightHint": "You set the weight while training; the app remembers the last one.",
       "empty": "Add exercises to your routine",
       "emptyHint": "Search for them above; drag them to reorder.",
+      "discard": "Discard",
+      "discarded": "Draft discarded",
       "removed": "{name} removed",
       "saveError": "Couldn't save the routine"
     },
