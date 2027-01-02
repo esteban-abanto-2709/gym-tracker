@@ -8,6 +8,7 @@ import { routes } from "@/lib/routes";
 import { useAuth } from "@/lib/auth-context";
 import { PageShell } from "@/components/layout/PageShell";
 import { AppHeader, BackAction } from "@/components/layout/AppHeader";
+import { InstallRow } from "@/components/install/InstallRow";
 import { BirthDateRow } from "@/components/profile/BirthDateRow";
 import {
   LANGUAGE_NAMES,
@@ -84,6 +85,7 @@ export default function AjustesPage() {
                 })}
               />
             </button>
+            <InstallRow />
           </Group>
 
           <Group kicker={t("settings.accountGroup")}>
