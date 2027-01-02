@@ -302,6 +302,8 @@
     "label": "Ejercicio",
     "loading": "Cargando ejercicios...",
     "searchOther": "Buscar otro ejercicio...",
+    "clearSearch": "Borrar búsqueda",
+    "clearSelection": "Quitar ejercicio",
     "searchOrCreate": "Busca o escribe para crear...",
     "unofficial": "No oficial",
     "create": "Crear \"{name}\"...",

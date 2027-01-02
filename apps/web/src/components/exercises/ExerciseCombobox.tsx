@@ -32,6 +32,7 @@ export function ExerciseCombobox({
   const t = useTranslations("exercises");
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Click outside to close
   useEffect(() => {
@@ -81,6 +82,7 @@ export function ExerciseCombobox({
               onSearchChange("");
               setIsOpen(true);
             }}
+            aria-label={t("clearSelection")}
             className="mr-1"
           >
             <X className="w-5 h-5" />
@@ -107,6 +109,7 @@ export function ExerciseCombobox({
             )}
           />
           <input
+            ref={inputRef}
             type="text"
             autoFocus={isOpen}
             placeholder={
@@ -131,8 +134,9 @@ export function ExerciseCombobox({
               onClick={(e) => {
                 e.preventDefault();
                 onSearchChange("");
-                document.querySelector("input")?.focus();
+                inputRef.current?.focus();
               }}
+              aria-label={t("clearSearch")}
               className="mr-3 p-1.5 rounded-full bg-muted text-muted-foreground hover:text-foreground hover:bg-border transition-colors object-contain z-10"
             >
               <X className="w-4 h-4" />

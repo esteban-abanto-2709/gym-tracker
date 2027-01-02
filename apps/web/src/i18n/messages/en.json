@@ -302,6 +302,8 @@
     "label": "Exercise",
     "loading": "Loading exercises...",
     "searchOther": "Search another exercise...",
+    "clearSearch": "Clear search",
+    "clearSelection": "Remove exercise",
     "searchOrCreate": "Search or type to create...",
     "unofficial": "Unofficial",
     "create": "Create \"{name}\"...",
