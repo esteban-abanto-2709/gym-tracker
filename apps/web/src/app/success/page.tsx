@@ -33,7 +33,7 @@ export default function SuccessPage() {
               </svg>
             </div>
 
-            <div className="space-y-2 animate-fade-in-up [animation-delay:0.2s] opacity-0 [animation-fill-mode:forwards]">
+            <div className="space-y-2 animate-fade-in-up [animation-delay:0.2s]">
               <p className="kicker text-primary text-4xs">{t("kicker")}</p>
               <h1
                 className={heading({
@@ -47,7 +47,7 @@ export default function SuccessPage() {
             </div>
           </div>
 
-          <div className="space-y-4 pt-8 animate-fade-in-up [animation-delay:0.4s] opacity-0 [animation-fill-mode:forwards]">
+          <div className="space-y-4 pt-8 animate-fade-in-up [animation-delay:0.4s]">
             <Link
               href="/log?repeat=true"
               className={cn(
@@ -75,7 +75,7 @@ export default function SuccessPage() {
             </Link>
           </div>
 
-          <p className="text-xs text-muted-foreground animate-fade-in-up [animation-delay:0.6s] opacity-0 [animation-fill-mode:forwards]">
+          <p className="text-xs text-muted-foreground animate-fade-in-up [animation-delay:0.6s]">
             {t("motto")}
           </p>
         </div>
