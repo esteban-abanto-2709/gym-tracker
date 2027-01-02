@@ -611,6 +611,14 @@
     "new": "New",
     "go": "Go",
     "items": {
+      "progress-charts": {
+        "title": "See if you're stronger than before",
+        "body": "Progress shows you with charts how much you went up or down on each exercise. Pick the dates and tap an exercise to see its estimated strength, weight and reps."
+      },
+      "history-by-exercise": {
+        "title": "Check a single exercise in your history",
+        "body": "Tap the filter in History and pick an exercise: you see all its sets, session by session. Swipe a set right to edit it and left to delete it."
+      },
       "training-one-screen": {
         "title": "Train without switching screens",
         "body": "Your whole routine on one screen. Swipe a set right to mark it done and left to skip it."

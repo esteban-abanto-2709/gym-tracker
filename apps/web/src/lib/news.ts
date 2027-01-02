@@ -6,8 +6,10 @@ import {
   Flame,
   Languages,
   ListChecks,
+  ListFilter,
   Ruler,
   Share,
+  TrendingUp,
   Video,
   Weight,
 } from "lucide-react";
@@ -19,6 +21,16 @@ export interface NewsItem {
 }
 
 export const NEWS: NewsItem[] = [
+  {
+    id: "progress-charts",
+    Icon: TrendingUp,
+    href: "/progress",
+  },
+  {
+    id: "history-by-exercise",
+    Icon: ListFilter,
+    href: "/history",
+  },
   {
     id: "training-one-screen",
     Icon: ListChecks,
