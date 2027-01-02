@@ -492,7 +492,8 @@
       "noRoutinesHint": "Create your routines first, then group them here.",
       "movesFrom": "Moves from {program}",
       "inProgram": "In {program}",
-      "confirmDelete": "Delete \"{name}\"? Your routines aren't deleted.",
+      "deleteTitle": "Delete \"{name}\"?",
+      "deleteMessage": "Your routines aren't deleted.",
       "saveError": "Couldn't save the program",
       "deleteError": "Couldn't delete the program"
     }
