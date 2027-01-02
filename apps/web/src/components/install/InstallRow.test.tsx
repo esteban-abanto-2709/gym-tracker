@@ -16,7 +16,7 @@ const onIphone = () =>
       "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
     );
 
-it("keeps the steps after dismissing the card on Home", () => {
+it("keeps the steps after closing the offer", () => {
   onIphone();
   dismissInstall();
   renderWithIntl(<InstallRow />);

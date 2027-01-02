@@ -117,12 +117,10 @@
   },
   "install": {
     "title": "Instala la app",
-    "hint": "Ábrela desde tu pantalla de inicio, a pantalla completa.",
     "install": "Instalar",
     "showSteps": "Ver cómo",
     "offerHint": "Primero instálala y entra desde ahí.",
     "stay": "Seguir en el navegador",
-    "dismiss": "No mostrar más",
     "signInAgain": "La primera vez que la abras tendrás que entrar con tu cuenta otra vez. Tus datos siguen ahí.",
     "steps": {
       "ios-safari": {
