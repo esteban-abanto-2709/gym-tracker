@@ -33,6 +33,10 @@ it("counts up to the gain of each exercise", () => {
   });
   expect(rows()[0]).toBe("8Dips");
   act(() => {
+    vi.advanceTimersByTime(2 * TICK_MS);
+  });
+  expect(rows()[0]).toBe("9Dips");
+  act(() => {
     vi.advanceTimersByTime((countReps(improved).ticks + 1) * TICK_MS);
   });
   expect(rows()).toEqual(["+3 repsDips", "+2 repsCurl"]);
