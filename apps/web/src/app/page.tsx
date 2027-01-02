@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/layout/PageShell";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { ContinueRoutineBanner } from "@/components/train/ContinueRoutineBanner";
+import { InstallCard } from "@/components/install/InstallCard";
 import { HomeActions } from "@/components/train/HomeActions";
 import { NewsButton } from "@/components/news/NewsButton";
 import { LandingGate } from "@/components/landing/LandingGate";
@@ -37,6 +38,8 @@ export default async function Home() {
             </div>
 
             <ContinueRoutineBanner />
+
+            <InstallCard />
 
             <HomeActions />
           </div>
