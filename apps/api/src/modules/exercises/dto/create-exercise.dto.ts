@@ -5,11 +5,14 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  MaxLength,
 } from 'class-validator';
+import { NAME_MAX } from '@/common/limits';
 
 export class CreateExerciseDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(NAME_MAX)
   name: string;
 
   @IsOptional()

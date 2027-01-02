@@ -1,39 +1,43 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { PrismaService } from './providers/prisma/prisma.service';
-import packageJson from '../package.json';
 
 @Injectable()
 export class AppService {
+  private readonly logger = new Logger(AppService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async getHealthz() {
-    const uptime = process.uptime();
+    const info = {
+      version: process.env.GIT_SHA || 'dev',
+      uptime: `${Math.floor(process.uptime())}s`,
+      timestamp: new Date().toISOString(),
+      service: 'GymTracker API',
+    };
     try {
       await this.prisma.$executeRawUnsafe('SELECT 1');
-
-      return {
-        status: 'ok',
-        version: packageJson.version,
-        uptime: `${Math.floor(uptime)}s`,
-        timestamp: new Date().toISOString(),
-        service: 'GymTracker API',
-        database: {
-          status: 'connected',
-          type: 'PostgreSQL',
-        },
-      };
     } catch (error) {
+      this.logger.error('Database health check failed', error);
       throw new ServiceUnavailableException({
         status: 'error',
-        version: packageJson.version,
-        uptime: `${Math.floor(uptime)}s`,
-        timestamp: new Date().toISOString(),
-        service: 'GymTracker API',
+        ...info,
         database: {
           status: 'disconnected',
-          error: error instanceof Error ? error.message : 'Unknown error',
+          error: 'Database unavailable',
         },
       });
     }
+    return {
+      status: 'ok',
+      ...info,
+      database: {
+        status: 'connected',
+        type: 'PostgreSQL',
+      },
+    };
   }
 }

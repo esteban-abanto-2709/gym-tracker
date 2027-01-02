@@ -7,11 +7,15 @@ import { UpdateMeDto } from '../auth/dto/update-me.dto';
 import { PrismaService } from '@/providers/prisma/prisma.service';
 import { toLocalDateString } from '@/common/timezone.util';
 
+type UpsertArgs = {
+  where: { userId_date: { userId: string; date: Date } };
+  create: object;
+  update: object;
+};
+
 const setup = () => {
   const bodyMeasurement = {
-    upsert: jest.fn(({ create }: { create: object }) =>
-      Promise.resolve({ ...create }),
-    ),
+    upsert: jest.fn(({ create }: UpsertArgs) => Promise.resolve({ ...create })),
     deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
   };
   const service = new MeasurementsService({
@@ -35,10 +39,7 @@ describe('MeasurementsService', () => {
       bodyFatPct: null,
       heightCm: null,
     });
-    const arg = bodyMeasurement.upsert.mock.calls[0][0] as {
-      where: { userId_date: { userId: string; date: Date } };
-      update: object;
-    };
+    const arg = bodyMeasurement.upsert.mock.calls[0][0];
     expect(arg.where.userId_date.date.toISOString()).toBe(
       '2026-10-08T00:00:00.000Z',
     );

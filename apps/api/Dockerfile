@@ -40,5 +40,10 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./
 
+ARG GIT_SHA=
+ENV GIT_SHA=$GIT_SHA
+
+USER node
+
 # Start the application with automatic migrations and the official exercise seed (a failed migration stops startup, a failed seed does not)
 CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && { node dist/scripts/seed; node dist/main; }"]

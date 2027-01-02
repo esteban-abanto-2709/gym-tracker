@@ -7,7 +7,9 @@ import {
   IsUUID,
   Max,
   Min,
+  MaxLength,
 } from 'class-validator';
+import { OPINION_MAX } from '@/common/limits';
 import { MAX_INT4, NotWithDuration } from './create-workout.dto';
 
 export class UpdateWorkoutDto {
@@ -35,6 +37,7 @@ export class UpdateWorkoutDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(OPINION_MAX)
   opinion?: string;
 
   @IsOptional()

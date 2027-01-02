@@ -24,7 +24,7 @@ describe('ExercisesService', () => {
   });
 
   it('should return an array of exercises (mocked)', async () => {
-    const result = await service.findAll();
+    const result = await service.findAll('en');
     expect(Array.isArray(result)).toBe(true);
   });
 });

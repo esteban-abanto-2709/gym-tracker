@@ -17,6 +17,7 @@ import { Button } from "@/components/base/button";
 import { LoadingOverlay, Spinner } from "@/components/base/spinner";
 import { cn } from "@/lib/utils";
 import { heading } from "@/components/base/heading";
+import { NAME_MAX } from "@/lib/limits";
 
 const NONE_ROUTINES: Routine[] = [];
 const NONE_PROGRAMS: Program[] = [];
@@ -162,6 +163,7 @@ export function ProgramEditor({ programId }: ProgramEditorProps) {
               id="program-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              maxLength={NAME_MAX}
               placeholder={t("programs.editor.namePlaceholder")}
               className={heading({
                 size: "md",

@@ -12,10 +12,15 @@ import {
   ValidatorConstraint,
   type ValidationArguments,
   type ValidatorConstraintInterface,
+  ArrayMaxSize,
+  Max,
 } from 'class-validator';
+import { BLOCK_SETS_MAX, RAMP_STEPS_MAX } from '@/common/limits';
 import { BLOCK_KINDS, type BlockKind } from '../blocks';
 
 const Count = () => applyDecorators(IsOptional(), IsInt(), IsPositive());
+
+const Sets = () => applyDecorators(Count(), Max(BLOCK_SETS_MAX));
 
 @ValidatorConstraint({ name: 'repsMaxAtLeastReps' })
 class RepsMaxAtLeastReps implements ValidatorConstraintInterface {
@@ -37,24 +42,24 @@ export class RoutineBlockDto {
 }
 
 export class WeightRepsBlockDto extends RoutineBlockDto {
-  @Count() sets?: number | null;
+  @Sets() sets?: number | null;
   @Count() reps?: number | null;
   @RepsMax() repsMax?: number | null;
 }
 
 export class RepsBlockDto extends RoutineBlockDto {
-  @Count() sets?: number | null;
+  @Sets() sets?: number | null;
   @Count() reps?: number | null;
   @RepsMax() repsMax?: number | null;
 }
 
 export class TimeBlockDto extends RoutineBlockDto {
-  @Count() sets?: number | null;
+  @Sets() sets?: number | null;
   @Count() durationSec?: number | null;
 }
 
 export class WarmupBlockDto extends RoutineBlockDto {
-  @Count() sets?: number | null;
+  @Sets() sets?: number | null;
   @Count() reps?: number | null;
 }
 
@@ -66,6 +71,7 @@ export class RampStepDto {
 export class RampBlockDto extends RoutineBlockDto {
   @IsArray()
   @ArrayNotEmpty()
+  @ArrayMaxSize(RAMP_STEPS_MAX)
   @ValidateNested({ each: true })
   @Type(() => RampStepDto)
   steps: RampStepDto[];

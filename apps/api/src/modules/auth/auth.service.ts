@@ -75,7 +75,7 @@ export class AuthService {
   async loginWithGoogle(credential: string, locale?: Locale) {
     const ticket = await this.googleClient.verifyIdToken({
       idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
+      audience: process.env.GOOGLE_CLIENT_ID ?? '',
     });
     const payload = ticket.getPayload();
     if (!payload?.email || !payload.email_verified) {
