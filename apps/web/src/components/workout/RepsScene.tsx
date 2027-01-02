@@ -25,9 +25,13 @@ export function RepsScene({
 
   useEffect(() => {
     if (!counting) return;
-    const timer = setInterval(() => setTick((now) => now + 1), TICK_MS);
+    const startedAt = performance.now();
+    const timer = setInterval(() => {
+      const elapsed = performance.now() - startedAt;
+      setTick(Math.min(ticks, Math.floor(elapsed / TICK_MS)));
+    }, TICK_MS);
     return () => clearInterval(timer);
-  }, [counting]);
+  }, [counting, ticks]);
 
   return (
     <div className="w-full space-y-10">
